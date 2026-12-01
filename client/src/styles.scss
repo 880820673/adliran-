@@ -558,31 +558,17 @@ ul {
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
   direction: rtl;
 }
 
 .brand__mark {
-  width: 47px;
-  height: 24px;
+  height: 28px;
+  width: auto;
+  display: block;
 }
 
-.brand__text {
-  font-size: 25px;
-  font-weight: 500;
-  color: #6b7280;
-  letter-spacing: -0.5px;
-  line-height: 1;
-  transform: translateY(-1px);
-}
-
-.brand--small .brand__mark {
-  width: 38px;
-  height: 20px;
-}
-
-.brand--small .brand__text {
-  font-size: 21px;
+.brand__mark--small {
+  height: 22px;
 }
 
 @keyframes fade-in {

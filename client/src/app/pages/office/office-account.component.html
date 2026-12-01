@@ -1,0 +1,129 @@
+<div class="office-account">
+  <header class="page-head">
+    <div>
+      <h1>حساب دفتر</h1>
+      <p>اطلاعات دفتر قضایی و مشخصات مدیر</p>
+    </div>
+  </header>
+
+  @if (loading()) {
+    <div class="account-loading">در حال دریافت اطلاعات...</div>
+  } @else if (account(); as a) {
+    <div class="account-grid">
+      <div class="account-main">
+        <div class="card profile-head">
+          <span class="profile-head__avatar">{{ a.managerName.charAt(0) }}</span>
+          <div class="profile-head__text">
+            <h2>{{ a.officeName }}</h2>
+            <span>{{ a.managerName }} · مدیر دفتر</span>
+          </div>
+          <span class="profile-head__code">
+            <app-icon name="building" [size]="16" />
+            کد دفتر {{ a.officeCode }}
+          </span>
+        </div>
+
+        <div class="card panel">
+          <div class="panel__head">
+            <app-icon name="building" [size]="17" />
+            <h3>اطلاعات دفتر</h3>
+          </div>
+          <div class="info-grid">
+            <div class="info-item">
+              <span>نام دفتر</span>
+              <strong>{{ a.officeName }}</strong>
+            </div>
+            <div class="info-item">
+              <span>کد دفتر</span>
+              <strong>{{ a.officeCode }}</strong>
+            </div>
+            <div class="info-item">
+              <span>مدیر دفتر</span>
+              <strong>{{ a.managerName }}</strong>
+            </div>
+            <div class="info-item">
+              <span>تلفن دفتر</span>
+              <strong dir="ltr">{{ a.phone }}</strong>
+            </div>
+            <div class="info-item">
+              <span>استان</span>
+              <strong>{{ a.provinceName || '—' }}</strong>
+            </div>
+            <div class="info-item">
+              <span>شهر</span>
+              <strong>{{ a.cityName || '—' }}</strong>
+            </div>
+            <div class="info-item info-item--wide">
+              <span>نشانی</span>
+              <strong>{{ a.address || '—' }}</strong>
+            </div>
+            <div class="info-item">
+              <span>تاریخ عضویت</span>
+              <strong>{{ a.joinedAt | jalaliLong }}</strong>
+            </div>
+            <div class="info-item">
+              <span>ایمیل</span>
+              <strong dir="ltr">{{ a.email }}</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="card panel">
+          <div class="panel__head">
+            <app-icon name="user" [size]="17" />
+            <h3>مشخصات مدیر</h3>
+          </div>
+          <div class="info-grid">
+            <div class="info-item">
+              <span>نام و نام خانوادگی</span>
+              <strong>{{ a.managerName }}</strong>
+            </div>
+            <div class="info-item">
+              <span>کد ملی</span>
+              <strong>{{ a.nationalCode || '—' }}</strong>
+            </div>
+            <div class="info-item">
+              <span>شماره همراه</span>
+              <strong dir="ltr">{{ a.mobile }}</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <aside class="account-side">
+        <div class="card qr-panel">
+          <div class="qr-panel__head">
+            <app-icon name="qr" [size]="17" />
+            <h3>QR اختصاصی دفتر</h3>
+          </div>
+          <div class="qr-panel__body">
+            <svg class="qr-panel__code" viewBox="0 0 21 21" role="img" aria-label="QR دفتر">
+              @for (cell of qrCells(); track $index) {
+                @if (cell) {
+                  <rect [attr.x]="$index % 21" [attr.y]="($index - ($index % 21)) / 21" width="1" height="1" />
+                }
+              }
+            </svg>
+            <span class="qr-panel__code-text">کد دفتر: {{ a.officeCode }}</span>
+          </div>
+          <p class="qr-panel__hint">مراجعان با اسکن این کد می‌توانند درخواست خود را مستقیماً به دفتر شما ارجاع دهند.</p>
+        </div>
+
+        <div class="card support-panel">
+          <div class="support-panel__head">
+            <app-icon name="headset" [size]="17" />
+            <h3>پشتیبانی دفاتر</h3>
+          </div>
+          <a href="tel:02158983200" class="support-row">
+            <app-icon name="phone" [size]="15" />
+            <span dir="ltr">۰۲۱-۵۸۹۸۳۲۰۰</span>
+          </a>
+          <a href="mailto:office4448@adafzar.ir" class="support-row">
+            <app-icon name="mail" [size]="15" />
+            <span dir="ltr">{{ a.email }}</span>
+          </a>
+        </div>
+      </aside>
+    </div>
+  }
+</div>

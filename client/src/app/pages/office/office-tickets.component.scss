@@ -1,0 +1,24 @@
+@use './office-table';
+
+.office-tickets {
+  padding: 26px 32px 44px;
+}
+
+.office-table__head,
+.office-table__row {
+  grid-template-columns: 112px minmax(140px, 1.6fr) 130px 118px 150px 132px 118px 84px;
+}
+
+.cell-category {
+  color: #5b6474;
+  font-size: 10.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 720px) {
+  .office-tickets {
+    padding: 20px 16px 36px;
+  }
+}

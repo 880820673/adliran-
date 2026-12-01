@@ -1,0 +1,204 @@
+using AdlIran.Api.Contracts;
+using AdlIran.Api.Domain;
+
+namespace AdlIran.Api.Infrastructure;
+
+public static class Mapping
+{
+    public static UserDto ToDto(this User user) => new(
+        user.Id,
+        user.Mobile,
+        user.FirstName,
+        user.LastName,
+        $"{user.FirstName} {user.LastName}".Trim(),
+        user.NationalCode,
+        user.FatherName,
+        user.Gender,
+        user.BirthDate,
+        user.Address,
+        user.PostalCode,
+        user.ProvinceId,
+        user.Province?.Name,
+        user.CityId,
+        user.City?.Name,
+        user.IsProfileComplete,
+        user.Role.ToString(),
+        user.Role == UserRole.OfficeManager ? "کارشناس دفتر" : "شهروند");
+
+    public static ContactDto ToDto(this Contact contact)
+    {
+        var displayName = contact.Kind == ContactKind.IranianLegal
+            ? contact.CompanyName ?? "شخص حقوقی"
+            : $"{contact.FirstName} {contact.LastName}".Trim();
+
+        return new ContactDto(
+            contact.Id,
+            contact.Kind.ToString(),
+            Labels.ContactKindLabel(contact.Kind),
+            displayName,
+            contact.FirstName,
+            contact.LastName,
+            contact.CompanyName,
+            contact.NationalCode,
+            contact.FidaCode,
+            contact.RegistrationNumber,
+            contact.RegistrationDate,
+            contact.Gender,
+            contact.BirthDate,
+            contact.FatherName,
+            contact.Mobile,
+            contact.ProvinceId,
+            contact.Province?.Name,
+            contact.CityId,
+            contact.City?.Name,
+            contact.Address,
+            contact.CreatedAt);
+    }
+
+    public static AttachmentDto ToDto(this Attachment attachment) => new(
+        attachment.Id,
+        attachment.FileName,
+        attachment.Size,
+        attachment.Url,
+        attachment.ContentType,
+        attachment.CreatedAt);
+
+    public static RequestSummaryDto ToSummary(this Request request)
+    {
+        var contacts = request.RequestContacts.Select(rc => rc.Contact).Where(c => c != null).ToList();
+        var attachments = request.Attachments.Select(a => a.Attachment).Where(a => a != null).ToList();
+
+        return new RequestSummaryDto(
+            request.Id,
+            request.TrackingCode,
+            request.Kind.ToString(),
+            Labels.Kind(request.Kind),
+            request.Status.ToString(),
+            Labels.Status(request.Status),
+            request.Status == RequestStatus.Draft
+                ? Math.Max(request.CurrentStep, 1)
+                : Labels.CurrentStep(request.Status),
+            Labels.StepTitle(request.Status),
+            Labels.StepDescription(request.Status),
+            Labels.Progress(request.Status),
+            request.Subject,
+            request.Content is null ? null : request.Content[..Math.Min(request.Content.Length, 120)],
+            request.Amount,
+            request.IsPaid,
+            request.SubmittedAt,
+            request.CreatedAt,
+            request.UpdatedAt,
+            contacts.Count,
+            attachments.Count,
+            $"{request.User?.FirstName} {request.User?.LastName}".Trim(),
+            request.ApplicantType.ToString(),
+            Labels.Applicant(request.ApplicantType),
+            request.DueAt,
+            request.Office is null ? null : $"دفتر {request.Office.FirstName} {request.Office.LastName}".Trim(),
+            request.Tickets.Count);
+    }
+
+    public static RequestDetailDto ToDetail(this Request request)
+    {
+        var contacts = request.RequestContacts
+            .Select(rc => rc.Contact)
+            .Where(c => c != null)
+            .Select(c => c!.ToDto())
+            .ToList();
+
+        var attachments = request.Attachments
+            .Select(a => a.Attachment)
+            .Where(a => a != null)
+            .Select(a => a!.ToDto())
+            .ToList();
+
+        var events = request.Events
+            .OrderByDescending(e => e.CreatedAt)
+            .Select(e => new RequestEventDto(e.Id, e.Title, e.Description, e.Actor, e.CreatedAt))
+            .ToList();
+
+        return new RequestDetailDto(
+            request.Id,
+            request.TrackingCode,
+            request.Kind.ToString(),
+            Labels.Kind(request.Kind),
+            Labels.KindDescription(request.Kind),
+            request.Status.ToString(),
+            Labels.Status(request.Status),
+            Labels.CurrentStep(request.Status),
+            Labels.Progress(request.Status),
+            request.Subject,
+            request.Content,
+            request.Amount,
+            request.IsPaid,
+            request.ApplicantType.ToString(),
+            Labels.Applicant(request.ApplicantType),
+            request.OfficeCode,
+            request.PowerOfAttorneyUrl,
+            request.RepresentativeDocUrl,
+            request.CreatedAt,
+            request.UpdatedAt,
+            request.PaidAt,
+            request.SubmittedAt,
+            request.SignedAt,
+            request.ReviewNote,
+            request.User!.ToDto(),
+            contacts,
+            attachments,
+            events,
+            request.DueAt,
+            request.AcceptedAt,
+            request.RevisionNote,
+            request.OfficeId != null,
+            request.Office is null ? null : $"{request.Office.FirstName} {request.Office.LastName}".Trim());
+    }
+
+    public static OfficeTicketSummaryDto ToSummary(this OfficeTicket ticket) => new(
+        ticket.Id,
+        ticket.Code,
+        ticket.RequestId,
+        ticket.Request?.TrackingCode ?? string.Empty,
+        ticket.Request is null ? string.Empty : Labels.Kind(ticket.Request.Kind),
+        ticket.Request?.Subject,
+        $"{ticket.Citizen?.FirstName} {ticket.Citizen?.LastName}".Trim(),
+        ticket.Citizen?.Mobile,
+        ticket.Category,
+        ticket.Subject,
+        ticket.Status.ToString(),
+        Labels.TicketStatusLabel(ticket.Status),
+        ticket.CloseReason,
+        ticket.CreatedAt,
+        ticket.UpdatedAt,
+        ticket.ClosedAt,
+        ticket.DueAt,
+        $"{ticket.Office?.FirstName} {ticket.Office?.LastName}".Trim(),
+        ticket.Messages.Count);
+
+    public static OfficeTicketDetailDto ToDetail(this OfficeTicket ticket) => new(
+        ticket.Id,
+        ticket.Code,
+        ticket.RequestId,
+        ticket.Request?.TrackingCode ?? string.Empty,
+        ticket.Request is null ? string.Empty : Labels.Kind(ticket.Request.Kind),
+        ticket.Request?.Subject,
+        $"{ticket.Citizen?.FirstName} {ticket.Citizen?.LastName}".Trim(),
+        ticket.Citizen?.Mobile,
+        ticket.Category,
+        ticket.Subject,
+        ticket.Description,
+        ticket.Status.ToString(),
+        Labels.TicketStatusLabel(ticket.Status),
+        ticket.CloseReason,
+        ticket.CreatedAt,
+        ticket.UpdatedAt,
+        ticket.ClosedAt,
+        ticket.DueAt,
+        $"{ticket.Office?.FirstName} {ticket.Office?.LastName}".Trim(),
+        ticket.Messages.OrderBy(m => m.CreatedAt).Select(m => new TicketMessageDto(
+            m.Id,
+            m.Author.ToString(),
+            Labels.TicketAuthorLabel(m.Author),
+            m.AuthorName,
+            m.Body,
+            m.CreatedAt)).ToList());
+}

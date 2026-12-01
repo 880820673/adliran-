@@ -1,0 +1,149 @@
+﻿import { Component, inject, signal } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
+import { AuthService } from '../../core/auth.service';
+import { ToastService } from '../../core/toast.service';
+import { IconComponent } from '../../shared/icon.component';
+import { LogoComponent } from '../../shared/logo.component';
+
+type Mode = 'phone' | 'code' | 'password';
+
+@Component({
+  selector: 'app-login',
+  imports: [ReactiveFormsModule, RouterLink, IconComponent, LogoComponent],
+  templateUrl: './login.component.html',
+  styleUrl: './login.component.scss',
+})
+export class LoginComponent {
+  private readonly fb = inject(FormBuilder);
+  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
+  private readonly toast = inject(ToastService);
+
+  readonly mode = signal<Mode>('phone');
+  readonly loading = signal(false);
+  readonly submitted = signal(false);
+  readonly sent = signal(false);
+  readonly showPassword = signal(false);
+  readonly form = this.fb.nonNullable.group({
+    mobile: ['', [Validators.required, Validators.pattern(/^09\d{9}$/)]],
+    code: ['', [Validators.required, Validators.minLength(4)]],
+    password: ['', [Validators.required, Validators.minLength(4)]],
+    agree: [true, [Validators.requiredTrue]],
+  });
+
+  get mobile() {
+    return this.form.controls.mobile;
+  }
+
+  get code() {
+    return this.form.controls.code;
+  }
+
+  get password() {
+    return this.form.controls.password;
+  }
+
+  async submitPhone() {
+    this.submitted.set(true);
+    if (this.form.controls.mobile.invalid) return;
+
+    if (!this.form.controls.agree.value) {
+      this.toast.error('برای ادامه، پذیرش قوانین و مقررات دادافزار الزامی است.');
+      return;
+    }
+
+    this.loading.set(true);
+    this.auth.requestCode(this.form.controls.mobile.value).subscribe({
+      next: (response) => {
+        this.loading.set(false);
+        this.sent.set(true);
+        this.mode.set('code');
+        this.submitted.set(false);
+        this.toast.success('کد تأیید ارسال شد. کد آزمایشی: ۱۲۳۴۵۶');
+      },
+      error: (error) => {
+        this.loading.set(false);
+        this.toast.error(error?.error?.message ?? 'ارسال کد با خطا مواجه شد.');
+      },
+    });
+  }
+
+  submitCode() {
+    this.submitted.set(true);
+    if (this.form.controls.code.invalid) return;
+    if (!this.form.controls.agree.value) {
+      this.toast.error('پذیرش قوانین و مقررات دادافزار الزامی است.');
+      return;
+    }
+
+    this.loading.set(true);
+    this.auth.verifyCode(this.form.controls.mobile.value, this.form.controls.code.value).subscribe({
+      next: (result) => {
+        this.loading.set(false);
+        if (result.requiresProfile) {
+          this.toast.success('برای استفاده از خدمات، اطلاعات خود را تکمیل کنید.');
+          void this.router.navigate(['/profile']);
+        } else {
+          void this.router.navigate([result.user.role === 'OfficeManager' ? '/office/pool' : '/dashboard']);
+        }
+      },
+      error: (error) => {
+        this.loading.set(false);
+        this.toast.error(error?.error?.message ?? 'کد وارد شده صحیح نیست.');
+      },
+    });
+  }
+
+  submitPassword() {
+    this.submitted.set(true);
+    if (this.form.controls.mobile.invalid || this.form.controls.password.invalid) return;
+
+    this.loading.set(true);
+    this.auth.passwordLogin(this.form.controls.mobile.value, this.form.controls.password.value).subscribe({
+      next: (result) => {
+        this.loading.set(false);
+        void this.router.navigate([result.user.role === 'OfficeManager' ? '/office/pool' : '/dashboard']);
+      },
+      error: (error) => {
+        this.loading.set(false);
+        this.toast.error(error?.error?.message ?? 'ورود با رمز عبور انجام نشد.');
+      },
+    });
+  }
+
+  useDemoCitizen() {
+    this.form.patchValue({ mobile: '09121234567', code: '123456', password: '123456' });
+    this.mode.set('phone');
+    this.submitted.set(false);
+  }
+
+  useDemoManager() {
+    this.form.patchValue({ mobile: '09120000000', code: '123456', password: '123456' });
+    this.mode.set('password');
+    this.submitted.set(false);
+    this.toast.info('ورود مدیر دفتر با رمز عبور ۱۲۳۴۵۶');
+  }
+
+  changeNumber() {
+    this.mode.set('phone');
+    this.submitted.set(false);
+    this.form.controls.code.reset('');
+  }
+
+  setMode(mode: Mode) {
+    this.mode.set(mode);
+    this.submitted.set(false);
+  }
+
+  togglePassword() {
+    this.showPassword.update((value) => !value);
+  }
+
+  invalidMobileMessage() {
+    if (this.mobile.hasError('required')) return 'شماره همراه الزامی است';
+    if (this.mobile.hasError('pattern')) return 'شماره همراه باید ۱۱ رقم و با ۰۹ شروع شود';
+    return '';
+  }
+}
+

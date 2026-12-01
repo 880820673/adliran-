@@ -1,0 +1,73 @@
+<div class="office-performance">
+  <header class="page-head">
+    <div>
+      <h1>عملکرد من</h1>
+      <p>امتیاز، رتبه و شاخص‌های عملکرد دفتر قضایی</p>
+    </div>
+  </header>
+
+  @if (loading()) {
+    <div class="perf-loading">در حال دریافت عملکرد...</div>
+  } @else if (performance(); as p) {
+    <div class="hero card">
+      <div class="hero__score">
+        <span class="hero__label">امتیاز دفتر</span>
+        <strong>{{ p.score.toLocaleString('fa-IR') }}</strong>
+        <span class="hero__unit">از ۳۰</span>
+      </div>
+      <div class="hero__divider"></div>
+      <div class="hero__meta">
+        <div class="hero__badge">
+          <app-icon name="trophy" [size]="18" />
+          سطح {{ p.level }}
+        </div>
+        <p>رتبه <strong>{{ p.rank.toLocaleString('fa-IR') }}</strong> در میان دفاتر قضایی فعال</p>
+        <div class="hero__progress">
+          <span class="hero__progress-bar" style="width: 72%"></span>
+        </div>
+        <small>برای رسیدن به سطح نقره‌ای، امتیاز خود را به ۲۵ برسانید.</small>
+      </div>
+    </div>
+
+    <div class="metric-grid">
+      @for (metric of p.metrics; track metric.label) {
+        <div class="card metric">
+          <div class="metric__head">
+            <span>{{ metric.label }}</span>
+            <strong>{{ metric.value }}</strong>
+          </div>
+          <div class="metric__track">
+            <span class="metric__fill" [style.width.%]="metric.percent"></span>
+          </div>
+          <small>{{ metric.hint }}</small>
+        </div>
+      }
+    </div>
+
+    <div class="card panel week-panel">
+      <div class="panel__head">
+        <app-icon name="chart" [size]="17" />
+        <h3>فعالیت هفت روز اخیر</h3>
+      </div>
+      <div class="week-chart">
+        @for (point of p.weekly; track point.label) {
+          <div class="week-col">
+            <span class="week-col__value">{{ point.value.toLocaleString('fa-IR') }}</span>
+            <div class="week-col__track">
+              <span class="week-col__fill" [style.height.%]="dayHeight(point)"></span>
+            </div>
+            <span class="week-col__label">{{ point.label }}</span>
+          </div>
+        }
+      </div>
+    </div>
+
+    <div class="card tips">
+      <span class="tips__icon"><app-icon name="sparkles" [size]="18" /></span>
+      <div>
+        <strong>راهکار ارتقای امتیاز</strong>
+        <p>پاسخ‌گویی سریع به تیکت‌ها، تکمیل به‌موقع پرونده‌ها و کاهش موارد نیازمند اصلاح، بیشترین تأثیر را در افزایش امتیاز دفتر دارد.</p>
+      </div>
+    </div>
+  }
+</div>

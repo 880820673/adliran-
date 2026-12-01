@@ -1,0 +1,190 @@
+<div class="office-list">
+  <header class="page-head">
+    <div>
+      <h1>{{ title() }}</h1>
+      <p>{{ subtitle() }}</p>
+    </div>
+    <div class="head-actions">
+      @if (scope === 'mine') {
+        <div class="assignee-tabs">
+          <span>مسئول:</span>
+          <button type="button" [class.active]="assignee() === 'me'" (click)="changeAssignee('me')">من</button>
+          <button type="button" [class.active]="assignee() === 'all'" (click)="changeAssignee('all')">همه</button>
+          <button type="button" [class.active]="assignee() === 'none'" (click)="changeAssignee('none')">بدون مسئول</button>
+        </div>
+      }
+      <button type="button" class="btn btn--ghost btn--sm" (click)="exportExcel()">
+        <app-icon name="download" [size]="16" />
+        دانلود اکسل
+      </button>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <div class="toolbar__search">
+      <app-icon name="search" [size]="17" />
+      <input
+        type="search"
+        placeholder="کد پیگیری، عنوان، نام، کد ملی، موبایل..."
+        [value]="search()"
+        (input)="setSearch($any($event.target).value)"
+      />
+    </div>
+
+    <div class="toolbar__select">
+      <app-icon name="filter" [size]="15" />
+      <select [value]="kind()" (change)="setKind($any($event.target).value)">
+        <option value="">نوع درخواست</option>
+        @for (option of kindOptions; track option.value) {
+          <option [value]="option.value">{{ option.label }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="toolbar__select">
+      <app-icon name="sort" [size]="15" />
+      <select [value]="status()" (change)="setStatus($any($event.target).value)">
+        <option value="">وضعیت</option>
+        @for (option of statusOptions; track option.value) {
+          <option [value]="option.value">{{ option.label }}</option>
+        }
+      </select>
+    </div>
+
+    @if (loading()) {
+      <span class="toolbar__hint">در حال دریافت...</span>
+    } @else {
+      <span class="toolbar__hint">{{ filtered().length.toLocaleString('fa-IR') }} درخواست</span>
+    }
+  </div>
+
+  <div class="card table-card">
+    @if (loading()) {
+      <div class="table-loading">در حال دریافت درخواست‌ها...</div>
+    } @else if (paged().length) {
+      <div class="office-table">
+        <div class="office-table__head">
+          <span>کد پیگیری</span>
+          <span>وضعیت</span>
+          <span>نوع</span>
+          <span>موضوع</span>
+          <span>درخواست‌دهنده</span>
+          <span>تاریخ ثبت / به‌روزرسانی</span>
+          <span>مهلت باقی‌مانده</span>
+          <span>عملیات</span>
+        </div>
+
+        @for (item of paged(); track item.id) {
+          <div class="office-table__row">
+            <span class="cell-code" dir="ltr">{{ item.trackingCode }}</span>
+
+            <span class="cell-status">
+              <span class="status-pill" [class]="statusClass(item.status)">
+                <span class="status-pill__dot"></span>
+                {{ item.statusLabel }}
+              </span>
+            </span>
+
+            <span class="cell-kind">
+              <span class="kind-pill">{{ item.kindLabel }}</span>
+            </span>
+
+            <span class="cell-subject" [title]="item.subject || 'بدون موضوع'">
+              {{ item.subject || 'بدون موضوع' }}
+            </span>
+
+            <span class="cell-citizen">
+              <span class="cell-citizen__name">{{ item.citizenName }}</span>
+              @if (item.ticketCount) {
+                <span class="cell-citizen__tickets">
+                  <app-icon name="ticket" [size]="12" />
+                  {{ item.ticketCount.toLocaleString('fa-IR') }}
+                </span>
+              }
+            </span>
+
+            <span class="cell-dates">
+              <span>{{ (item.submittedAt || item.createdAt) | jalali }}</span>
+              <small>به‌روزرسانی: {{ item.updatedAt | jalali }}</small>
+            </span>
+
+            <span class="cell-deadline">
+              @if (item.dueAt) {
+                <span class="deadline" [class]="'deadline--' + deadline(item).tone">
+                  <app-icon name="hourglass" [size]="13" />
+                  {{ deadline(item).text }}
+                </span>
+              } @else {
+                <span class="deadline deadline--muted">—</span>
+              }
+            </span>
+
+            <span class="cell-actions">
+              @if (scope === 'pool') {
+                <button
+                  type="button"
+                  class="btn btn--primary btn--sm claim-btn"
+                  [disabled]="claiming() === item.id"
+                  (click)="claim(item)"
+                >
+                  @if (claiming() === item.id) {
+                    در حال پذیرش...
+                  } @else {
+                    <app-icon name="check-circle" [size]="15" />
+                    پذیرش
+                  }
+                </button>
+              } @else {
+                <a class="view-link" [routerLink]="['/office/requests', item.id]">
+                  <app-icon name="eye" [size]="15" />
+                  مشاهده
+                </a>
+              }
+            </span>
+          </div>
+        }
+      </div>
+    } @else {
+      <div class="empty-state">
+        <span class="empty-state__icon">
+          <app-icon [name]="scope === 'pool' ? 'inbox' : 'file-text'" [size]="26" />
+        </span>
+        <h2>{{ scope === 'pool' ? 'درخواست باز جدیدی وجود ندارد' : 'درخواستی یافت نشد' }}</h2>
+        <p>
+          @if (scope === 'pool') {
+            درخواست‌های جدید کاربران پس از ثبت و پرداخت، در این استخر نمایش داده می‌شوند.
+          } @else {
+            با تغییر فیلترها جستجو را دوباره انجام دهید.
+          }
+        </p>
+      </div>
+    }
+  </div>
+
+  @if (!loading() && filtered().length) {
+    <div class="table-footer">
+      <span class="table-footer__range">
+        نمایش {{ rangeStart().toLocaleString('fa-IR') }} تا {{ rangeEnd().toLocaleString('fa-IR') }} از
+        {{ filtered().length.toLocaleString('fa-IR') }} نتیجه
+      </span>
+
+      <div class="pagination">
+        <button type="button" class="page-btn" [disabled]="page() === 1" (click)="goPage(page() - 1)">
+          <app-icon name="chevron-right" [size]="15" />
+        </button>
+        @for (p of pages(); track p) {
+          <button type="button" class="page-btn" [class.page-btn--active]="p === page()" (click)="goPage(p)">
+            {{ p.toLocaleString('fa-IR') }}
+          </button>
+        }
+        <button type="button" class="page-btn" [disabled]="page() === totalPages()" (click)="goPage(page() + 1)">
+          <app-icon name="chevron-left" [size]="15" />
+        </button>
+      </div>
+
+      <span class="table-footer__page">
+        صفحه {{ page().toLocaleString('fa-IR') }} از {{ totalPages().toLocaleString('fa-IR') }}
+      </span>
+    </div>
+  }
+</div>

@@ -1,0 +1,383 @@
+@if (loading()) {
+  <div class="detail content">
+    <div class="detail-skeleton">
+      <div class="skeleton skeleton--line"></div>
+      <div class="skeleton skeleton--tracker"></div>
+      <div class="skeleton skeleton--body"></div>
+    </div>
+  </div>
+} @else if (request(); as req) {
+  <div class="detail content">
+    <header class="detail__head">
+      <div>
+        <div class="detail__title-row">
+          <h1>جزئیات {{ req.kindLabel }}</h1>
+          <span class="chip" [class]="statusClass(req.status)">{{ req.statusLabel }}</span>
+        </div>
+        <p>
+          کد رهگیری:
+          <button type="button" class="code-copy" (click)="copyTracking()">
+            {{ req.trackingCode }}
+            <app-icon name="file-text" [size]="13" />
+          </button>
+          · ثبت در {{ req.createdAt | jalali }}
+        </p>
+      </div>
+      <div class="detail__actions">
+        @if (!isManager()) {
+          <a routerLink="/requests" class="btn btn--ghost btn--sm">درخواست‌های من</a>
+        } @else {
+          <a routerLink="/cartable" class="btn btn--ghost btn--sm">بازگشت به کارتابل</a>
+        }
+      </div>
+    </header>
+
+    <section class="tracker card">
+      @for (label of steps; track label; let i = $index) {
+        <div class="tracker__step" [class]="'tracker__step--' + stepState(i + 1)">
+          <span class="tracker__dot">
+            @if (stepState(i + 1) === 'done') {
+              <app-icon name="check" [size]="13" />
+            } @else {
+              {{ (i + 1).toLocaleString('fa-IR') }}
+            }
+          </span>
+          <span class="tracker__label">{{ label }}</span>
+        </div>
+      }
+    </section>
+
+    <div class="detail-grid">
+      <main class="detail-main">
+        <nav class="tabs">
+          <button type="button" [class.tabs__item--active]="tab() === 'info'" class="tabs__item" (click)="setTab('info')">
+            <app-icon name="file-text" [size]="16" />
+            اطلاعات {{ req.kindLabel }}
+          </button>
+          <button type="button" [class.tabs__item--active]="tab() === 'tickets'" class="tabs__item" (click)="setTab('tickets')">
+            <app-icon name="message" [size]="16" />
+            تیکت‌ها
+          </button>
+          <button type="button" [class.tabs__item--active]="tab() === 'history'" class="tabs__item" (click)="setTab('history')">
+            <app-icon name="clock" [size]="16" />
+            سوابق
+          </button>
+        </nav>
+
+        @if (tab() === 'info') {
+          <section class="summary">
+            <div class="summary__item">
+              <span class="summary__icon"><app-icon name="file-text" [size]="19" /></span>
+              <div>
+                <small>موضوع</small>
+                <strong>{{ req.subject || 'ثبت نشده' }}</strong>
+              </div>
+            </div>
+            <div class="summary__item">
+              <span class="summary__icon"><app-icon name="user" [size]="19" /></span>
+              <div>
+                <small>درخواست‌دهنده</small>
+                <strong>{{ req.citizen.fullName }}</strong>
+              </div>
+            </div>
+            <div class="summary__item">
+              <span class="summary__icon"><app-icon name="users" [size]="19" /></span>
+              <div>
+                <small>مخاطب</small>
+                <strong>{{ req.contacts.length ? req.contacts[0].displayName : 'ثبت نشده' }}</strong>
+              </div>
+            </div>
+          </section>
+
+          <section class="section-card card">
+            <header class="section-head">
+              <div class="section-head__title">
+                <span class="section-head__icon"><app-icon name="user" [size]="17" /></span>
+                <h3>اطلاعات درخواست‌دهنده</h3>
+              </div>
+              <span class="chip chip--info">نوع درخواست: {{ req.applicantTypeLabel }}</span>
+            </header>
+
+            <div class="person">
+              <span class="person__avatar">{{ req.citizen.firstName.charAt(0) }}</span>
+              <div>
+                <strong>{{ req.citizen.fullName }}</strong>
+                <small>{{ req.citizen.mobile }} · {{ req.citizen.provinceName || '-' }}، {{ req.citizen.cityName || '-' }}</small>
+              </div>
+            </div>
+
+            <div class="info-grid">
+              <div class="info-item"><small>کد ملی</small><strong dir="ltr">{{ req.citizen.nationalCode || '-' }}</strong></div>
+              <div class="info-item"><small>موبایل</small><strong dir="ltr">{{ req.citizen.mobile }}</strong></div>
+              <div class="info-item"><small>نام پدر</small><strong>{{ req.citizen.fatherName || '-' }}</strong></div>
+              <div class="info-item"><small>تاریخ تولد</small><strong>{{ req.citizen.birthDate | jalali }}</strong></div>
+              <div class="info-item"><small>جنسیت</small><strong>{{ req.citizen.gender || '-' }}</strong></div>
+              <div class="info-item"><small>کد پستی</small><strong dir="ltr">{{ req.citizen.postalCode || '-' }}</strong></div>
+              <div class="info-item"><small>استان / شهر</small><strong>{{ req.citizen.provinceName || '-' }} / {{ req.citizen.cityName || '-' }}</strong></div>
+              <div class="info-item"><small>کد دفتر معرف</small><strong dir="ltr">{{ req.officeCode || '-' }}</strong></div>
+              <div class="info-item info-item--full"><small>نشانی</small><strong>{{ req.citizen.address || '-' }}</strong></div>
+            </div>
+          </section>
+
+          <section class="section-card card">
+            <header class="section-head">
+              <div class="section-head__title">
+                <span class="section-head__icon section-head__icon--orange"><app-icon name="users" [size]="17" /></span>
+                <h3>مخاطبین</h3>
+              </div>
+              <span class="chip chip--neutral">{{ req.contacts.length.toLocaleString('fa-IR') }} مورد</span>
+            </header>
+
+            @if (req.contacts.length) {
+              <div class="contact-list">
+                @for (contact of req.contacts; track contact.id) {
+                  <article class="contact-box">
+                    <span class="contact-box__avatar">{{ contact.displayName.charAt(0) }}</span>
+                    <div class="contact-box__body">
+                      <div class="contact-box__head">
+                        <strong>{{ contact.displayName }}</strong>
+                        <span class="chip chip--warning">{{ contact.kindLabel }}</span>
+                      </div>
+                      <div class="contact-box__grid">
+                        <span><small>کد ملی</small><b dir="ltr">{{ contact.nationalCode || contact.fidaCode || '-' }}</b></span>
+                        <span><small>جنسیت</small><b>{{ contact.gender || '-' }}</b></span>
+                        <span><small>تلفن همراه</small><b dir="ltr">{{ contact.mobile || '-' }}</b></span>
+                        <span><small>نشانی</small><b>{{ contact.address || '-' }}</b></span>
+                      </div>
+                    </div>
+                  </article>
+                }
+              </div>
+            } @else {
+              <div class="empty-state">مخاطبی برای این درخواست ثبت نشده است.</div>
+            }
+          </section>
+
+          <section class="section-card card">
+            <header class="section-head">
+              <div class="section-head__title">
+                <span class="section-head__icon section-head__icon--violet"><app-icon name="clipboard" [size]="17" /></span>
+                <h3>موضوع و محتوا</h3>
+              </div>
+            </header>
+
+            <div class="subject-row">
+              <small>موضوع</small>
+              <strong>{{ req.subject || 'ثبت نشده' }}</strong>
+            </div>
+            <div class="content-box">
+              {{ req.content || 'محتوایی برای این درخواست ثبت نشده است.' }}
+            </div>
+
+            @if (req.attachments.length) {
+              <div class="file-chips">
+                @for (file of req.attachments; track file.id) {
+                  <a class="file-chip" [href]="api.fileUrl(file.url)" target="_blank">
+                    <app-icon name="paperclip" [size]="14" />
+                    {{ file.fileName }}
+                    <small>{{ fileSize(file.size) }}</small>
+                  </a>
+                }
+              </div>
+            }
+          </section>
+        }
+
+        @if (tab() === 'tickets') {
+          <section class="section-card card">
+            <div class="empty-state">
+              <span class="empty-state__icon"><app-icon name="message" [size]="24" /></span>
+              <p>تیکتی برای این درخواست ثبت نشده است.</p>
+            </div>
+          </section>
+        }
+
+        @if (tab() === 'history') {
+          <section class="section-card card">
+            <header class="section-head">
+              <div class="section-head__title">
+                <span class="section-head__icon"><app-icon name="clock" [size]="17" /></span>
+                <h3>سوابق درخواست</h3>
+              </div>
+            </header>
+            <div class="timeline">
+              @for (event of req.events; track event.id) {
+                <div class="timeline__item">
+                  <span class="timeline__dot"></span>
+                  <div>
+                    <strong>{{ event.title }}</strong>
+                    <p>{{ event.description }}</p>
+                    <small>{{ event.createdAt | jalaliLong }} · {{ event.actor }}</small>
+                  </div>
+                </div>
+              }
+            </div>
+          </section>
+        }
+      </main>
+
+      <aside class="detail-aside">
+        <div class="action-card card">
+          <header class="action-card__head">
+            <span class="action-card__icon"><app-icon name="arrow-up-left" [size]="17" /></span>
+            <div>
+              <small>اقدام این مرحله</small>
+              <h3>
+                @switch (req.status) {
+                  @case ('Draft') { پرداخت هزینه خدمات }
+                  @case ('AwaitingPayment') { پرداخت هزینه خدمات }
+                  @case ('AwaitingOffice') { در انتظار بررسی دفتر }
+                  @case ('AwaitingSignature') { امضای سند }
+                  @case ('Completed') { سند نهایی }
+                  @case ('Rejected') { نیاز به اصلاح }
+                }
+              </h3>
+            </div>
+          </header>
+
+          @if (isManager()) {
+            @if (req.status === 'AwaitingOffice') {
+              <p class="action-card__text">درخواست را بررسی و نتیجه را ثبت کنید. پس از تأیید، سند برای امضای درخواست‌دهنده آماده می‌شود.</p>
+              <textarea
+                class="textarea action-card__note"
+                rows="3"
+                placeholder="توضیحات بررسی (اختیاری)"
+                [value]="reviewNote()"
+                (input)="reviewNote.set($any($event.target).value)"
+              ></textarea>
+              <button type="button" class="btn btn--primary btn--block" [disabled]="submitting()" (click)="review(true)">
+                تأیید و ارسال برای امضا
+              </button>
+              <button type="button" class="btn btn--ghost btn--block action-card__secondary" [disabled]="submitting()" (click)="review(false)">
+                رد درخواست
+              </button>
+            } @else {
+              <p class="action-card__text">این درخواست در وضعیت «{{ req.statusLabel }}» قرار دارد و در کارتابل بررسی نیست.</p>
+              <a routerLink="/cartable" class="btn btn--ghost btn--block">بازگشت به کارتابل</a>
+            }
+          } @else {
+            @switch (req.status) {
+              @case ('Draft') {
+                <p class="action-card__text">برای ارسال درخواست به دفتر قضایی، هزینه خدمات را پرداخت کنید.</p>
+                <div class="pay-note">
+                  <app-icon name="alert-triangle" [size]="17" />
+                  <p>
+                    این مرحله فقط پیش‌پرداخت است. مبلغ <strong>{{ req.amount | toman }}</strong> بابت پرداخت غیرحضوری
+                    درخواست شما دریافت و به حساب کانون دفاتر خدمات الکترونیک قضایی واریز می‌شود. این مبلغ مستقل از
+                    هزینه ثبت درخواست در سامانه سحا است و پس از آغاز پرداخت، در صورت انصراف کاربر، عدم پذیرش درخواست
+                    توسط دفتر یا نقص اطلاعات و مدارک ارائه‌شده، قابل عودت نیست.
+                  </p>
+                </div>
+                <button type="button" class="btn btn--pay btn--block" [disabled]="submitting()" (click)="pay()">
+                  {{ submitting() ? 'در حال پرداخت...' : 'پرداخت' }}
+                </button>
+                <button type="button" class="btn btn--ghost btn--block action-card__secondary" (click)="backToEdit()">
+                  بازگشت به مرحله قبل
+                </button>
+              }
+              @case ('AwaitingPayment') {
+                <p class="action-card__text">درخواست شما بررسی شده است. برای ادامه، هزینه خدمات را پرداخت کنید.</p>
+                <button type="button" class="btn btn--pay btn--block" [disabled]="submitting()" (click)="pay()">
+                  {{ submitting() ? 'در حال پرداخت...' : 'پرداخت' }}
+                </button>
+              }
+              @case ('AwaitingOffice') {
+                <p class="action-card__text">
+                  درخواست شما در کارتابل مدیر دفتر قضایی قرار دارد. پس از بررسی، نتیجه از همین صفحه قابل مشاهده است.
+                </p>
+                <div class="waiting-box">
+                  <app-icon name="clock" [size]="18" />
+                  <span>زمان تقریبی بررسی: ۱ تا ۳ روز کاری</span>
+                </div>
+                <button type="button" class="btn btn--ghost btn--block" (click)="reload()">
+                  <app-icon name="refresh" [size]="16" />
+                  بروزرسانی وضعیت
+                </button>
+              }
+              @case ('AwaitingSignature') {
+                <p class="action-card__text">بررسی دفتر انجام شد. سند آماده امضای الکترونیکی شماست.</p>
+                <button type="button" class="btn btn--primary btn--block" [disabled]="submitting()" (click)="sign()">
+                  <app-icon name="file-signature" [size]="17" />
+                  {{ submitting() ? 'در حال امضا...' : 'امضای الکترونیکی سند' }}
+                </button>
+              }
+              @case ('Completed') {
+                <p class="action-card__text">سند شما صادر و امضا شده است. می‌توانید نسخه نهایی را دانلود کنید.</p>
+                <button type="button" class="btn btn--primary btn--block" (click)="downloadFinal()">
+                  <app-icon name="download" [size]="17" />
+                  دانلود سند نهایی
+                </button>
+              }
+              @case ('Rejected') {
+                <div class="rejected-box">
+                  <app-icon name="alert-triangle" [size]="18" />
+                  <div>
+                    <strong>درخواست رد شد</strong>
+                    <p>{{ req.reviewNote || 'توضیحی از سوی دفتر ثبت نشده است.' }}</p>
+                  </div>
+                </div>
+                <button type="button" class="btn btn--ghost btn--block" (click)="backToEdit()">ویرایش درخواست</button>
+              }
+            }
+          }
+        </div>
+
+        <div class="side-card card">
+          <header class="side-card__head">
+            <h3>مدارک و ضمائم</h3>
+            <button type="button" class="side-card__link" (click)="downloadAll()">
+              <app-icon name="download" [size]="14" />
+              دانلود همه
+            </button>
+          </header>
+
+          <div class="docs">
+            @if (req.powerOfAttorneyUrl) {
+              <a class="doc-row" [href]="api.fileUrl(req.powerOfAttorneyUrl)" target="_blank">
+                <span class="doc-row__icon"><app-icon name="file-text" [size]="16" /></span>
+                <span class="doc-row__text"><strong>وکالت‌نامه</strong><small>بارگذاری‌شده</small></span>
+                <app-icon name="download" [size]="15" />
+              </a>
+            }
+            @if (req.representativeDocUrl) {
+              <a class="doc-row" [href]="api.fileUrl(req.representativeDocUrl)" target="_blank">
+                <span class="doc-row__icon"><app-icon name="file-text" [size]="16" /></span>
+                <span class="doc-row__text"><strong>مدارک نمایندگی</strong><small>بارگذاری‌شده</small></span>
+                <app-icon name="download" [size]="15" />
+              </a>
+            }
+            @for (file of req.attachments; track file.id) {
+              <a class="doc-row" [href]="api.fileUrl(file.url)" target="_blank">
+                <span class="doc-row__icon"><app-icon name="paperclip" [size]="16" /></span>
+                <span class="doc-row__text"><strong>{{ file.fileName }}</strong><small>{{ fileSize(file.size) }}</small></span>
+                <app-icon name="download" [size]="15" />
+              </a>
+            }
+            @if (!req.attachments.length && !req.powerOfAttorneyUrl && !req.representativeDocUrl) {
+              <p class="docs__empty">مدرکی برای این درخواست ثبت نشده است.</p>
+            }
+          </div>
+        </div>
+
+        <div class="side-card card">
+          <header class="side-card__head">
+            <h3>وضعیت و سوابق</h3>
+            <button type="button" class="side-card__link" (click)="setTab('history')">همه ({{ req.events.length.toLocaleString('fa-IR') }})</button>
+          </header>
+
+          <div class="mini-timeline">
+            @for (event of req.events.slice(0, 3); track event.id) {
+              <div class="mini-timeline__item">
+                <span class="mini-timeline__dot"></span>
+                <div>
+                  <strong>{{ event.title }}</strong>
+                  <small>{{ event.createdAt | jalaliLong }}</small>
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+}

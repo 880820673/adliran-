@@ -1,0 +1,125 @@
+<div class="dash content">
+  <header class="page-head">
+    <div>
+      <h1>داشبورد</h1>
+      <p>پیگیری درخواست‌ها و ثبت خدمت جدید</p>
+    </div>
+  </header>
+
+  @if (dashboard(); as data) {
+    @if (data.activeRequest; as active) {
+      <section class="journey card">
+        <div class="journey__main">
+          <div class="journey__top">
+            <div class="journey__title">
+              <h2>مسیر شما تا ثبت سند</h2>
+              <p>
+                {{ active.kindLabel }} · {{ stepLabel(active) }} ·
+                <span>{{ active.stepTitle }}</span>
+              </p>
+            </div>
+            <div class="journey__actions">
+              <span class="chip chip--warning">نیاز به اقدام شما</span>
+              <button type="button" class="btn btn--primary btn--sm" (click)="continueRequest(active)">
+                ادامه درخواست
+              </button>
+            </div>
+          </div>
+          <div class="progress journey__progress">
+            <span [style.width.%]="active.progress"></span>
+          </div>
+          <p class="journey__next">
+            گام بعدی شما: <strong>{{ active.stepDescription }}</strong>
+          </p>
+        </div>
+        <div class="journey__meta">
+          <span class="chip chip--neutral">کد رهگیری: {{ active.trackingCode }}</span>
+          <span class="journey__amount">{{ active.amount | toman }}</span>
+        </div>
+      </section>
+    } @else {
+      <section class="journey journey--empty card">
+        <div>
+          <h2>هنوز درخواست فعالی ندارید</h2>
+          <p>برای ثبت اظهارنامه، دادخواست، شکواییه یا لایحه، یکی از خدمات زیر را انتخاب کنید.</p>
+        </div>
+        <a routerLink="/requests/new" class="btn btn--primary">
+          <app-icon name="plus" [size]="18" />
+          ثبت درخواست جدید
+        </a>
+      </section>
+    }
+
+    <section class="kind-grid">
+      @for (item of kinds; track item.kind) {
+        <a class="kind-card card" [routerLink]="['/requests/new', item.kind]">
+          <div class="kind-card__head">
+            <h3>{{ item.title }}</h3>
+            <span class="kind-card__icon" [class]="'kind-card__icon--' + item.tone">
+              <app-icon [name]="item.icon" [size]="20" />
+            </span>
+          </div>
+          <p>{{ item.description }}</p>
+        </a>
+      }
+    </section>
+
+    <section class="others card">
+      <header class="others__head">
+        <h2>درخواست‌های دیگر من</h2>
+        <a routerLink="/requests" class="others__link">
+          مشاهده همه
+          <app-icon name="chevron-left" [size]="15" />
+        </a>
+      </header>
+
+      @if (otherRequests().length) {
+        <div class="others__list">
+          @for (request of otherRequests(); track request.id) {
+            <a class="other-row" [routerLink]="['/requests', request.id]">
+              <div class="other-row__right">
+                <div class="other-row__title">
+                  <strong>{{ request.kindLabel }}</strong>
+                  <span class="chip" [class]="statusClass(request.status)">{{ request.statusLabel }}</span>
+                </div>
+                <span class="other-row__subject">{{ request.subject || 'بدون موضوع' }}</span>
+              </div>
+              <div class="other-row__left">
+                <span class="other-row__date">
+                  <app-icon name="calendar" [size]="14" />
+                  {{ request.createdAt | jalali }}
+                </span>
+                <span class="other-row__code">{{ request.trackingCode }}</span>
+              </div>
+            </a>
+          }
+        </div>
+      } @else {
+        <div class="empty-state">
+          <span class="empty-state__icon"><app-icon name="file-text" [size]="24" /></span>
+          <p>درخواست دیگری برای نمایش وجود ندارد.</p>
+        </div>
+      }
+    </section>
+
+    <section class="advisor card">
+      <div class="advisor__icon">
+        <app-icon name="sparkles" [size]="24" />
+      </div>
+      <div class="advisor__text">
+        <h2>مشاور حقوقی هوشمند</h2>
+        <p>ماجرایتان را بنویسید تا بر اساس قوانین و آرای قضایی بگویم چه حقی دارید و چه کاری کنید.</p>
+      </div>
+      <a routerLink="/advisor" class="btn btn--primary btn--sm">شروع گفتگو</a>
+    </section>
+  } @else {
+    <div class="dash-skeleton">
+      <div class="skeleton skeleton--hero"></div>
+      <div class="skeleton-grid">
+        @for (i of [1, 2, 3, 4]; track i) {
+          <div class="skeleton skeleton--card"></div>
+        }
+      </div>
+    </div>
+  }
+</div>

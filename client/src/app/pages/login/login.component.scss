@@ -1,0 +1,355 @@
+.login {
+  min-height: 100vh;
+  background: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 36px;
+}
+
+.login__inner {
+  width: 100%;
+  max-width: 1420px;
+  display: grid;
+  grid-template-columns: 440px minmax(0, 1fr);
+  gap: 46px;
+  align-items: center;
+}
+
+.auth {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  max-width: 440px;
+  justify-self: center;
+  width: 100%;
+}
+
+.auth__brand {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 24px;
+}
+
+.auth__card {
+  background: #fff;
+  border: 1px solid #e8edf6;
+  border-radius: 18px;
+  padding: 30px 30px 26px;
+  box-shadow: 0 18px 50px rgba(15, 38, 95, 0.07);
+}
+
+.auth__title {
+  font-size: 26px;
+  font-weight: 800;
+  text-align: center;
+  letter-spacing: -0.4px;
+  color: #0f172a;
+}
+
+.auth__subtitle {
+  margin: 9px auto 26px;
+  text-align: center;
+  color: #6b7280;
+  font-size: 12px;
+  line-height: 1.9;
+  max-width: 330px;
+}
+
+.auth__mobile,
+.auth__code {
+  text-align: left;
+  letter-spacing: 0.6px;
+  font-size: 14px;
+}
+
+.auth__code {
+  letter-spacing: 7px;
+  font-size: 16px;
+}
+
+.auth__sent {
+  background: #f5f8ff;
+  border: 1px solid #e2eaff;
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-size: 11.5px;
+  color: #4b5563;
+  margin: -8px 0 16px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.auth__sent strong {
+  color: #111827;
+  font-weight: 700;
+}
+
+.link-btn {
+  border: 0;
+  background: transparent;
+  color: var(--primary);
+  font-size: 11.5px;
+  padding: 0;
+  font-weight: 600;
+}
+
+.auth__terms {
+  margin: 4px 0 22px;
+  font-size: 12px;
+}
+
+.auth__submit {
+  height: 50px;
+  font-size: 14.5px;
+  border-radius: 11px;
+}
+
+.auth__switch {
+  display: block;
+  margin: 16px auto 0;
+  border: 0;
+  background: transparent;
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 2px;
+}
+
+.auth__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.auth__row .auth__switch {
+  margin-inline: 0;
+  font-size: 12px;
+}
+
+.auth__demo {
+  margin-top: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 10.5px;
+  color: #9aa3b2;
+  background: #fafcff;
+  border: 1px dashed #e3e9f4;
+  border-radius: 10px;
+  padding: 7px 10px;
+}
+
+.auth__demo button {
+  border: 0;
+  background: transparent;
+  color: #5b6b8c;
+  font-size: 10.5px;
+  padding: 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.auth__demo .dot {
+  color: #c4cbd8;
+}
+
+.auth__support {
+  text-align: center;
+  font-size: 10.5px;
+  color: #8b95a7;
+  margin-top: 18px;
+}
+
+.auth__support a {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.hero-panel {
+  position: relative;
+  min-height: 650px;
+  border-radius: 20px;
+  background: #edf2ff;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 30px 40px 44px;
+}
+
+.hero-panel__grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, rgba(22, 72, 240, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(22, 72, 240, 0.055) 1px, transparent 1px);
+  background-size: 74px 74px;
+  pointer-events: none;
+}
+
+.hero-panel__brand {
+  position: relative;
+  align-self: flex-end;
+  margin-right: 30px;
+  margin-top: 18px;
+}
+
+.hero-panel__content {
+  position: relative;
+  margin-top: 58px;
+  text-align: center;
+}
+
+.hero-panel__content h2 {
+  font-size: 33px;
+  line-height: 1.65;
+  font-weight: 800;
+  letter-spacing: -0.6px;
+  color: #101828;
+}
+
+.hero-panel__content p {
+  margin-top: 14px;
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+}
+
+.hero-panel__content p span {
+  color: #93a4cc;
+  margin: 0 3px;
+}
+
+.hero-cards {
+  position: relative;
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  width: min(410px, 100%);
+}
+
+.journey-card {
+  background: #fff;
+  border-radius: 15px;
+  box-shadow: 0 18px 40px rgba(31, 63, 140, 0.1);
+  padding: 16px 18px 18px;
+  width: 100%;
+}
+
+.journey-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.journey-card__head strong {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.journey-card__chip {
+  background: #eef3ff;
+  color: var(--primary);
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.journey-card p {
+  margin-top: 8px;
+  color: #6b7280;
+  font-size: 11px;
+}
+
+.progress {
+  height: 5px;
+  border-radius: 99px;
+  background: #edf1f9;
+  overflow: hidden;
+  margin-top: 14px;
+}
+
+.progress span {
+  display: block;
+  height: 100%;
+  background: var(--primary);
+  border-radius: inherit;
+}
+
+.secure-card {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: #fff;
+  border-radius: 15px;
+  box-shadow: 0 14px 32px rgba(31, 63, 140, 0.08);
+  padding: 14px 18px;
+  width: min(370px, 100%);
+  font-size: 12px;
+  font-weight: 500;
+  color: #374151;
+}
+
+.secure-card__icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #eef3ff;
+  color: var(--primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@media (max-width: 1100px) {
+  .login__inner {
+    grid-template-columns: 420px minmax(0, 1fr);
+    gap: 28px;
+  }
+
+  .hero-panel {
+    padding-inline: 26px;
+  }
+
+  .hero-panel__content h2 {
+    font-size: 27px;
+  }
+}
+
+@media (max-width: 940px) {
+  .login__inner {
+    grid-template-columns: 1fr;
+    max-width: 460px;
+  }
+
+  .hero-panel {
+    display: none;
+  }
+
+  .login {
+    padding: 26px 18px;
+  }
+}
+
+@media (max-width: 480px) {
+  .auth__card {
+    padding: 24px 20px 22px;
+  }
+
+  .auth__title {
+    font-size: 23px;
+  }
+}

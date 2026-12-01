@@ -1,0 +1,69 @@
+<div class="requests content">
+  <header class="page-head">
+    <div>
+      <h1>درخواست‌های من</h1>
+      <p>پیگیری وضعیت اظهارنامه‌ها، دادخواست‌ها، شکواییه‌ها و لوایح</p>
+    </div>
+    <a routerLink="/requests/new" class="btn btn--primary btn--sm">
+      <app-icon name="plus" [size]="16" />
+      ثبت درخواست جدید
+    </a>
+  </header>
+
+  <div class="filter-row">
+    <button type="button" class="filter" [class.filter--active]="filter() === 'all'" (click)="setFilter('all')">
+      همه <span>{{ counts().all.toLocaleString('fa-IR') }}</span>
+    </button>
+    <button type="button" class="filter" [class.filter--active]="filter() === 'open'" (click)="setFilter('open')">
+      در جریان <span>{{ counts().open.toLocaleString('fa-IR') }}</span>
+    </button>
+    <button type="button" class="filter" [class.filter--active]="filter() === 'done'" (click)="setFilter('done')">
+      تکمیل‌شده <span>{{ counts().done.toLocaleString('fa-IR') }}</span>
+    </button>
+    <button type="button" class="filter" [class.filter--active]="filter() === 'rejected'" (click)="setFilter('rejected')">
+      رد‌شده <span>{{ counts().rejected.toLocaleString('fa-IR') }}</span>
+    </button>
+  </div>
+
+  <div class="requests-card card">
+    @if (loading()) {
+      <div class="requests-loading">در حال دریافت درخواست‌ها...</div>
+    } @else if (filtered().length) {
+      <div class="requests-table">
+        <div class="requests-table__head">
+          <span>درخواست</span>
+          <span>موضوع</span>
+          <span>وضعیت</span>
+          <span>تاریخ ثبت</span>
+          <span>مبلغ</span>
+          <span></span>
+        </div>
+        @for (request of filtered(); track request.id) {
+          <a class="requests-table__row" [routerLink]="['/requests', request.id]">
+            <span class="request-kind">
+              <span class="request-kind__code">{{ request.trackingCode }}</span>
+              <strong>{{ request.kindLabel }}</strong>
+            </span>
+            <span class="request-subject">{{ request.subject || 'بدون موضوع' }}</span>
+            <span>
+              <span class="chip" [class]="statusClass(request.status)">{{ request.statusLabel }}</span>
+            </span>
+            <span class="request-date">{{ request.createdAt | jalali }}</span>
+            <span class="request-amount">{{ request.amount | toman }}</span>
+            <span class="request-more">
+              مشاهده
+              <app-icon name="chevron-left" [size]="14" />
+            </span>
+          </a>
+        }
+      </div>
+    } @else {
+      <div class="empty-state">
+        <span class="empty-state__icon"><app-icon name="file-text" [size]="24" /></span>
+        <h2>درخواستی در این دسته وجود ندارد</h2>
+        <p>برای ثبت اولین درخواست خود، از دکمه «ثبت درخواست جدید» استفاده کنید.</p>
+        <a routerLink="/requests/new" class="btn btn--primary btn--sm">ثبت درخواست جدید</a>
+      </div>
+    }
+  </div>
+</div>

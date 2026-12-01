@@ -1,0 +1,144 @@
+@if (mobileMenu()) {
+  <div class="sidebar-overlay" (click)="mobileMenu.set(false)"></div>
+}
+
+<aside class="sidebar" [class.sidebar--open]="mobileMenu()">
+  <div class="sidebar__brand">
+    <app-logo />
+  </div>
+
+  <a routerLink="/requests/new" class="btn btn--primary sidebar__cta" (click)="closeMenus()">
+    <app-icon name="plus" [size]="18" />
+    <span>ثبت درخواست جدید</span>
+  </a>
+
+  <nav class="nav">
+    <a
+      routerLink="/dashboard"
+      routerLinkActive="nav__item--active"
+      class="nav__item"
+      (click)="closeMenus()"
+    >
+      <span>داشبورد</span>
+      <app-icon name="home" [size]="19" />
+    </a>
+    <a
+      routerLink="/requests"
+      routerLinkActive="nav__item--active"
+      class="nav__item"
+      (click)="closeMenus()"
+    >
+      <span>درخواست‌های من</span>
+      <app-icon name="file-text" [size]="19" />
+    </a>
+
+    <a
+      routerLink="/contacts"
+      routerLinkActive="nav__item--active"
+      class="nav__item"
+      (click)="closeMenus()"
+    >
+      <span>مخاطبین</span>
+      <app-icon name="users" [size]="19" />
+    </a>
+
+    <div class="nav__section">خدمات</div>
+    <a
+      routerLink="/advisor"
+      routerLinkActive="nav__item--active"
+      class="nav__item"
+      (click)="closeMenus()"
+    >
+      <span>مشاور حقوقی هوشمند</span>
+      <app-icon name="sparkles" [size]="19" />
+    </a>
+    <a
+      routerLink="/advisor"
+      routerLinkActive="nav__item--active"
+      class="nav__item"
+      (click)="closeMenus()"
+    >
+      <span>مشاوره با وکیل</span>
+      <app-icon name="message" [size]="19" />
+    </a>
+
+    <div class="nav__section">حساب</div>
+    <a routerLink="/wallet" routerLinkActive="nav__item--active" class="nav__item" (click)="closeMenus()">
+      <span>کیف پول</span>
+      <app-icon name="wallet" [size]="19" />
+    </a>
+    <a routerLink="/support" routerLinkActive="nav__item--active" class="nav__item" (click)="closeMenus()">
+      <span>پشتیبانی</span>
+      <app-icon name="headset" [size]="19" />
+    </a>
+
+    @if (auth.isManager()) {
+      <div class="nav__section">مدیریت</div>
+      <a routerLink="/cartable" routerLinkActive="nav__item--active" class="nav__item" (click)="closeMenus()">
+        <span>کارتابل مدیر دفتر</span>
+        <app-icon name="clipboard" [size]="19" />
+      </a>
+    }
+  </nav>
+
+  <div class="sidebar__footer">
+    <a routerLink="/wallet" class="wallet-mini" (click)="closeMenus()">
+      <app-icon name="credit-card" [size]="17" />
+      <span class="wallet-mini__label">موجودی کیف پول</span>
+      <strong>۰ تومان</strong>
+    </a>
+    <a href="tel:02158983200" class="support-mini">
+      <app-icon name="phone" [size]="16" />
+      <span dir="ltr">۰۲۱-۵۸۹۸۳۲۰۰</span>
+    </a>
+  </div>
+</aside>
+
+<header class="topbar">
+  <div class="topbar__user">
+    @if (auth.user(); as user) {
+      @if (user.isProfileComplete) {
+        <span class="verify-chip">
+          <app-icon name="shield-check" [size]="17" />
+          احراز هویت شده
+        </span>
+      }
+      <button type="button" class="icon-btn bell" aria-label="اعلان‌ها">
+        <app-icon name="bell" [size]="20" />
+      </button>
+      <div class="user-menu">
+        <button type="button" class="user-menu__trigger" (click)="toggleMenu()">
+          <span class="avatar">{{ initials() }}</span>
+          <span class="user-menu__text">
+            <strong>{{ user.fullName || 'کاربر جدید' }}</strong>
+            <small>{{ user.roleLabel }}</small>
+          </span>
+          <app-icon name="chevron-down" [size]="16" />
+        </button>
+        @if (userMenu()) {
+          <div class="user-menu__dropdown">
+            <a routerLink="/profile" (click)="closeMenus()">
+              <app-icon name="user" [size]="17" /> پروفایل من
+            </a>
+            <button type="button" (click)="logout()">
+              <app-icon name="log-out" [size]="17" /> خروج از حساب
+            </button>
+          </div>
+        }
+      </div>
+    }
+  </div>
+
+  <div class="topbar__start">
+    <button type="button" class="icon-btn topbar__burger" (click)="mobileMenu.set(true)" aria-label="منو">
+      <app-icon name="menu" [size]="22" />
+    </button>
+    <button type="button" class="icon-btn topbar__refresh" (click)="refresh()" aria-label="بروزرسانی">
+      <app-icon name="refresh" [size]="19" />
+    </button>
+  </div>
+</header>
+
+<main class="page">
+  <router-outlet />
+</main>

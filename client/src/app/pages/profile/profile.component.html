@@ -1,0 +1,94 @@
+<div class="profile-page">
+  <div class="profile-wrap">
+    <div class="profile-brand">
+      <app-logo />
+    </div>
+
+    <form class="card profile-card" [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <header class="profile-card__head">
+        <div>
+          <h1>تکمیل اطلاعات کاربری</h1>
+          <p>برای استفاده از پنل دادافزار، مشخصات خود را وارد کنید. اطلاعات شما نزد ما محفوظ است.</p>
+        </div>
+        <span class="step-badge">
+          <app-icon name="user" [size]="18" />
+          مشخصات فردی
+        </span>
+      </header>
+
+      <div class="profile-grid">
+        <div class="field" [class.field--error]="submitted() && form.controls.firstName.invalid">
+          <label class="field__label" for="firstName">نام <span class="req">*</span></label>
+          <input id="firstName" class="input" formControlName="firstName" placeholder="نام" />
+        </div>
+        <div class="field" [class.field--error]="submitted() && form.controls.lastName.invalid">
+          <label class="field__label" for="lastName">نام خانوادگی <span class="req">*</span></label>
+          <input id="lastName" class="input" formControlName="lastName" placeholder="نام خانوادگی" />
+        </div>
+        <div class="field">
+          <label class="field__label" for="nationalCode">کد ملی</label>
+          <input id="nationalCode" class="input" formControlName="nationalCode" placeholder="کد ملی ۱۰ رقمی" maxlength="10" dir="ltr" />
+        </div>
+        <div class="field">
+          <label class="field__label" for="fatherName">نام پدر</label>
+          <input id="fatherName" class="input" formControlName="fatherName" placeholder="نام پدر" />
+        </div>
+        <div class="field">
+          <label class="field__label" for="gender">جنسیت</label>
+          <select id="gender" class="select" formControlName="gender">
+            <option value="">انتخاب جنسیت</option>
+            @for (gender of lookups()?.genders ?? []; track gender.value) {
+              <option [value]="gender.value">{{ gender.label }}</option>
+            }
+          </select>
+        </div>
+        <div class="field">
+          <label class="field__label" for="birthDate">تاریخ تولد</label>
+          <input id="birthDate" type="date" class="input" formControlName="birthDate" dir="ltr" />
+          @if (form.controls.birthDate.value) {
+            <span class="field__hint">معادل شمسی: {{ form.controls.birthDate.value | jalali }}</span>
+          }
+        </div>
+        <div class="field" [class.field--error]="submitted() && form.controls.provinceId.invalid">
+          <label class="field__label" for="provinceId">استان <span class="req">*</span></label>
+          <select id="provinceId" class="select" formControlName="provinceId" (change)="onProvinceChange()">
+            <option [ngValue]="null">انتخاب استان</option>
+            @for (province of lookups()?.provinces ?? []; track province.id) {
+              <option [ngValue]="province.id">{{ province.name }}</option>
+            }
+          </select>
+        </div>
+        <div class="field" [class.field--error]="submitted() && form.controls.cityId.invalid">
+          <label class="field__label" for="cityId">شهر <span class="req">*</span></label>
+          <select id="cityId" class="select" formControlName="cityId">
+            <option [ngValue]="null">{{ selectedProvince() ? 'انتخاب شهر' : 'ابتدا استان را انتخاب کنید' }}</option>
+            @for (city of cities(); track city.id) {
+              <option [ngValue]="city.id">{{ city.name }}</option>
+            }
+          </select>
+        </div>
+        <div class="field profile-grid__full">
+          <label class="field__label" for="address">آدرس</label>
+          <textarea id="address" class="textarea" formControlName="address" rows="2" placeholder="آدرس محل سکونت"></textarea>
+        </div>
+        <div class="field">
+          <label class="field__label" for="postalCode">کد پستی</label>
+          <input id="postalCode" class="input" formControlName="postalCode" placeholder="کد پستی ۱۰ رقمی" maxlength="10" dir="ltr" />
+        </div>
+      </div>
+
+      <div class="profile-actions">
+        <button type="button" class="btn btn--ghost" (click)="cancel()">انصراف</button>
+        <button type="submit" class="btn btn--primary" [disabled]="loading()">
+          {{ loading() ? 'در حال ذخیره...' : 'ذخیره و ورود به پنل' }}
+          <app-icon name="arrow-left" [size]="18" />
+        </button>
+      </div>
+    </form>
+
+    <p class="profile-note">
+      <app-icon name="shield-check" [size]="15" />
+      اطلاعات شما با رمزنگاری کامل ذخیره می‌شود و فقط برای ارائه خدمات قضایی استفاده خواهد شد.
+    </p>
+  </div>
+</div>

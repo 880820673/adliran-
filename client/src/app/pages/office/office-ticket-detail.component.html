@@ -1,0 +1,288 @@
+<div class="ticket-detail">
+  @if (loading()) {
+    <div class="detail-loading">در حال دریافت تیکت...</div>
+  } @else if (ticket(); as t) {
+    <div class="detail-breadcrumb">
+      <a routerLink="/office/tickets">
+        <app-icon name="chevron-right" [size]="15" />
+        بازگشت به تیکت‌ها
+      </a>
+      <span dir="ltr">{{ t.code }}</span>
+    </div>
+
+    <header class="detail-head card">
+      <div class="detail-head__main">
+        <span class="status-pill chip--info">
+          <app-icon name="ticket" [size]="13" />
+          تیکت پشتیبانی
+        </span>
+        <h1>{{ t.subject }}</h1>
+        <p>
+          دسته‌بندی: <strong>{{ t.category }}</strong>
+          · ثبت: {{ t.createdAt | jalaliLong }}
+        </p>
+      </div>
+      <div class="detail-head__actions">
+        <span class="chip" [class]="statusClass(t.status)">{{ t.statusLabel }}</span>
+      </div>
+    </header>
+
+    <div class="flow-steps card">
+      <div class="flow-step flow-step--done">
+        <span class="flow-step__dot"><app-icon name="check" [size]="13" /></span>
+        ثبت شده
+      </div>
+      <span class="flow-line" [class.flow-line--done]="t.status !== 'Open'"></span>
+      <div class="flow-step" [class.flow-step--done]="t.status === 'InProgress' || t.status === 'Answered'" [class.flow-step--active]="t.status === 'InProgress'">
+        <span class="flow-step__dot">
+          @if (t.status === 'InProgress' || t.status === 'Answered') {
+            <app-icon name="check" [size]="13" />
+          } @else {
+            ۲
+          }
+        </span>
+        اصلاح و بررسی
+      </div>
+      <span class="flow-line" [class.flow-line--done]="t.status === 'Closed'"></span>
+      <div class="flow-step" [class.flow-step--done]="t.status === 'Closed'">
+        <span class="flow-step__dot">
+          @if (t.status === 'Closed') {
+            <app-icon name="check" [size]="13" />
+          } @else {
+            ۳
+          }
+        </span>
+        بسته شده
+      </div>
+    </div>
+
+    <div class="detail-grid">
+      <div class="detail-main">
+        <div class="tabs card">
+          @for (item of tabs; track item.key) {
+            <button type="button" class="tabs__item" [class.tabs__item--active]="tab() === item.key" (click)="setTab(item.key)">
+              <app-icon [name]="item.icon" [size]="16" />
+              {{ item.label }}
+              @if (item.key === 'messages' && t.messages.length) {
+                <span class="tabs__count">{{ t.messages.length.toLocaleString('fa-IR') }}</span>
+              }
+            </button>
+          }
+        </div>
+
+        @if (tab() === 'info') {
+          <div class="card panel">
+            <div class="panel__head">
+              <app-icon name="info" [size]="17" />
+              <h3>اطلاعات اصلی</h3>
+            </div>
+            <div class="info-grid">
+              <div class="info-item">
+                <span>کد تیکت</span>
+                <strong dir="ltr">{{ t.code }}</strong>
+              </div>
+              <div class="info-item">
+                <span>کد درخواست</span>
+                <strong dir="ltr">{{ t.requestTrackingCode }}</strong>
+              </div>
+              <div class="info-item">
+                <span>نوع درخواست</span>
+                <strong>{{ t.requestKind }}</strong>
+              </div>
+              <div class="info-item">
+                <span>دسته‌بندی</span>
+                <strong>{{ t.category }}</strong>
+              </div>
+              <div class="info-item">
+                <span>درخواست‌دهنده</span>
+                <strong>{{ t.citizenName }}</strong>
+              </div>
+              <div class="info-item">
+                <span>شماره تماس</span>
+                <strong dir="ltr">{{ t.citizenMobile || '—' }}</strong>
+              </div>
+              <div class="info-item">
+                <span>کارشناس دفتر</span>
+                <strong>{{ t.operatorName || '—' }}</strong>
+              </div>
+              <div class="info-item">
+                <span>آخرین به‌روزرسانی</span>
+                <strong>{{ t.updatedAt | jalaliLong }}</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="card panel">
+            <div class="panel__head">
+              <app-icon name="message" [size]="17" />
+              <h3>موضوع تیکت</h3>
+            </div>
+            <h4 class="ticket-title">{{ t.subject }}</h4>
+            <p class="ticket-body">{{ t.description }}</p>
+            @if (t.closeReason) {
+              <div class="notice notice--muted">
+                <app-icon name="info" [size]="15" />
+                <span>علت بستن: {{ t.closeReason }}</span>
+              </div>
+            }
+          </div>
+
+          <div class="linked-grid">
+            <a class="card linked-card" [routerLink]="['/office/requests', t.requestId]">
+              <span class="linked-card__head">
+                <app-icon name="file-text" [size]="16" />
+                درخواست مرتبط
+              </span>
+              <div class="linked-card__body">
+                <strong dir="ltr">{{ t.requestTrackingCode }}</strong>
+                <small>{{ t.requestSubject || t.requestKind }}</small>
+              </div>
+              <span class="linked-card__link">
+                مشاهده درخواست
+                <app-icon name="chevron-left" [size]="14" />
+              </span>
+            </a>
+
+            <div class="card linked-card">
+              <span class="linked-card__head">
+                <app-icon name="user" [size]="16" />
+                درخواست‌دهنده
+              </span>
+              <div class="linked-card__body">
+                <strong>{{ t.citizenName }}</strong>
+                <small dir="ltr">{{ t.citizenMobile || '—' }}</small>
+              </div>
+            </div>
+          </div>
+        }
+
+        @if (tab() === 'messages') {
+          <div class="card panel chat-panel">
+            <div class="panel__head">
+              <app-icon name="message" [size]="17" />
+              <h3>گفتگو</h3>
+              <span class="chat-count">{{ t.messages.length.toLocaleString('fa-IR') }} پیام</span>
+            </div>
+
+            <div class="chat">
+              @for (item of t.messages; track item.id) {
+                <div class="chat__row" [class.chat__row--office]="item.author === 'Office'">
+                  <span class="chat__avatar">{{ item.authorName.charAt(0) }}</span>
+                  <div class="chat__bubble">
+                    <div class="chat__meta">
+                      <strong>{{ item.authorName }}</strong>
+                      <small>{{ item.authorLabel }} · {{ item.createdAt | jalaliLong }}</small>
+                    </div>
+                    <p>{{ item.body }}</p>
+                  </div>
+                </div>
+              } @empty {
+                <p class="panel__empty">هنوز پیامی در این تیکت ثبت نشده است.</p>
+              }
+            </div>
+
+            @if (isClosed()) {
+              <div class="chat-closed">
+                <app-icon name="lock" [size]="15" />
+                این تیکت بسته شده است و امکان ارسال پیام جدید وجود ندارد.
+              </div>
+            } @else {
+              <div class="chat-composer">
+                <textarea
+                  class="textarea"
+                  rows="3"
+                  placeholder="پیام خود را بنویسید..."
+                  [value]="message()"
+                  (input)="setMessage($any($event.target).value)"
+                ></textarea>
+                <button type="button" class="btn btn--primary btn--sm" [disabled]="busy()" (click)="send()">
+                  <app-icon name="send" [size]="15" />
+                  ارسال
+                </button>
+              </div>
+            }
+          </div>
+        }
+      </div>
+
+      <aside class="detail-side">
+        <div class="card side-card">
+          <div class="side-card__head">
+            <app-icon name="info" [size]="17" />
+            <h3>وضعیت تیکت</h3>
+          </div>
+          <div class="side-status">
+            <span class="chip" [class]="statusClass(t.status)">{{ t.statusLabel }}</span>
+            <p>
+              @if (isClosed()) {
+                این تیکت بسته شده است.
+              } @else if (t.status === 'Open') {
+                تیکت ثبت شده و در انتظار بررسی کارشناس است.
+              } @else {
+                تیکت در حال بررسی است و می‌توانید پیام جدید ارسال کنید.
+              }
+            </p>
+            @if (t.dueAt && !isClosed()) {
+              <span class="side-due">
+                <app-icon name="hourglass" [size]="13" />
+                مهلت: {{ t.dueAt | jalali }}
+              </span>
+            }
+          </div>
+
+          <div class="side-actions">
+            @if (t.status === 'Open') {
+              <button type="button" class="btn btn--soft btn--sm btn--block" [disabled]="busy()" (click)="start()">
+                <app-icon name="play" [size]="16" />
+                شروع بررسی
+              </button>
+            }
+            <button type="button" class="btn btn--ghost btn--sm btn--block" (click)="setTab('messages')">
+              <app-icon name="message" [size]="16" />
+              ارسال پیام
+            </button>
+            @if (!isClosed()) {
+              <button type="button" class="btn btn--ghost btn--sm btn--block side-danger" [disabled]="busy()" (click)="openClose()">
+                <app-icon name="lock" [size]="16" />
+                بستن تیکت
+              </button>
+            }
+          </div>
+        </div>
+      </aside>
+    </div>
+  }
+</div>
+
+@if (closeOpen()) {
+  <div class="modal-overlay" (click)="cancelClose()">
+    <div class="modal card" (click)="$event.stopPropagation()">
+      <div class="modal__head">
+        <h3>بستن تیکت</h3>
+        <button type="button" class="icon-btn" (click)="cancelClose()" aria-label="بستن">
+          <app-icon name="x" [size]="18" />
+        </button>
+      </div>
+      <div class="modal__body">
+        <label class="field__label">علت بستن تیکت</label>
+        <textarea
+          class="textarea"
+          rows="4"
+          placeholder="علت بستن تیکت را وارد کنید..."
+          [value]="closeReason()"
+          (input)="setCloseReason($any($event.target).value)"
+        ></textarea>
+      </div>
+      <div class="modal__actions">
+        <button type="button" class="btn btn--ghost btn--sm" (click)="cancelClose()">انصراف</button>
+        <button type="button" class="btn btn--danger btn--sm" [disabled]="busy()" (click)="submitClose()">
+          @if (busy()) {
+            در حال ثبت...
+          } @else {
+            بستن تیکت
+          }
+        </button>
+      </div>
+    </div>
+  </div>
+}

@@ -1,0 +1,118 @@
+<div class="ticket-new">
+  <header class="page-head">
+    <div>
+      <h1>ثبت تیکت پشتیبانی جدید</h1>
+      <p>برای پیگیری موارد مرتبط با درخواست‌های دفتر</p>
+    </div>
+    <a routerLink="/office/tickets" class="btn btn--ghost btn--sm">
+      <app-icon name="chevron-right" [size]="16" />
+      بازگشت به تیکت‌ها
+    </a>
+  </header>
+
+  <div class="card form-card">
+    <div class="form-steps">
+      <span class="form-badge">
+        <app-icon name="ticket" [size]="15" />
+        شروع
+      </span>
+      <span class="form-steps__hint">در حال ثبت تیکت پشتیبانی</span>
+    </div>
+
+    @if (selectedRequest(); as request) {
+      <div class="request-banner">
+        <app-icon name="file-text" [size]="16" />
+        <span>
+          این تیکت برای درخواست با کد رهگیری <strong dir="ltr">{{ request.trackingCode }}</strong> ثبت می‌شود.
+        </span>
+        <a [routerLink]="['/office/requests', request.id]">
+          مشاهده درخواست
+          <app-icon name="external-link" [size]="14" />
+        </a>
+      </div>
+    }
+
+    <div class="field">
+      <label class="field__label">درخواست مرتبط <span class="req">*</span></label>
+      <select class="select" [value]="requestId()" (change)="setRequest($any($event.target).value)">
+        <option value="">انتخاب درخواست</option>
+        @for (item of requests(); track item.id) {
+          <option [value]="item.id" [selected]="item.id === requestId()">{{ item.trackingCode }} — {{ item.subject || item.kindLabel }}</option>
+        }
+      </select>
+      @if (loading()) {
+        <span class="field__hint">در حال دریافت درخواست‌های دفتر...</span>
+      }
+    </div>
+
+    <div class="field">
+      <label class="field__label">دسته‌بندی <span class="req">*</span></label>
+      <div class="category" [class.category--open]="categoryOpen()">
+        <button type="button" class="category__control" (click)="toggleCategory()">
+          <span [class.category__placeholder]="!category()">{{ category() || 'انتخاب دسته‌بندی' }}</span>
+          <app-icon name="chevron-down" [size]="16" />
+        </button>
+        @if (categoryOpen()) {
+          <div class="category__menu">
+            <div class="category__search">
+              <app-icon name="search" [size]="15" />
+              <input
+                type="text"
+                placeholder="جستجو"
+                [value]="categorySearch()"
+                (input)="setCategorySearch($any($event.target).value)"
+              />
+            </div>
+            <div class="category__list">
+              @for (option of filteredCategories(); track option.value) {
+                <button type="button" class="category__option" [class.active]="option.label === category()" (click)="pickCategory(option.label)">
+                  {{ option.label }}
+                </button>
+              } @empty {
+                <span class="category__empty">دسته‌بندی یافت نشد.</span>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+
+    <div class="field">
+      <label class="field__label">موضوع <span class="req">*</span></label>
+      <input
+        class="input"
+        type="text"
+        placeholder="موضوع تیکت را وارد کنید..."
+        [value]="subject()"
+        (input)="setSubject($any($event.target).value)"
+      />
+    </div>
+
+    <div class="field">
+      <label class="field__label">توضیحات <span class="req">*</span></label>
+      <textarea
+        class="textarea"
+        rows="6"
+        placeholder="توضیحات کامل را وارد کنید..."
+        [value]="description()"
+        (input)="setDescription($any($event.target).value)"
+      ></textarea>
+      <span class="field__hint">{{ description().length.toLocaleString('fa-IR') }} کاراکتر</span>
+    </div>
+
+    <div class="upload-box">
+      <span class="upload-box__icon"><app-icon name="upload" [size]="22" /></span>
+      <strong>پیوست</strong>
+      <p>فایل‌ها را اینجا رها کنید یا برای انتخاب کلیک کنید</p>
+    </div>
+
+    <button type="button" class="btn btn--primary btn--block" [disabled]="saving()" (click)="submit()">
+      @if (saving()) {
+        در حال ثبت...
+      } @else {
+        <app-icon name="ticket" [size]="17" />
+        ثبت تیکت
+      }
+    </button>
+  </div>
+</div>

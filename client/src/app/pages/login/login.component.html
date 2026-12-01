@@ -1,0 +1,152 @@
+<div class="login">
+  <div class="login__inner">
+    <section class="auth">
+      <div class="auth__brand">
+        <app-logo />
+      </div>
+
+      <div class="auth__card">
+        <h1 class="auth__title">ورود یا ثبت‌نام</h1>
+        <p class="auth__subtitle">
+          شماره همراهی را وارد کنید که در سامانه‌ی ثبت کرده‌اید. اگر حساب ندارید، با همین شماره ساخته می‌شود.
+        </p>
+
+        <form [formGroup]="form" (ngSubmit)="mode() === 'phone' ? submitPhone() : mode() === 'code' ? submitCode() : submitPassword()" novalidate>
+          <div class="field" [class.field--error]="submitted() && mobile.invalid">
+            <label class="field__label" for="mobile">شماره همراه <span class="req">*</span></label>
+            <input
+              id="mobile"
+              type="tel"
+              class="input auth__mobile"
+              formControlName="mobile"
+              placeholder="09121234567"
+              inputmode="numeric"
+              maxlength="11"
+              dir="ltr"
+              autocomplete="tel"
+            />
+            @if (submitted() && mobile.invalid) {
+              <span class="field__error">{{ invalidMobileMessage() }}</span>
+            }
+          </div>
+
+          @if (mode() === 'code') {
+            <div class="auth__sent">
+              کد تأیید به شماره <strong dir="ltr">{{ mobile.value }}</strong> ارسال شد.
+              <button type="button" class="link-btn" (click)="changeNumber()">ویرایش شماره</button>
+            </div>
+            <div class="field" [class.field--error]="submitted() && code.invalid">
+              <label class="field__label" for="code">کد تأیید <span class="req">*</span></label>
+              <input
+                id="code"
+                type="text"
+                class="input auth__code"
+                formControlName="code"
+                placeholder="۱۲۳۴۵۶"
+                inputmode="numeric"
+                maxlength="6"
+                dir="ltr"
+                autocomplete="one-time-code"
+              />
+              @if (submitted() && code.invalid) {
+                <span class="field__error">کد تأیید را وارد کنید</span>
+              }
+              <span class="field__hint">کد آزمایشی این نسخه: 123456</span>
+            </div>
+          }
+
+          @if (mode() === 'password') {
+            <div class="field" [class.field--error]="submitted() && password.invalid">
+              <label class="field__label" for="password">رمز عبور <span class="req">*</span></label>
+              <div class="input-group">
+                <input
+                  id="password"
+                  [type]="showPassword() ? 'text' : 'password'"
+                  class="input"
+                  formControlName="password"
+                  placeholder="رمز عبور خود را وارد کنید"
+                  autocomplete="current-password"
+                />
+                <button type="button" class="input-group__action" (click)="togglePassword()" aria-label="نمایش رمز">
+                  <app-icon [name]="showPassword() ? 'eye-off' : 'eye'" [size]="18" />
+                </button>
+              </div>
+              @if (submitted() && password.invalid) {
+                <span class="field__error">رمز عبور را وارد کنید</span>
+              }
+              <span class="field__hint">رمز عبور حساب‌های آزمایشی: 123456</span>
+            </div>
+          }
+
+          <label class="checkbox auth__terms">
+            <input type="checkbox" formControlName="agree" />
+            <span>قوانین و مقررات دادافزار را خوانده‌ام و می‌پذیرم.</span>
+          </label>
+
+          @if (mode() === 'phone') {
+            <button type="submit" class="btn btn--primary btn--block auth__submit" [disabled]="loading()">
+              {{ loading() ? 'در حال ارسال...' : 'دریافت کد ورود' }}
+            </button>
+            <button type="button" class="auth__switch" (click)="setMode('password')">ورود با رمز عبور</button>
+          }
+
+          @if (mode() === 'code') {
+            <button type="submit" class="btn btn--primary btn--block auth__submit" [disabled]="loading()">
+              {{ loading() ? 'در حال بررسی...' : 'تأیید و ورود' }}
+            </button>
+            <div class="auth__row">
+              <button type="button" class="auth__switch" (click)="submitPhone()">ارسال مجدد کد</button>
+              <button type="button" class="auth__switch" (click)="setMode('password')">ورود با رمز عبور</button>
+            </div>
+          }
+
+          @if (mode() === 'password') {
+            <button type="submit" class="btn btn--primary btn--block auth__submit" [disabled]="loading()">
+              {{ loading() ? 'در حال ورود...' : 'ورود به حساب' }}
+            </button>
+            <button type="button" class="auth__switch" (click)="setMode('phone')">ورود با کد یکبار مصرف</button>
+          }
+        </form>
+      </div>
+
+      <div class="auth__demo">
+        <span>نسخه نمایشی:</span>
+        <button type="button" (click)="useDemoCitizen()">شهروند 09121234567</button>
+        <span class="dot">·</span>
+        <button type="button" (click)="useDemoManager()">مدیر دفتر 09120000000</button>
+      </div>
+
+      <p class="auth__support">
+        مشکل در ورود دارید؟ پشتیبانی:
+        <a href="tel:02158983200" dir="ltr">۰۲۱-۵۸۹۸۳۲۰۰</a>
+        ·
+        <a routerLink="/support">قوانین و مقررات</a>
+      </p>
+    </section>
+
+    <section class="hero-panel" aria-hidden="true">
+      <div class="hero-panel__grid"></div>
+      <div class="hero-panel__brand"><app-logo /></div>
+
+      <div class="hero-panel__content">
+        <h2>خدمات قضایی، حالا<br />غیرحضوری و ساده</h2>
+        <p>شفاف <span>·</span> چابک <span>·</span> همراه</p>
+      </div>
+
+      <div class="hero-cards">
+        <div class="journey-card">
+          <div class="journey-card__head">
+            <strong>مسیر شما تا ثبت سند</strong>
+            <span class="journey-card__chip">در حال بررسی</span>
+          </div>
+          <p>اظهارنامه · مرحله‌ی ۲ از ۵ · بررسی دفتر</p>
+          <div class="progress"><span style="width: 42%"></span></div>
+        </div>
+        <div class="secure-card">
+          <div class="secure-card__icon"><app-icon name="shield-check" [size]="22" /></div>
+          <span>اتصال امن و رسمی به سامانه‌های قوه قضاییه</span>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>

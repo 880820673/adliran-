@@ -1,0 +1,234 @@
+namespace AdlIran.Api.Domain;
+
+public enum UserRole
+{
+    Citizen = 0,
+    OfficeManager = 1
+}
+
+public enum RequestKind
+{
+    Ekharnameh = 0,
+    Dadkhast = 1,
+    Shekvaieh = 2,
+    Layeh = 3
+}
+
+public enum ApplicantType
+{
+    Self = 0,
+    Lawyer = 1,
+    Representative = 2
+}
+
+public enum RequestStatus
+{
+    Draft = 0,
+    AwaitingPayment = 1,
+    AwaitingOffice = 2,
+    AwaitingSignature = 3,
+    Completed = 4,
+    Rejected = 5,
+    AcceptedByOffice = 6,
+    NeedsRevision = 7,
+    Revised = 8,
+    PaymentConfirmed = 9,
+    Archived = 10
+}
+
+public enum TicketStatus
+{
+    Open = 0,
+    InProgress = 1,
+    Answered = 2,
+    Closed = 3
+}
+
+public enum TicketAuthor
+{
+    Citizen = 0,
+    Office = 1,
+    System = 2
+}
+
+public enum ContactKind
+{
+    IranianNatural = 0,
+    ForeignNatural = 1,
+    IranianLegal = 2
+}
+
+public class User
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public string Mobile { get; set; } = string.Empty;
+    public string? PasswordHash { get; set; }
+    public string FirstName { get; set; } = string.Empty;
+    public string LastName { get; set; } = string.Empty;
+    public string? NationalCode { get; set; }
+    public string? FatherName { get; set; }
+    public string? Gender { get; set; }
+    public DateTime? BirthDate { get; set; }
+    public string? Address { get; set; }
+    public string? PostalCode { get; set; }
+    public int? ProvinceId { get; set; }
+    public int? CityId { get; set; }
+    public bool IsProfileComplete { get; set; }
+    public UserRole Role { get; set; } = UserRole.Citizen;
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+    public Province? Province { get; set; }
+    public City? City { get; set; }
+}
+
+public class Province
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public List<City> Cities { get; set; } = new();
+}
+
+public class City
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public int ProvinceId { get; set; }
+    public Province? Province { get; set; }
+}
+
+public class Contact
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid UserId { get; set; }
+    public ContactKind Kind { get; set; }
+    public string? FirstName { get; set; }
+    public string? LastName { get; set; }
+    public string? CompanyName { get; set; }
+    public string? NationalCode { get; set; }
+    public string? FidaCode { get; set; }
+    public string? RegistrationNumber { get; set; }
+    public DateTime? RegistrationDate { get; set; }
+    public string? Gender { get; set; }
+    public DateTime? BirthDate { get; set; }
+    public string? FatherName { get; set; }
+    public string? Mobile { get; set; }
+    public int? ProvinceId { get; set; }
+    public int? CityId { get; set; }
+    public string? Address { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+    public User? User { get; set; }
+    public Province? Province { get; set; }
+    public City? City { get; set; }
+}
+
+public class Request
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public string TrackingCode { get; set; } = string.Empty;
+    public Guid UserId { get; set; }
+    public RequestKind Kind { get; set; }
+    public ApplicantType ApplicantType { get; set; } = ApplicantType.Self;
+    public string? OfficeCode { get; set; }
+    public string? PowerOfAttorneyUrl { get; set; }
+    public string? RepresentativeDocUrl { get; set; }
+    public string? Subject { get; set; }
+    public string? Content { get; set; }
+    public RequestStatus Status { get; set; } = RequestStatus.Draft;
+    public int CurrentStep { get; set; } = 1;
+    public long Amount { get; set; }
+    public bool IsPaid { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime? PaidAt { get; set; }
+    public DateTime? SubmittedAt { get; set; }
+    public DateTime? ReviewedAt { get; set; }
+    public string? ReviewNote { get; set; }
+    public DateTime? SignedAt { get; set; }
+    public Guid? OfficeId { get; set; }
+    public DateTime? AcceptedAt { get; set; }
+    public DateTime? DueAt { get; set; }
+    public string? RevisionNote { get; set; }
+
+    public User? User { get; set; }
+    public User? Office { get; set; }
+    public List<RequestContact> RequestContacts { get; set; } = new();
+    public List<RequestAttachment> Attachments { get; set; } = new();
+    public List<RequestEvent> Events { get; set; } = new();
+    public List<OfficeTicket> Tickets { get; set; } = new();
+}
+
+public class RequestContact
+{
+    public Guid RequestId { get; set; }
+    public Guid ContactId { get; set; }
+    public Request? Request { get; set; }
+    public Contact? Contact { get; set; }
+}
+
+public class Attachment
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid UserId { get; set; }
+    public string FileName { get; set; } = string.Empty;
+    public string StoredName { get; set; } = string.Empty;
+    public string ContentType { get; set; } = string.Empty;
+    public long Size { get; set; }
+    public string Url { get; set; } = string.Empty;
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+
+public class RequestAttachment
+{
+    public Guid RequestId { get; set; }
+    public Guid AttachmentId { get; set; }
+    public Request? Request { get; set; }
+    public Attachment? Attachment { get; set; }
+}
+
+public class RequestEvent
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid RequestId { get; set; }
+    public string Title { get; set; } = string.Empty;
+    public string? Description { get; set; }
+    public string? Actor { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public Request? Request { get; set; }
+}
+
+public class OfficeTicket
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public string Code { get; set; } = string.Empty;
+    public Guid RequestId { get; set; }
+    public Guid OfficeId { get; set; }
+    public Guid CitizenId { get; set; }
+    public string Category { get; set; } = string.Empty;
+    public string Subject { get; set; } = string.Empty;
+    public string Description { get; set; } = string.Empty;
+    public TicketStatus Status { get; set; } = TicketStatus.Open;
+    public string? CloseReason { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime? ClosedAt { get; set; }
+    public DateTime? DueAt { get; set; }
+
+    public Request? Request { get; set; }
+    public User? Office { get; set; }
+    public User? Citizen { get; set; }
+    public List<TicketMessage> Messages { get; set; } = new();
+}
+
+public class TicketMessage
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid TicketId { get; set; }
+    public TicketAuthor Author { get; set; }
+    public Guid AuthorId { get; set; }
+    public string AuthorName { get; set; } = string.Empty;
+    public string Body { get; set; } = string.Empty;
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+    public OfficeTicket? Ticket { get; set; }
+}

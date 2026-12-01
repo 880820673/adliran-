@@ -1,0 +1,117 @@
+<div class="modal-backdrop" (click)="close()">
+  <div class="modal modal--wide" (click)="$event.stopPropagation()">
+    <header class="modal__head">
+      <div>
+        <h2 class="modal__title">{{ title }} {{ index.toLocaleString('fa-IR') }}</h2>
+        <p class="modal__subtitle">مخاطب {{ index === 1 ? 'اول' : 'بعدی' }} · {{ kindLabel }}</p>
+      </div>
+      <button type="button" class="modal__close" (click)="close()" aria-label="بستن">
+        <app-icon name="x" [size]="18" />
+      </button>
+    </header>
+
+    <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <div class="field">
+        <label class="field__label" for="kind">نوع <span class="req">*</span></label>
+        <select id="kind" class="select" formControlName="kind" (change)="changeKind($any($event.target).value)">
+          @for (item of lookups.contactKinds; track item.value) {
+            <option [value]="item.value">{{ item.label }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="contact-grid">
+        @if (isLegal()) {
+          <div class="field" [class.field--error]="submitted() && !form.controls.companyName.value">
+            <label class="field__label" for="companyName">نام شخص حقوقی <span class="req">*</span></label>
+            <input id="companyName" class="input" formControlName="companyName" placeholder="نام شرکت یا مؤسسه" />
+          </div>
+          <div class="field" [class.field--error]="submitted() && !form.controls.nationalCode.value">
+            <label class="field__label" for="nationalId">شناسه ملی <span class="req">*</span></label>
+            <input id="nationalId" class="input" formControlName="nationalCode" placeholder="شناسه ملی" dir="ltr" />
+          </div>
+          <div class="field">
+            <label class="field__label" for="registrationNumber">شماره ثبت</label>
+            <input id="registrationNumber" class="input" formControlName="registrationNumber" placeholder="شماره ثبت" dir="ltr" />
+          </div>
+          <div class="field">
+            <label class="field__label" for="registrationDate">تاریخ ثبت</label>
+            <input id="registrationDate" type="date" class="input" formControlName="registrationDate" dir="ltr" />
+          </div>
+        } @else {
+          <div class="field" [class.field--error]="submitted() && !form.controls.firstName.value">
+            <label class="field__label" for="firstName">نام <span class="req">*</span></label>
+            <input id="firstName" class="input" formControlName="firstName" placeholder="نام" />
+          </div>
+          <div class="field" [class.field--error]="submitted() && !form.controls.lastName.value">
+            <label class="field__label" for="lastName">نام خانوادگی <span class="req">*</span></label>
+            <input id="lastName" class="input" formControlName="lastName" placeholder="نام خانوادگی" />
+          </div>
+
+          @if (isIranian()) {
+            <div class="field" [class.field--error]="submitted() && !form.controls.nationalCode.value">
+              <label class="field__label" for="nationalCode">کد ملی <span class="req">*</span></label>
+              <input id="nationalCode" class="input" formControlName="nationalCode" placeholder="کد ملی" maxlength="10" dir="ltr" />
+            </div>
+          } @else {
+            <div class="field" [class.field--error]="submitted() && !form.controls.fidaCode.value">
+              <label class="field__label" for="fidaCode">شناسه فیدا <span class="req">*</span></label>
+              <input id="fidaCode" class="input" formControlName="fidaCode" placeholder="شناسه فیدا" dir="ltr" />
+            </div>
+          }
+
+          <div class="field">
+            <label class="field__label" for="gender">جنسیت</label>
+            <select id="gender" class="select" formControlName="gender">
+              <option value="">انتخاب جنسیت</option>
+              @for (gender of lookups.genders; track gender.value) {
+                <option [value]="gender.value">{{ gender.label }}</option>
+              }
+            </select>
+          </div>
+          <div class="field">
+            <label class="field__label" for="birthDate">تاریخ تولد</label>
+            <input id="birthDate" type="date" class="input" formControlName="birthDate" dir="ltr" />
+          </div>
+          <div class="field">
+            <label class="field__label" for="fatherName">نام پدر</label>
+            <input id="fatherName" class="input" formControlName="fatherName" placeholder="نام پدر" />
+          </div>
+          <div class="field">
+            <label class="field__label" for="mobile">تلفن همراه</label>
+            <input id="mobile" class="input" formControlName="mobile" placeholder="تلفن همراه" maxlength="11" dir="ltr" />
+          </div>
+          <div class="field">
+            <label class="field__label" for="provinceId">استان</label>
+            <select id="provinceId" class="select" formControlName="provinceId" (change)="onProvinceChange()">
+              <option [ngValue]="null">انتخاب استان</option>
+              @for (province of lookups.provinces; track province.id) {
+                <option [ngValue]="province.id">{{ province.name }}</option>
+              }
+            </select>
+          </div>
+          <div class="field">
+            <label class="field__label" for="cityId">شهر</label>
+            <select id="cityId" class="select" formControlName="cityId">
+              <option [ngValue]="null">ابتدا استان را انتخاب کنید</option>
+              @for (city of cities(); track city.id) {
+                <option [ngValue]="city.id">{{ city.name }}</option>
+              }
+            </select>
+          </div>
+          <div class="field contact-grid__full">
+            <label class="field__label" for="address">آدرس</label>
+            <textarea id="address" class="textarea" formControlName="address" rows="2" placeholder="آدرس"></textarea>
+          </div>
+        }
+      </div>
+
+      <div class="modal__actions">
+        <button type="button" class="btn btn--ghost" (click)="close()">انصراف</button>
+        <button type="submit" class="btn btn--primary" [disabled]="loading()">
+          {{ loading() ? 'در حال ثبت...' : 'ثبت' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

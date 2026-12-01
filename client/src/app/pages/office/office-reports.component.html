@@ -1,0 +1,122 @@
+<div class="office-reports">
+  <header class="page-head">
+    <div>
+      <h1>گزارش دفتر</h1>
+      <p>تحلیل عملکرد و روند درخواست‌های دفتر قضایی</p>
+    </div>
+    <button type="button" class="btn btn--ghost btn--sm" (click)="exportReport()">
+      <app-icon name="download" [size]="16" />
+      دانلود گزارش
+    </button>
+  </header>
+
+  @if (loading()) {
+    <div class="report-loading">در حال تهیه گزارش...</div>
+  } @else if (report(); as r) {
+    <div class="stat-grid">
+      <div class="card stat">
+        <span class="stat__icon stat__icon--blue"><app-icon name="file-text" [size]="20" /></span>
+        <div>
+          <small>کل درخواست‌ها</small>
+          <strong>{{ r.total.toLocaleString('fa-IR') }}</strong>
+        </div>
+      </div>
+      <div class="card stat">
+        <span class="stat__icon stat__icon--violet"><app-icon name="user-check" [size]="20" /></span>
+        <div>
+          <small>پذیرفته شده</small>
+          <strong>{{ r.accepted.toLocaleString('fa-IR') }}</strong>
+        </div>
+      </div>
+      <div class="card stat">
+        <span class="stat__icon stat__icon--green"><app-icon name="check-circle" [size]="20" /></span>
+        <div>
+          <small>تکمیل شده</small>
+          <strong>{{ r.completed.toLocaleString('fa-IR') }}</strong>
+        </div>
+      </div>
+      <div class="card stat">
+        <span class="stat__icon stat__icon--orange"><app-icon name="edit" [size]="20" /></span>
+        <div>
+          <small>نیازمند اصلاح</small>
+          <strong>{{ r.needsRevision.toLocaleString('fa-IR') }}</strong>
+        </div>
+      </div>
+      <div class="card stat">
+        <span class="stat__icon stat__icon--cyan"><app-icon name="clock" [size]="20" /></span>
+        <div>
+          <small>میانگین زمان پاسخ</small>
+          <strong>{{ r.averageResponseHours.toLocaleString('fa-IR') }} ساعت</strong>
+        </div>
+      </div>
+    </div>
+
+    <div class="chart-grid">
+      <div class="card panel">
+        <div class="panel__head">
+          <app-icon name="chart" [size]="17" />
+          <h3>درخواست‌ها بر اساس نوع</h3>
+        </div>
+        @if (r.byKind.length) {
+          <div class="bars">
+            @for (item of r.byKind; track item.label) {
+              <div class="bar-row">
+                <span class="bar-row__label">{{ item.label }}</span>
+                <div class="bar-row__track">
+                  <span class="bar-row__fill" [style.width.%]="percent(item.value, kindMax())"></span>
+                </div>
+                <span class="bar-row__value">{{ item.value.toLocaleString('fa-IR') }}</span>
+              </div>
+            }
+          </div>
+        } @else {
+          <p class="panel__empty">داده‌ای وجود ندارد.</p>
+        }
+      </div>
+
+      <div class="card panel">
+        <div class="panel__head">
+          <app-icon name="sort" [size]="17" />
+          <h3>وضعیت درخواست‌ها</h3>
+        </div>
+        @if (r.byStatus.length) {
+          <div class="bars">
+            @for (item of r.byStatus; track item.label) {
+              <div class="bar-row">
+                <span class="bar-row__label">{{ item.label }}</span>
+                <div class="bar-row__track">
+                  <span class="bar-row__fill bar-row__fill--violet" [style.width.%]="percent(item.value, statusMax())"></span>
+                </div>
+                <span class="bar-row__value">{{ item.value.toLocaleString('fa-IR') }}</span>
+              </div>
+            }
+          </div>
+        } @else {
+          <p class="panel__empty">داده‌ای وجود ندارد.</p>
+        }
+      </div>
+    </div>
+
+    <div class="card panel month-panel">
+      <div class="panel__head">
+        <app-icon name="calendar" [size]="17" />
+        <h3>روند درخواست‌ها در شش ماه اخیر</h3>
+      </div>
+      @if (r.monthly.length) {
+        <div class="month-chart">
+          @for (point of r.monthly; track point.label) {
+            <div class="month-col">
+              <span class="month-col__value">{{ point.value.toLocaleString('fa-IR') }}</span>
+              <div class="month-col__track">
+                <span class="month-col__fill" [style.height.%]="monthHeight(point)"></span>
+              </div>
+              <span class="month-col__label">{{ point.label }}</span>
+            </div>
+          }
+        </div>
+      } @else {
+        <p class="panel__empty">داده‌ای برای نمایش وجود ندارد.</p>
+      }
+    </div>
+  }
+</div>

@@ -1,0 +1,88 @@
+<div class="office-messages">
+  <header class="page-head">
+    <div>
+      <h1>پیام‌های دریافتی</h1>
+      <p>پیام‌ها و پاسخ‌های مراجعان در تیکت‌های دفتر</p>
+    </div>
+    <a routerLink="/office/tickets" class="btn btn--ghost btn--sm">
+      <app-icon name="ticket" [size]="16" />
+      همه تیکت‌ها
+    </a>
+  </header>
+
+  <div class="inbox-stats">
+    <div class="card stat-mini">
+      <span class="stat-mini__icon stat-mini__icon--green"><app-icon name="mail" [size]="20" /></span>
+      <div>
+        <small>پاسخ‌های جدید</small>
+        <strong>{{ unread().toLocaleString('fa-IR') }}</strong>
+      </div>
+    </div>
+    <div class="card stat-mini">
+      <span class="stat-mini__icon stat-mini__icon--blue"><app-icon name="message" [size]="20" /></span>
+      <div>
+        <small>گفتگوهای باز</small>
+        <strong>{{ openThreads().toLocaleString('fa-IR') }}</strong>
+      </div>
+    </div>
+    <div class="card stat-mini">
+      <span class="stat-mini__icon stat-mini__icon--violet"><app-icon name="inbox" [size]="20" /></span>
+      <div>
+        <small>کل پیام‌های دریافتی</small>
+        <strong>{{ incoming().length.toLocaleString('fa-IR') }}</strong>
+      </div>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <div class="toolbar__search">
+      <app-icon name="search" [size]="17" />
+      <input
+        type="search"
+        placeholder="کد، موضوع یا نام مراجع..."
+        [value]="search()"
+        (input)="setSearch($any($event.target).value)"
+      />
+    </div>
+    <span class="toolbar__hint">{{ filtered().length.toLocaleString('fa-IR') }} پیام</span>
+  </div>
+
+  <div class="card inbox-card">
+    @if (loading()) {
+      <div class="inbox-loading">در حال دریافت پیام‌ها...</div>
+    } @else if (filtered().length) {
+      <div class="inbox-list">
+        @for (item of filtered(); track item.id) {
+          <a class="inbox-row" [routerLink]="['/office/tickets', item.id]">
+            <span class="inbox-row__avatar">{{ item.citizenName.charAt(0) }}</span>
+            <div class="inbox-row__main">
+              <div class="inbox-row__top">
+                <strong>{{ item.citizenName }}</strong>
+                <small>{{ item.updatedAt | jalali }}</small>
+              </div>
+              <span class="inbox-row__subject">{{ item.subject }}</span>
+              <span class="inbox-row__meta">
+                {{ item.category }} · تیکت <span dir="ltr">{{ item.code }}</span>
+              </span>
+            </div>
+            <div class="inbox-row__side">
+              <span class="chip" [class]="item.status === 'Answered' ? 'chip--success' : 'chip--info'">
+                {{ item.statusLabel }}
+              </span>
+              <span class="inbox-row__count">
+                <app-icon name="message" [size]="13" />
+                {{ item.messagesCount.toLocaleString('fa-IR') }}
+              </span>
+            </div>
+          </a>
+        }
+      </div>
+    } @else {
+      <div class="empty-state">
+        <span class="empty-state__icon"><app-icon name="mail" [size]="26" /></span>
+        <h2>پیام جدیدی وجود ندارد</h2>
+        <p>پاسخ‌ها و پیام‌های جدید مراجعان در این بخش نمایش داده می‌شوند.</p>
+      </div>
+    }
+  </div>
+</div>

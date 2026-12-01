@@ -1,0 +1,97 @@
+<div class="cartable content">
+  <header class="page-head">
+    <div>
+      <h1>کارتابل مدیر دفتر</h1>
+      <p>بررسی درخواست‌های ارسال‌شده به دفتر قضایی</p>
+    </div>
+    <button type="button" class="btn btn--ghost btn--sm" (click)="load()">
+      <app-icon name="refresh" [size]="15" />
+      بروزرسانی
+    </button>
+  </header>
+
+  <section class="stats">
+    <article class="stat-card card stat-card--primary">
+      <span class="stat-card__icon"><app-icon name="clipboard" [size]="20" /></span>
+      <div>
+        <small>در انتظار بررسی</small>
+        <strong>{{ stats().pending.toLocaleString('fa-IR') }}</strong>
+      </div>
+    </article>
+    <article class="stat-card card">
+      <span class="stat-card__icon stat-card__icon--green"><app-icon name="check-circle" [size]="20" /></span>
+      <div>
+        <small>تأییدشده</small>
+        <strong>{{ stats().approved.toLocaleString('fa-IR') }}</strong>
+      </div>
+    </article>
+    <article class="stat-card card">
+      <span class="stat-card__icon stat-card__icon--violet"><app-icon name="file-signature" [size]="20" /></span>
+      <div>
+        <small>تکمیل‌شده</small>
+        <strong>{{ stats().completed.toLocaleString('fa-IR') }}</strong>
+      </div>
+    </article>
+    <article class="stat-card card">
+      <span class="stat-card__icon stat-card__icon--orange"><app-icon name="file-text" [size]="20" /></span>
+      <div>
+        <small>کل درخواست‌ها</small>
+        <strong>{{ stats().total.toLocaleString('fa-IR') }}</strong>
+      </div>
+    </article>
+  </section>
+
+  <div class="cartable-toolbar">
+    <div class="search-box">
+      <app-icon name="search" [size]="16" />
+      <input
+        type="search"
+        placeholder="جستجو بر اساس نام، موضوع یا کد رهگیری"
+        [value]="search()"
+        (input)="setSearch($any($event.target).value)"
+      />
+    </div>
+    <span class="cartable-count">{{ filtered().length.toLocaleString('fa-IR') }} درخواست در انتظار</span>
+  </div>
+
+  <div class="cartable-card card">
+    @if (loading()) {
+      <div class="cartable-loading">در حال دریافت کارتابل...</div>
+    } @else if (filtered().length) {
+      <div class="cartable-table">
+        <div class="cartable-table__head">
+          <span>درخواست‌دهنده</span>
+          <span>نوع درخواست</span>
+          <span>موضوع</span>
+          <span>تاریخ ارسال</span>
+          <span>مبلغ</span>
+          <span>مخاطبین</span>
+          <span></span>
+        </div>
+        @for (item of filtered(); track item.id) {
+          <div class="cartable-table__row">
+            <span class="citizen">
+              <span class="citizen__avatar">{{ item.citizenName.charAt(0) }}</span>
+              <span class="citizen__text">
+                <strong>{{ item.citizenName }}</strong>
+                <small>{{ item.trackingCode }}</small>
+              </span>
+            </span>
+            <span class="kind-label">{{ item.kindLabel }}</span>
+            <span class="subject">{{ item.subject || 'بدون موضوع' }}</span>
+            <span class="date">{{ item.submittedAt || item.updatedAt | jalali }}</span>
+            <span class="amount">{{ item.amount | toman }}</span>
+            <span class="contacts-count">{{ item.contactsCount.toLocaleString('fa-IR') }} نفر</span>
+            <a class="btn btn--soft btn--sm" [routerLink]="['/requests', item.id]">بررسی</a>
+          </div>
+        }
+      </div>
+    } @else {
+      <div class="empty-state">
+        <span class="empty-state__icon"><app-icon name="check-circle" [size]="24" /></span>
+        <h2>کارتابل شما خالی است</h2>
+        <p>در حال حاضر درخواستی برای بررسی وجود ندارد.</p>
+      </div>
+    }
+  </div>
+</div>

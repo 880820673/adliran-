@@ -1,0 +1,162 @@
+@if (mobileMenu()) {
+  <div class="sidebar-overlay" (click)="mobileMenu.set(false)"></div>
+}
+
+<aside class="office-sidebar" [class.office-sidebar--open]="mobileMenu()">
+  <div class="office-sidebar__brand">
+    <app-logo />
+  </div>
+
+  <div class="qr-card">
+    <div class="qr-card__text">
+      <strong>QR دفتر برای مشتری</strong>
+      <span>کد {{ officeCodeFa() }}</span>
+    </div>
+    <svg class="qr-card__code" viewBox="0 0 21 21" role="img" aria-label="QR دفتر">
+      @for (cell of qrCells(); track $index) {
+        @if (cell) {
+          <rect [attr.x]="$index % 21" [attr.y]="($index - ($index % 21)) / 21" width="1" height="1" />
+        }
+      }
+    </svg>
+  </div>
+
+  <a routerLink="/office/reports" class="guide-btn">
+    <app-icon name="help" [size]="17" />
+    <span>مشاهده راهنمای تصویری</span>
+  </a>
+
+  <nav class="office-nav">
+    <div class="office-nav__section">صف کار</div>
+    <a routerLink="/office/pool" routerLinkActive="office-nav__item--active" class="office-nav__item" (click)="closeMenus()">
+      <span class="office-nav__label">
+        <app-icon name="clipboard" [size]="18" />
+        <span>درخواست‌های باز</span>
+      </span>
+      @if (summary()?.poolCount) {
+        <span class="office-nav__badge">{{ summary()!.poolCount.toLocaleString('fa-IR') }}</span>
+      }
+    </a>
+    <a
+      routerLink="/office/requests"
+      routerLinkActive="office-nav__item--active"
+      class="office-nav__item"
+      (click)="closeMenus()"
+    >
+      <span class="office-nav__label">
+        <app-icon name="file-text" [size]="18" />
+        <span>درخواست‌های من</span>
+      </span>
+      <span class="office-nav__dot" [class.office-nav__dot--on]="summary()?.myCount">
+        {{ (summary()?.myCount || 0).toLocaleString('fa-IR') }}
+      </span>
+    </a>
+    <a
+      routerLink="/office/completed"
+      routerLinkActive="office-nav__item--active"
+      class="office-nav__item"
+      (click)="closeMenus()"
+    >
+      <span class="office-nav__label">
+        <app-icon name="check-circle" [size]="18" />
+        <span>تکمیل شده</span>
+      </span>
+    </a>
+
+    <div class="office-nav__section">ارتباط</div>
+    <a routerLink="/office/tickets" routerLinkActive="office-nav__item--active" class="office-nav__item" (click)="closeMenus()">
+      <span class="office-nav__label">
+        <app-icon name="ticket" [size]="18" />
+        <span>تیکت‌های دفتر</span>
+      </span>
+      @if (summary()?.ticketsCount) {
+        <span class="office-nav__badge">{{ summary()!.ticketsCount.toLocaleString('fa-IR') }}</span>
+      }
+    </a>
+    <a routerLink="/office/messages" routerLinkActive="office-nav__item--active" class="office-nav__item" (click)="closeMenus()">
+      <span class="office-nav__label">
+        <app-icon name="mail" [size]="18" />
+        <span>پیام‌های دریافتی</span>
+      </span>
+      @if (summary()?.incomingMessages) {
+        <span class="office-nav__badge office-nav__badge--soft">{{ summary()!.incomingMessages.toLocaleString('fa-IR') }}</span>
+      }
+    </a>
+
+    <div class="office-nav__section">دفتر</div>
+    <a routerLink="/office/reports" routerLinkActive="office-nav__item--active" class="office-nav__item" (click)="closeMenus()">
+      <span class="office-nav__label">
+        <app-icon name="chart" [size]="18" />
+        <span>گزارش دفتر</span>
+      </span>
+    </a>
+    <a
+      routerLink="/office/performance"
+      routerLinkActive="office-nav__item--active"
+      class="office-nav__item"
+      (click)="closeMenus()"
+    >
+      <span class="office-nav__label">
+        <app-icon name="sparkles" [size]="18" />
+        <span>عملکرد من</span>
+      </span>
+    </a>
+    <a routerLink="/office/account" routerLinkActive="office-nav__item--active" class="office-nav__item" (click)="closeMenus()">
+      <span class="office-nav__label">
+        <app-icon name="building" [size]="18" />
+        <span>حساب دفتر</span>
+      </span>
+    </a>
+  </nav>
+
+  <div class="office-sidebar__footer">
+    <a href="tel:02158983200" class="support-mini">
+      <app-icon name="phone" [size]="15" />
+      <span dir="ltr">۰۲۱-۵۸۹۸۳۲۰۰</span>
+    </a>
+  </div>
+</aside>
+
+<header class="office-topbar">
+  <div class="office-topbar__user">
+    <button type="button" class="icon-btn bell" aria-label="اعلان‌ها">
+      <app-icon name="bell" [size]="20" />
+    </button>
+    <div class="user-menu">
+      <button type="button" class="user-menu__trigger" (click)="toggleMenu()">
+        <span class="avatar">{{ initials() }}</span>
+        <span class="user-menu__text">
+          <strong>{{ auth.user()?.fullName || 'کارشناس دفتر' }}</strong>
+          <small>{{ auth.user()?.roleLabel }} · دفتر {{ officeCodeFa() }}</small>
+        </span>
+        <app-icon name="chevron-down" [size]="16" />
+      </button>
+      @if (userMenu()) {
+        <div class="user-menu__dropdown">
+          <a routerLink="/office/account" (click)="closeMenus()">
+            <app-icon name="building" [size]="17" /> حساب دفتر
+          </a>
+          <a routerLink="/office/performance" (click)="closeMenus()">
+            <app-icon name="sparkles" [size]="17" /> عملکرد من
+          </a>
+          <button type="button" (click)="logout()">
+            <app-icon name="log-out" [size]="17" /> خروج از حساب
+          </button>
+        </div>
+      }
+    </div>
+  </div>
+
+  <div class="office-topbar__start">
+    <button type="button" class="icon-btn office-topbar__burger" (click)="mobileMenu.set(true)" aria-label="منو">
+      <app-icon name="menu" [size]="22" />
+    </button>
+    <button type="button" class="icon-btn" (click)="refresh()" aria-label="بروزرسانی">
+      <app-icon name="refresh" [size]="19" />
+    </button>
+  </div>
+</header>
+
+<main class="office-page">
+  <router-outlet />
+</main>

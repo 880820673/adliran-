@@ -1,0 +1,388 @@
+.dash {
+  padding: 26px 32px 44px;
+}
+
+.journey {
+  padding: 22px 24px 18px;
+  margin-bottom: 18px;
+  background:
+    radial-gradient(480px 140px at 95% 0%, rgba(22, 72, 240, 0.055), transparent 70%),
+    #fff;
+}
+
+.journey__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.journey__title h2 {
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.2px;
+}
+
+.journey__title p {
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.journey__title p span {
+  color: #374151;
+  font-weight: 600;
+}
+
+.journey__actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.journey__actions .btn {
+  height: 40px;
+  padding: 0 18px;
+}
+
+.journey__progress {
+  margin-top: 20px;
+  height: 4px;
+}
+
+.journey__next {
+  margin-top: 9px;
+  font-size: 11.5px;
+  color: var(--muted);
+  text-align: left;
+}
+
+.journey__next strong {
+  color: #374151;
+  font-weight: 600;
+}
+
+.journey__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid var(--line-soft);
+  margin-top: 14px;
+  padding-top: 12px;
+}
+
+.journey__amount {
+  font-size: 12px;
+  font-weight: 700;
+  color: #374151;
+}
+
+.journey--empty {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 26px;
+}
+
+.journey--empty h2 {
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.journey--empty p {
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 4px;
+}
+
+.kind-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.kind-card {
+  padding: 18px 18px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition:
+    box-shadow 0.18s ease,
+    transform 0.18s ease,
+    border-color 0.18s ease;
+}
+
+.kind-card:hover {
+  transform: translateY(-2px);
+  border-color: #d8e2f5;
+  box-shadow: 0 14px 34px rgba(22, 72, 240, 0.08);
+}
+
+.kind-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.kind-card__head h3 {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.kind-card__icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.kind-card__icon--blue {
+  background: #eef3ff;
+  color: #1648f0;
+}
+
+.kind-card__icon--orange {
+  background: #fff6ea;
+  color: #d97706;
+}
+
+.kind-card__icon--green {
+  background: #eefaf3;
+  color: #0f9d58;
+}
+
+.kind-card__icon--violet {
+  background: #f3f0ff;
+  color: #6d5bd0;
+}
+
+.kind-card p {
+  font-size: 11.5px;
+  line-height: 2;
+  color: #667085;
+  text-align: justify;
+  margin-top: 2px;
+}
+
+.others {
+  padding: 20px 22px 12px;
+  margin-bottom: 18px;
+}
+
+.others__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.others__head h2 {
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.others__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.others__list {
+  display: flex;
+  flex-direction: column;
+}
+
+.other-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 13px 2px;
+  border-top: 1px solid var(--line-soft);
+  transition: background 0.15s ease;
+}
+
+.other-row:hover {
+  background: #fafcff;
+}
+
+.other-row__right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.other-row__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.other-row__title strong {
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.other-row__subject {
+  font-size: 11.5px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.other-row__left {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-shrink: 0;
+}
+
+.other-row__date {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--muted-2);
+}
+
+.other-row__code {
+  font-size: 10.5px;
+  color: #b0b8c6;
+  direction: ltr;
+}
+
+.advisor {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 22px;
+  background:
+    radial-gradient(420px 130px at 5% 50%, rgba(22, 72, 240, 0.06), transparent 70%),
+    #fff;
+}
+
+.advisor__icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: var(--primary);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8px 20px rgba(22, 72, 240, 0.24);
+  flex-shrink: 0;
+}
+
+.advisor__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.advisor__text h2 {
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.advisor__text p {
+  font-size: 11.5px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.skeleton {
+  background: linear-gradient(90deg, #f1f4fa 25%, #f8fafd 37%, #f1f4fa 63%);
+  background-size: 400% 100%;
+  animation: shimmer 1.4s ease infinite;
+  border-radius: 16px;
+}
+
+.skeleton--hero {
+  height: 160px;
+  margin-bottom: 20px;
+}
+
+.skeleton-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+}
+
+.skeleton--card {
+  height: 190px;
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0 50%;
+  }
+}
+
+@media (max-width: 1200px) {
+  .kind-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .skeleton-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 760px) {
+  .dash {
+    padding: 20px 16px 36px;
+  }
+
+  .journey__top {
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .journey__actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .journey__next {
+    text-align: right;
+  }
+
+  .kind-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .other-row {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .other-row__right {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .advisor {
+    flex-wrap: wrap;
+  }
+
+  .advisor__text {
+    flex-basis: calc(100% - 70px);
+  }
+}

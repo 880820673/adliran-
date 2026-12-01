@@ -1,0 +1,131 @@
+using AdlIran.Api.Domain;
+using Microsoft.EntityFrameworkCore;
+
+namespace AdlIran.Api.Data;
+
+public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
+{
+    public DbSet<User> Users => Set<User>();
+    public DbSet<Province> Provinces => Set<Province>();
+    public DbSet<City> Cities => Set<City>();
+    public DbSet<Contact> Contacts => Set<Contact>();
+    public DbSet<Request> Requests => Set<Request>();
+    public DbSet<RequestContact> RequestContacts => Set<RequestContact>();
+    public DbSet<Attachment> Attachments => Set<Attachment>();
+    public DbSet<RequestAttachment> RequestAttachments => Set<RequestAttachment>();
+    public DbSet<RequestEvent> RequestEvents => Set<RequestEvent>();
+    public DbSet<OfficeTicket> OfficeTickets => Set<OfficeTicket>();
+    public DbSet<TicketMessage> TicketMessages => Set<TicketMessage>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<Request>()
+            .HasIndex(r => r.TrackingCode)
+            .IsUnique();
+
+        modelBuilder.Entity<User>()
+            .HasIndex(u => u.Mobile)
+            .IsUnique();
+
+        modelBuilder.Entity<Province>()
+            .HasMany(p => p.Cities)
+            .WithOne(c => c.Province)
+            .HasForeignKey(c => c.ProvinceId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<RequestContact>()
+            .HasKey(rc => new { rc.RequestId, rc.ContactId });
+
+        modelBuilder.Entity<RequestContact>()
+            .HasOne(rc => rc.Request)
+            .WithMany(r => r.RequestContacts)
+            .HasForeignKey(rc => rc.RequestId);
+
+        modelBuilder.Entity<RequestContact>()
+            .HasOne(rc => rc.Contact)
+            .WithMany()
+            .HasForeignKey(rc => rc.ContactId);
+
+        modelBuilder.Entity<RequestAttachment>()
+            .HasKey(ra => new { ra.RequestId, ra.AttachmentId });
+
+        modelBuilder.Entity<RequestAttachment>()
+            .HasOne(ra => ra.Request)
+            .WithMany(r => r.Attachments)
+            .HasForeignKey(ra => ra.RequestId);
+
+        modelBuilder.Entity<RequestAttachment>()
+            .HasOne(ra => ra.Attachment)
+            .WithMany()
+            .HasForeignKey(ra => ra.AttachmentId);
+
+        modelBuilder.Entity<RequestEvent>()
+            .HasOne(e => e.Request)
+            .WithMany(r => r.Events)
+            .HasForeignKey(e => e.RequestId);
+
+        modelBuilder.Entity<Request>()
+            .HasOne(r => r.User)
+            .WithMany()
+            .HasForeignKey(r => r.UserId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<Request>()
+            .HasOne(r => r.Office)
+            .WithMany()
+            .HasForeignKey(r => r.OfficeId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<OfficeTicket>()
+            .HasIndex(t => t.Code)
+            .IsUnique();
+
+        modelBuilder.Entity<OfficeTicket>()
+            .HasOne(t => t.Request)
+            .WithMany(r => r.Tickets)
+            .HasForeignKey(t => t.RequestId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<OfficeTicket>()
+            .HasOne(t => t.Office)
+            .WithMany()
+            .HasForeignKey(t => t.OfficeId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<OfficeTicket>()
+            .HasOne(t => t.Citizen)
+            .WithMany()
+            .HasForeignKey(t => t.CitizenId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<TicketMessage>()
+            .HasOne(m => m.Ticket)
+            .WithMany(t => t.Messages)
+            .HasForeignKey(m => m.TicketId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<Contact>()
+            .HasOne(c => c.Province)
+            .WithMany()
+            .HasForeignKey(c => c.ProvinceId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<Contact>()
+            .HasOne(c => c.City)
+            .WithMany()
+            .HasForeignKey(c => c.CityId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<User>()
+            .HasOne(u => u.Province)
+            .WithMany()
+            .HasForeignKey(u => u.ProvinceId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<User>()
+            .HasOne(u => u.City)
+            .WithMany()
+            .HasForeignKey(u => u.CityId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+}

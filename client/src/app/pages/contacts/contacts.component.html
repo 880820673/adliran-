@@ -1,0 +1,87 @@
+<div class="contacts content">
+  <header class="page-head">
+    <div>
+      <h1>مخاطبین</h1>
+      <p>مخاطبان خود را مدیریت کنید و در ثبت درخواست‌ها از آن‌ها استفاده کنید.</p>
+    </div>
+    <button type="button" class="btn btn--primary btn--sm" (click)="openCreate()">
+      <app-icon name="plus" [size]="16" />
+      افزودن مخاطب
+    </button>
+  </header>
+
+  @if (loading()) {
+    <div class="contacts-loading">در حال دریافت مخاطبین...</div>
+  } @else if (contacts().length) {
+    <div class="contact-grid">
+      @for (contact of contacts(); track contact.id) {
+        <article class="contact-card card">
+          <header class="contact-card__head">
+            <span class="contact-card__avatar">{{ contact.displayName.charAt(0) }}</span>
+            <div class="contact-card__title">
+              <strong>{{ contact.displayName }}</strong>
+              <span class="chip chip--info">{{ contact.kindLabel }}</span>
+            </div>
+            <div class="contact-card__actions">
+              <button type="button" class="icon-btn" (click)="openEdit(contact)" aria-label="ویرایش">
+                <app-icon name="edit" [size]="16" />
+              </button>
+              <button type="button" class="icon-btn contact-card__remove" (click)="confirmDelete(contact)" aria-label="حذف">
+                <app-icon name="trash" [size]="16" />
+              </button>
+            </div>
+          </header>
+
+          <div class="contact-card__body">
+            @if (contact.nationalCode) {
+              <span><small>کد ملی / شناسه ملی</small><b dir="ltr">{{ contact.nationalCode }}</b></span>
+            }
+            @if (contact.fidaCode) {
+              <span><small>شناسه فیدا</small><b dir="ltr">{{ contact.fidaCode }}</b></span>
+            }
+            <span><small>تلفن همراه</small><b dir="ltr">{{ contact.mobile || '-' }}</b></span>
+            <span><small>استان / شهر</small><b>{{ contact.provinceName || '-' }} / {{ contact.cityName || '-' }}</b></span>
+            <span class="contact-card__full"><small>نشانی</small><b>{{ contact.address || '-' }}</b></span>
+          </div>
+        </article>
+      }
+    </div>
+  } @else {
+    <div class="card empty-state">
+      <span class="empty-state__icon"><app-icon name="users" [size]="24" /></span>
+      <h2>هنوز مخاطبی ثبت نکرده‌اید</h2>
+      <p>برای استفاده در درخواست‌ها، اولین مخاطب خود را اضافه کنید.</p>
+      <button type="button" class="btn btn--primary btn--sm" (click)="openCreate()">افزودن مخاطب</button>
+    </div>
+  }
+</div>
+
+@if (modalOpen() && lookups(); as lk) {
+  <app-contact-modal
+    [lookups]="lk"
+    [contact]="editing()"
+    [index]="contacts().length + 1"
+    (saved)="onSaved($event)"
+    (closed)="modalOpen.set(false)"
+  />
+}
+
+@if (deleteTarget(); as contact) {
+  <div class="modal-backdrop" (click)="deleteTarget.set(null)">
+    <div class="modal" (click)="$event.stopPropagation()" style="max-width: 420px">
+      <header class="modal__head">
+        <h2 class="modal__title">حذف مخاطب</h2>
+        <button type="button" class="modal__close" (click)="deleteTarget.set(null)" aria-label="بستن">
+          <app-icon name="x" [size]="18" />
+        </button>
+      </header>
+      <p class="muted" style="font-size: 12px">آیا از حذف «{{ contact.displayName }}» مطمئن هستید؟ این عملیات قابل بازگشت نیست.</p>
+      <div class="modal__actions">
+        <button type="button" class="btn btn--ghost" (click)="deleteTarget.set(null)">انصراف</button>
+        <button type="button" class="btn btn--danger" [disabled]="deleting()" (click)="remove()">
+          {{ deleting() ? 'در حال حذف...' : 'حذف مخاطب' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

@@ -17,6 +17,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<RequestEvent> RequestEvents => Set<RequestEvent>();
     public DbSet<OfficeTicket> OfficeTickets => Set<OfficeTicket>();
     public DbSet<TicketMessage> TicketMessages => Set<TicketMessage>();
+    public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -136,5 +137,15 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             .WithMany()
             .HasForeignKey(u => u.CityId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<AuditLog>(entity =>
+        {
+            entity.Property(x => x.ActorName).HasMaxLength(200);
+            entity.Property(x => x.Action).HasMaxLength(100);
+            entity.Property(x => x.EntityType).HasMaxLength(100);
+            entity.Property(x => x.EntityId).HasMaxLength(100);
+            entity.Property(x => x.Details).HasMaxLength(2000);
+            entity.HasIndex(x => x.CreatedAt);
+        });
     }
 }

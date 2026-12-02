@@ -23,7 +23,7 @@ public static class Mapping
         user.City?.Name,
         user.IsProfileComplete,
         user.Role.ToString(),
-        user.Role == UserRole.OfficeManager ? "کارشناس دفتر" : "شهروند");
+        Labels.Role(user.Role));
 
     public static ContactDto ToDto(this Contact contact)
     {

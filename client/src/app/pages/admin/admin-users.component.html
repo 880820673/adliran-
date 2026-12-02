@@ -1,0 +1,203 @@
+<div class="admin-users content">
+  <header class="page-head">
+    <div>
+      <h1>مدیریت کاربران</h1>
+      <p>جستجو، تغییر نقش و بازنشانی رمز عبور کاربران سامانه</p>
+    </div>
+    <button type="button" class="btn btn--ghost btn--sm" (click)="load()">
+      <app-icon name="refresh" [size]="16" />
+      بروزرسانی
+    </button>
+  </header>
+
+  <div class="toolbar">
+    <div class="toolbar__search">
+      <app-icon name="search" [size]="17" />
+      <input
+        type="search"
+        placeholder="نام، شماره همراه یا کد ملی..."
+        [value]="search()"
+        (input)="onSearch($any($event.target).value)"
+      />
+    </div>
+
+    <div class="toolbar__select">
+      <app-icon name="filter" [size]="15" />
+      <select [value]="role()" (change)="setRoleFilter($any($event.target).value)">
+        @for (option of roleOptions; track option.value) {
+          <option [value]="option.value">{{ option.label }}</option>
+        }
+      </select>
+    </div>
+
+    <span class="toolbar__hint">
+      @if (loading()) {
+        در حال دریافت...
+      } @else {
+        {{ total() | faNum }} کاربر
+      }
+    </span>
+  </div>
+
+  <div class="card table-card">
+    @if (loading()) {
+      <div class="table-loading">در حال دریافت کاربران...</div>
+    } @else if (items().length) {
+      <div class="users-table">
+        <div class="users-table__head">
+          <span>کاربر</span>
+          <span>نقش</span>
+          <span>درخواست‌ها</span>
+          <span>آخرین درخواست</span>
+          <span>تاریخ عضویت</span>
+          <span>عملیات</span>
+        </div>
+
+        @for (user of items(); track user.id) {
+          <div class="users-table__row">
+            <span class="user-cell">
+              <span class="user-cell__avatar">{{ user.firstName.charAt(0) || 'ک' }}</span>
+              <span class="user-cell__text">
+                <strong>{{ user.fullName }}</strong>
+                <small dir="ltr">{{ user.mobile }}</small>
+              </span>
+            </span>
+
+            <span>
+              <span class="chip" [class]="roleClass(user.role)">{{ user.roleLabel }}</span>
+            </span>
+
+            <span class="cell-count">{{ user.requestsCount | faNum }}</span>
+
+            <span class="cell-date">
+              {{ user.lastRequestAt ? (user.lastRequestAt | jalali) : '—' }}
+            </span>
+
+            <span class="cell-date">{{ user.createdAt | jalali }}</span>
+
+            <span class="cell-actions">
+              @if (isSelf(user)) {
+                <span class="chip chip--neutral">حساب شما</span>
+              } @else {
+                <button type="button" class="action-btn" (click)="openRole(user)" title="تغییر نقش">
+                  <app-icon name="user-check" [size]="15" />
+                </button>
+                <button type="button" class="action-btn" (click)="openPassword(user)" title="بازنشانی رمز عبور">
+                  <app-icon name="lock" [size]="15" />
+                </button>
+              }
+            </span>
+          </div>
+        }
+      </div>
+    } @else {
+      <div class="empty-state">
+        <span class="empty-state__icon"><app-icon name="users" [size]="26" /></span>
+        <h2>کاربری یافت نشد</h2>
+        <p>عبارت جستجو یا فیلتر نقش را تغییر دهید.</p>
+      </div>
+    }
+  </div>
+
+  @if (!loading() && total() > 0) {
+    <div class="table-footer">
+      <span class="table-footer__range">
+        نمایش {{ rangeStart() | faNum }} تا {{ rangeEnd() | faNum }} از {{ total() | faNum }} کاربر
+      </span>
+
+      <div class="pagination">
+        <button type="button" class="page-btn" [disabled]="page() === 1" (click)="goPage(page() - 1)">
+          <app-icon name="chevron-right" [size]="15" />
+        </button>
+        <span class="page-btn page-btn--active">{{ page() | faNum }}</span>
+        <button type="button" class="page-btn" [disabled]="page() === totalPages()" (click)="goPage(page() + 1)">
+          <app-icon name="chevron-left" [size]="15" />
+        </button>
+      </div>
+
+      <span class="table-footer__page">صفحه {{ page() | faNum }} از {{ totalPages() | faNum }}</span>
+    </div>
+  }
+</div>
+
+@if (modal() === 'role' && selected(); as user) {
+  <div class="modal-backdrop" (click)="closeModal()">
+    <div class="modal card" (click)="$event.stopPropagation()">
+      <div class="modal__head">
+        <div>
+          <h3 class="modal__title">تغییر نقش کاربر</h3>
+          <p class="modal__subtitle">{{ user.fullName }} · {{ user.mobile }}</p>
+        </div>
+        <button type="button" class="modal__close" (click)="closeModal()" aria-label="بستن">
+          <app-icon name="x" [size]="18" />
+        </button>
+      </div>
+
+      <div class="field">
+        <label class="field__label">نقش جدید</label>
+        <select class="select" [value]="selectedRole()" (change)="selectedRole.set($any($event.target).value)">
+          <option value="Citizen">شهروند</option>
+          <option value="OfficeManager">کارشناس دفتر</option>
+          <option value="Admin">مدیر سامانه</option>
+        </select>
+        <span class="field__hint">
+          نقش «مدیر سامانه» دسترسی کامل به کاربران، درخواست‌ها، دفاتر و لاگ اقدامات می‌دهد.
+        </span>
+      </div>
+
+      <div class="modal__actions">
+        <button type="button" class="btn btn--ghost btn--sm" (click)="closeModal()">انصراف</button>
+        <button type="button" class="btn btn--primary btn--sm" [disabled]="busy()" (click)="saveRole()">
+          {{ busy() ? 'در حال ذخیره...' : 'ذخیره نقش' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (modal() === 'password' && selected(); as user) {
+  <div class="modal-backdrop" (click)="closeModal()">
+    <div class="modal card" (click)="$event.stopPropagation()">
+      <div class="modal__head">
+        <div>
+          <h3 class="modal__title">بازنشانی رمز عبور</h3>
+          <p class="modal__subtitle">{{ user.fullName }} · {{ user.mobile }}</p>
+        </div>
+        <button type="button" class="modal__close" (click)="closeModal()" aria-label="بستن">
+          <app-icon name="x" [size]="18" />
+        </button>
+      </div>
+
+      <div class="field">
+        <label class="field__label">رمز عبور جدید</label>
+        <input
+          class="input"
+          type="password"
+          [value]="newPassword()"
+          (input)="newPassword.set($any($event.target).value)"
+          placeholder="حداقل ۶ کاراکتر"
+          autocomplete="new-password"
+        />
+      </div>
+
+      <div class="field">
+        <label class="field__label">تکرار رمز عبور</label>
+        <input
+          class="input"
+          type="password"
+          [value]="confirmPassword()"
+          (input)="confirmPassword.set($any($event.target).value)"
+          placeholder="رمز عبور را دوباره وارد کنید"
+          autocomplete="new-password"
+        />
+      </div>
+
+      <div class="modal__actions">
+        <button type="button" class="btn btn--ghost btn--sm" (click)="closeModal()">انصراف</button>
+        <button type="button" class="btn btn--primary btn--sm" [disabled]="busy()" (click)="savePassword()">
+          {{ busy() ? 'در حال ذخیره...' : 'بازنشانی رمز' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

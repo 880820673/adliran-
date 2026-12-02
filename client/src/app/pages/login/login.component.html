@@ -51,7 +51,9 @@
               @if (submitted() && code.invalid) {
                 <span class="field__error">کد تأیید را وارد کنید</span>
               }
-              <span class="field__hint">کد آزمایشی این نسخه: 123456</span>
+              @if (!isProduction) {
+                <span class="field__hint">کد آزمایشی این نسخه: 123456</span>
+              }
             </div>
           }
 
@@ -74,7 +76,9 @@
               @if (submitted() && password.invalid) {
                 <span class="field__error">رمز عبور را وارد کنید</span>
               }
-              <span class="field__hint">رمز عبور حساب‌های آزمایشی: 123456</span>
+              @if (!isProduction) {
+                <span class="field__hint">رمز عبور حساب‌های آزمایشی: 123456</span>
+              }
             </div>
           }
 
@@ -109,12 +113,16 @@
         </form>
       </div>
 
-      <div class="auth__demo">
-        <span>نسخه نمایشی:</span>
-        <button type="button" (click)="useDemoCitizen()">شهروند 09121234567</button>
-        <span class="dot">·</span>
-        <button type="button" (click)="useDemoManager()">مدیر دفتر 09120000000</button>
-      </div>
+      @if (!isProduction) {
+        <div class="auth__demo">
+          <span>نسخه نمایشی:</span>
+          <button type="button" (click)="useDemoCitizen()">شهروند 09121234567</button>
+          <span class="dot">·</span>
+          <button type="button" (click)="useDemoManager()">مدیر دفتر 09120000000</button>
+          <span class="dot">·</span>
+          <button type="button" (click)="useDemoAdmin()">مدیر سامانه 09121111111</button>
+        </div>
+      }
 
       <p class="auth__support">
         مشکل در ورود دارید؟ پشتیبانی:

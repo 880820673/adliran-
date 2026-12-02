@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { authGuard, guestGuard, managerGuard } from './core/guards';
+import { adminGuard, authGuard, guestGuard, managerGuard } from './core/guards';
 import { ShellComponent } from './layout/shell.component';
 
 export const routes: Routes = [
@@ -123,6 +123,39 @@ export const routes: Routes = [
       {
         path: 'account',
         loadComponent: () => import('./pages/office/office-account.component').then((m) => m.OfficeAccountComponent),
+      },
+    ],
+  },
+  {
+    path: 'admin',
+    canActivate: [adminGuard],
+    loadComponent: () => import('./layout/admin-shell.component').then((m) => m.AdminShellComponent),
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
+      {
+        path: 'dashboard',
+        loadComponent: () => import('./pages/admin/admin-dashboard.component').then((m) => m.AdminDashboardComponent),
+      },
+      {
+        path: 'users',
+        loadComponent: () => import('./pages/admin/admin-users.component').then((m) => m.AdminUsersComponent),
+      },
+      {
+        path: 'requests',
+        loadComponent: () => import('./pages/admin/admin-requests.component').then((m) => m.AdminRequestsComponent),
+      },
+      {
+        path: 'requests/:id',
+        loadComponent: () =>
+          import('./pages/admin/admin-request-detail.component').then((m) => m.AdminRequestDetailComponent),
+      },
+      {
+        path: 'offices',
+        loadComponent: () => import('./pages/admin/admin-offices.component').then((m) => m.AdminOfficesComponent),
+      },
+      {
+        path: 'audit',
+        loadComponent: () => import('./pages/admin/admin-audit.component').then((m) => m.AdminAuditComponent),
       },
     ],
   },

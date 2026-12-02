@@ -62,7 +62,7 @@ export interface User {
   cityId?: number;
   cityName?: string;
   isProfileComplete: boolean;
-  role: 'Citizen' | 'OfficeManager';
+  role: 'Citizen' | 'OfficeManager' | 'Admin';
   roleLabel: string;
 }
 
@@ -305,4 +305,80 @@ export interface OfficeAccount {
   joinedAt: string;
   phone: string;
   email: string;
+}
+
+export interface PagedResult<T> {
+  items: T[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+export interface AdminDashboard {
+  totalUsers: number;
+  citizens: number;
+  offices: number;
+  admins: number;
+  totalRequests: number;
+  openRequests: number;
+  completedRequests: number;
+  rejectedRequests: number;
+  paidRevenue: number;
+  pendingRevenue: number;
+  openTickets: number;
+  totalContacts: number;
+  statusBreakdown: CountPoint[];
+  monthly: CountPoint[];
+  recentRequests: RequestSummary[];
+  recentAudit: AuditLog[];
+}
+
+export interface AdminUser {
+  id: string;
+  mobile: string;
+  firstName: string;
+  lastName: string;
+  fullName: string;
+  nationalCode?: string;
+  role: 'Citizen' | 'OfficeManager' | 'Admin';
+  roleLabel: string;
+  isProfileComplete: boolean;
+  createdAt: string;
+  requestsCount: number;
+  lastRequestAt?: string;
+}
+
+export interface AdminOffice {
+  id: string;
+  managerName: string;
+  mobile: string;
+  nationalCode?: string;
+  provinceName?: string;
+  cityName?: string;
+  address?: string;
+  createdAt: string;
+  requestsCount: number;
+  activeRequests: number;
+  completedRequests: number;
+  openTickets: number;
+  completionRate: number;
+  lastActivityAt?: string;
+}
+
+export interface AuditLog {
+  id: string;
+  actorId: string;
+  actorName: string;
+  action: string;
+  entityType: string;
+  entityId: string;
+  details?: string;
+  createdAt: string;
+}
+
+export interface AdminBadges {
+  openRequests: number;
+  openTickets: number;
+  offices: number;
+  users: number;
 }

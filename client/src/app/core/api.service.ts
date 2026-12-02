@@ -2,7 +2,12 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { environment } from '../../environments/environment';
 import {
+  AdminBadges,
+  AdminDashboard,
+  AdminOffice,
+  AdminUser,
   Attachment,
+  AuditLog,
   AuthResult,
   Contact,
   Dashboard,
@@ -14,6 +19,7 @@ import {
   OfficeSummary,
   OfficeTicketDetail,
   OfficeTicketSummary,
+  PagedResult,
   RequestDetail,
   RequestSummary,
   SaveContact,
@@ -220,6 +226,88 @@ export class ApiService {
 
   officeAccount() {
     return this.http.get<OfficeAccount>(`${API_BASE}/office/account`);
+  }
+
+  adminDashboard() {
+    return this.http.get<AdminDashboard>(`${API_BASE}/admin/dashboard`);
+  }
+
+  adminBadges() {
+    return this.http.get<AdminBadges>(`${API_BASE}/admin/badges`);
+  }
+
+  adminUsers(params: { search?: string; role?: string; page?: number; pageSize?: number } = {}) {
+    const query = new URLSearchParams(
+      this.clean({
+        search: params.search,
+        role: params.role,
+        page: String(params.page ?? 1),
+        pageSize: String(params.pageSize ?? 20),
+      }),
+    );
+    return this.http.get<PagedResult<AdminUser>>(`${API_BASE}/admin/users?${query}`);
+  }
+
+  adminUpdateUserRole(id: string, role: string) {
+    return this.http.put<AdminUser>(`${API_BASE}/admin/users/${id}/role`, { role });
+  }
+
+  adminResetPassword(id: string, password: string) {
+    return this.http.post<{ success: boolean }>(`${API_BASE}/admin/users/${id}/reset-password`, { password });
+  }
+
+  adminRequests(
+    params: {
+      search?: string;
+      status?: string;
+      kind?: string;
+      paid?: string;
+      page?: number;
+      pageSize?: number;
+    } = {},
+  ) {
+    const query = new URLSearchParams(
+      this.clean({
+        search: params.search,
+        status: params.status,
+        kind: params.kind,
+        paid: params.paid,
+        page: String(params.page ?? 1),
+        pageSize: String(params.pageSize ?? 20),
+      }),
+    );
+    return this.http.get<PagedResult<RequestSummary>>(`${API_BASE}/admin/requests?${query}`);
+  }
+
+  adminRequest(id: string) {
+    return this.http.get<RequestDetail>(`${API_BASE}/admin/requests/${id}`);
+  }
+
+  adminSetRequestStatus(id: string, status: string, note?: string) {
+    return this.http.post<RequestDetail>(`${API_BASE}/admin/requests/${id}/status`, { status, note });
+  }
+
+  adminOffices(search?: string) {
+    const query = new URLSearchParams(this.clean({ search }));
+    return this.http.get<AdminOffice[]>(`${API_BASE}/admin/offices?${query}`);
+  }
+
+  adminUpdateOffice(
+    id: string,
+    payload: { firstName: string; lastName: string; mobile: string; nationalCode?: string; address?: string },
+  ) {
+    return this.http.put<AdminOffice>(`${API_BASE}/admin/offices/${id}`, payload);
+  }
+
+  adminAudit(params: { search?: string; page?: number; pageSize?: number } = {}) {
+    const query = new URLSearchParams(
+      this.clean({
+        search: params.search,
+        page: String(params.page ?? 1),
+        pageSize: String(params.pageSize ?? 20),
+      }),
+    );
+    return this.http.get<PagedResult<AuditLog>>(`${API_BASE}/admin/audit?${query}`);
   }
 
   private clean(params: Record<string, string | undefined>) {

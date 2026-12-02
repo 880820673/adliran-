@@ -162,6 +162,18 @@ public class OfficeTicket
     public List<TicketMessage> Messages { get; set; } = new();
 }
 
+public class AuditLog
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid ActorId { get; set; }
+    public string ActorName { get; set; } = string.Empty;
+    public string Action { get; set; } = string.Empty;
+    public string EntityType { get; set; } = string.Empty;
+    public string EntityId { get; set; } = string.Empty;
+    public string? Details { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+
 public class TicketMessage
 {
     public Guid Id { get; set; } = Guid.NewGuid();

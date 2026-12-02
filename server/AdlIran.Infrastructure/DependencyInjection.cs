@@ -84,5 +84,8 @@ public static class DependencyInjection
         {
             DbSeeder.Seed(db);
         }
+
+        SchemaUpgrader.Ensure(db, isSqlServer, logger);
+        AdminSeeder.EnsureAdmin(db, configuration, logger);
     }
 }

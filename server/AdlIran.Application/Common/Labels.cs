@@ -4,6 +4,14 @@ namespace AdlIran.Application.Common;
 
 public static class Labels
 {
+    public static string Role(UserRole role) => role switch
+    {
+        UserRole.Admin => "مدیر سامانه",
+        UserRole.OfficeManager => "کارشناس دفتر",
+        UserRole.Citizen => "شهروند",
+        _ => role.ToString()
+    };
+
     public static string Kind(RequestKind kind) => kind switch
     {
         RequestKind.Ekharnameh => "اظهارنامه",

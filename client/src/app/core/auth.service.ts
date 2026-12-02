@@ -16,6 +16,7 @@ export class AuthService {
   readonly user = signal<User | null>(this.readStoredUser());
   readonly isLoggedIn = computed(() => !!this.token());
   readonly isManager = computed(() => this.user()?.role === 'OfficeManager');
+  readonly isAdmin = computed(() => this.user()?.role === 'Admin');
 
   requestCode(mobile: string) {
     return this.api.requestCode(mobile);

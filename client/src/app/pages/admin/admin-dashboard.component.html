@@ -1,0 +1,173 @@
+<div class="admin-dash content">
+  <header class="page-head">
+    <div>
+      <h1>داشبورد مدیریت</h1>
+      <p>نمای کلی کاربران، درخواست‌ها، دفاتر و اقدامات اخیر سامانه</p>
+    </div>
+    <button type="button" class="btn btn--ghost btn--sm" (click)="load()">
+      <app-icon name="refresh" [size]="16" />
+      بروزرسانی
+    </button>
+  </header>
+
+  @if (data(); as d) {
+    <section class="stat-grid">
+      <article class="stat-card card">
+        <span class="stat-card__icon stat-card__icon--blue"><app-icon name="users" [size]="20" /></span>
+        <div class="stat-card__body">
+          <small>کاربران سامانه</small>
+          <strong>{{ d.totalUsers | faNum }}</strong>
+          <span>شهروند {{ d.citizens | faNum }} · دفتر {{ d.offices | faNum }} · مدیر {{ d.admins | faNum }}</span>
+        </div>
+      </article>
+
+      <article class="stat-card card">
+        <span class="stat-card__icon stat-card__icon--gold"><app-icon name="file-text" [size]="20" /></span>
+        <div class="stat-card__body">
+          <small>کل درخواست‌ها</small>
+          <strong>{{ d.totalRequests | faNum }}</strong>
+          <span>باز {{ d.openRequests | faNum }} · تکمیل {{ d.completedRequests | faNum }}</span>
+        </div>
+      </article>
+
+      <article class="stat-card card">
+        <span class="stat-card__icon stat-card__icon--green"><app-icon name="credit-card" [size]="20" /></span>
+        <div class="stat-card__body">
+          <small>درآمد وصول‌شده</small>
+          <strong class="stat-card__money">{{ d.paidRevenue | toman }}</strong>
+          <span>نرخ تکمیل: {{ completionRate() | faNum }}٪</span>
+        </div>
+      </article>
+
+      <article class="stat-card card">
+        <span class="stat-card__icon stat-card__icon--orange"><app-icon name="wallet" [size]="20" /></span>
+        <div class="stat-card__body">
+          <small>مطالبات پرداخت‌نشده</small>
+          <strong class="stat-card__money">{{ d.pendingRevenue | toman }}</strong>
+          <span>درخواست‌های ردشده: {{ d.rejectedRequests | faNum }}</span>
+        </div>
+      </article>
+
+      <article class="stat-card card">
+        <span class="stat-card__icon stat-card__icon--violet"><app-icon name="ticket" [size]="20" /></span>
+        <div class="stat-card__body">
+          <small>تیکت‌های باز</small>
+          <strong>{{ d.openTickets | faNum }}</strong>
+          <span>مخاطبین ثبت‌شده: {{ d.totalContacts | faNum }}</span>
+        </div>
+      </article>
+
+      <article class="stat-card card">
+        <span class="stat-card__icon stat-card__icon--blue"><app-icon name="building" [size]="20" /></span>
+        <div class="stat-card__body">
+          <small>دفاتر قضایی</small>
+          <strong>{{ d.offices | faNum }}</strong>
+          <span>مدیران سامانه: {{ d.admins | faNum }}</span>
+        </div>
+      </article>
+    </section>
+
+    <section class="chart-grid">
+      <article class="chart-card card">
+        <header class="chart-card__head">
+          <h2>وضعیت درخواست‌ها</h2>
+          <span class="chip chip--neutral">{{ d.totalRequests | faNum }} درخواست</span>
+        </header>
+        <div class="bar-list">
+          @for (item of d.statusBreakdown; track item.label) {
+            <div class="bar-row">
+              <span class="bar-row__label">{{ item.label }}</span>
+              <span class="bar-row__track">
+                <span class="bar-row__fill" [style.width.%]="percent(item.value, maxStatus())"></span>
+              </span>
+              <strong class="bar-row__value">{{ item.value | faNum }}</strong>
+            </div>
+          }
+          @if (!d.statusBreakdown.length) {
+            <div class="empty-state">درخواستی برای نمایش وجود ندارد.</div>
+          }
+        </div>
+      </article>
+
+      <article class="chart-card card">
+        <header class="chart-card__head">
+          <h2>درخواست‌های ۶ ماه اخیر</h2>
+          <span class="chip chip--gold">روند ماهانه</span>
+        </header>
+        <div class="month-chart">
+          @for (item of d.monthly; track item.label) {
+            <div class="month-chart__item">
+              <span class="month-chart__value">{{ item.value | faNum }}</span>
+              <span class="month-chart__bar" [style.height.%]="percent(item.value, maxMonthly())"></span>
+              <span class="month-chart__label">{{ item.label }}</span>
+            </div>
+          }
+        </div>
+      </article>
+    </section>
+
+    <section class="lists-grid">
+      <article class="list-card card">
+        <header class="list-card__head">
+          <h2>آخرین درخواست‌ها</h2>
+          <a routerLink="/admin/requests" class="list-card__link">
+            مشاهده همه
+            <app-icon name="chevron-left" [size]="14" />
+          </a>
+        </header>
+
+        @if (d.recentRequests.length) {
+          <div class="recent-list">
+            @for (request of d.recentRequests; track request.id) {
+              <a class="recent-row" [routerLink]="['/admin/requests', request.id]">
+                <span class="recent-row__main">
+                  <strong>{{ request.subject || 'بدون موضوع' }}</strong>
+                  <small dir="ltr">{{ request.trackingCode }}</small>
+                </span>
+                <span class="recent-row__meta">
+                  <span class="chip" [class]="statusClass(request.status)">{{ request.statusLabel }}</span>
+                  <small>{{ request.citizenName }}</small>
+                </span>
+                <span class="recent-row__date">{{ request.updatedAt | jalali }}</span>
+              </a>
+            }
+          </div>
+        } @else {
+          <div class="empty-state">درخواستی ثبت نشده است.</div>
+        }
+      </article>
+
+      <article class="list-card card">
+        <header class="list-card__head">
+          <h2>آخرین اقدامات مدیریتی</h2>
+          <a routerLink="/admin/audit" class="list-card__link">
+            مشاهده همه
+            <app-icon name="chevron-left" [size]="14" />
+          </a>
+        </header>
+
+        @if (d.recentAudit.length) {
+          <div class="audit-list">
+            @for (log of d.recentAudit; track log.id) {
+              <div class="audit-row">
+                <span class="audit-row__icon"><app-icon name="shield-check" [size]="15" /></span>
+                <div class="audit-row__body">
+                  <strong>{{ log.action }}</strong>
+                  <small>{{ log.details || log.entityType }}</small>
+                </div>
+                <span class="audit-row__date">{{ log.createdAt | jalali }}</span>
+              </div>
+            }
+          </div>
+        } @else {
+          <div class="empty-state">اقدام مدیریتی ثبت نشده است.</div>
+        }
+      </article>
+    </section>
+  } @else {
+    <div class="admin-skeleton">
+      <div class="skeleton skeleton--stats"></div>
+      <div class="skeleton skeleton--charts"></div>
+    </div>
+  }
+</div>

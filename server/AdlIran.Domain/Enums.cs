@@ -3,7 +3,8 @@ namespace AdlIran.Domain;
 public enum UserRole
 {
     Citizen = 0,
-    OfficeManager = 1
+    OfficeManager = 1,
+    Admin = 2
 }
 
 public enum RequestKind

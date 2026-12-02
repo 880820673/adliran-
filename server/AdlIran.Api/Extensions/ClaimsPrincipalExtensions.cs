@@ -15,4 +15,7 @@ public static class ClaimsPrincipalExtensions
 
     public static bool IsManager(this ClaimsPrincipal principal) =>
         principal.IsInRole(nameof(UserRole.OfficeManager));
+
+    public static bool IsAdmin(this ClaimsPrincipal principal) =>
+        principal.IsInRole(nameof(UserRole.Admin));
 }

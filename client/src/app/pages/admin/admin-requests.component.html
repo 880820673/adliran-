@@ -1,0 +1,126 @@
+<div class="admin-requests content">
+  <header class="page-head">
+    <div>
+      <h1>مدیریت درخواست‌ها</h1>
+      <p>مشاهده و پیگیری تمام درخواست‌های ثبت‌شده در سامانه</p>
+    </div>
+    <button type="button" class="btn btn--ghost btn--sm" (click)="load()">
+      <app-icon name="refresh" [size]="16" />
+      بروزرسانی
+    </button>
+  </header>
+
+  <div class="toolbar">
+    <div class="toolbar__search">
+      <app-icon name="search" [size]="17" />
+      <input
+        type="search"
+        placeholder="کد پیگیری، موضوع، نام یا موبایل..."
+        [value]="search()"
+        (input)="onSearch($any($event.target).value)"
+      />
+    </div>
+
+    <div class="toolbar__select">
+      <app-icon name="sort" [size]="15" />
+      <select [value]="status()" (change)="setFilter('status', $any($event.target).value)">
+        <option value="">همه وضعیت‌ها</option>
+        @for (option of statusOptions; track option.value) {
+          <option [value]="option.value">{{ option.label }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="toolbar__select">
+      <app-icon name="filter" [size]="15" />
+      <select [value]="kind()" (change)="setFilter('kind', $any($event.target).value)">
+        <option value="">همه انواع</option>
+        @for (option of kindOptions; track option.value) {
+          <option [value]="option.value">{{ option.label }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="toolbar__select">
+      <app-icon name="credit-card" [size]="15" />
+      <select [value]="paid()" (change)="setFilter('paid', $any($event.target).value)">
+        <option value="">وضعیت پرداخت</option>
+        <option value="paid">پرداخت شده</option>
+        <option value="unpaid">پرداخت نشده</option>
+      </select>
+    </div>
+
+    <span class="toolbar__hint">
+      @if (loading()) {
+        در حال دریافت...
+      } @else {
+        {{ total() | faNum }} درخواست
+      }
+    </span>
+  </div>
+
+  <div class="card table-card">
+    @if (loading()) {
+      <div class="table-loading">در حال دریافت درخواست‌ها...</div>
+    } @else if (items().length) {
+      <div class="requests-table">
+        <div class="requests-table__head">
+          <span>کد پیگیری</span>
+          <span>درخواست‌دهنده</span>
+          <span>نوع</span>
+          <span>موضوع</span>
+          <span>وضعیت</span>
+          <span>دفتر</span>
+          <span>مبلغ</span>
+          <span>تاریخ</span>
+          <span></span>
+        </div>
+
+        @for (item of items(); track item.id) {
+          <a class="requests-table__row" [routerLink]="['/admin/requests', item.id]">
+            <span class="cell-code" dir="ltr">{{ item.trackingCode }}</span>
+            <span class="cell-citizen">{{ item.citizenName }}</span>
+            <span><span class="kind-pill">{{ item.kindLabel }}</span></span>
+            <span class="cell-subject" [title]="item.subject || 'بدون موضوع'">{{ item.subject || 'بدون موضوع' }}</span>
+            <span>
+              <span class="chip" [class]="statusClass(item.status)">{{ item.statusLabel }}</span>
+            </span>
+            <span class="cell-office">{{ item.officeName || 'بدون دفتر' }}</span>
+            <span class="cell-amount">{{ item.amount | toman }}</span>
+            <span class="cell-date">{{ (item.submittedAt || item.createdAt) | jalali }}</span>
+            <span class="cell-more">
+              مشاهده
+              <app-icon name="chevron-left" [size]="14" />
+            </span>
+          </a>
+        }
+      </div>
+    } @else {
+      <div class="empty-state">
+        <span class="empty-state__icon"><app-icon name="file-text" [size]="26" /></span>
+        <h2>درخواستی یافت نشد</h2>
+        <p>فیلترها یا عبارت جستجو را تغییر دهید.</p>
+      </div>
+    }
+  </div>
+
+  @if (!loading() && total() > 0) {
+    <div class="table-footer">
+      <span class="table-footer__range">
+        نمایش {{ rangeStart() | faNum }} تا {{ rangeEnd() | faNum }} از {{ total() | faNum }} درخواست
+      </span>
+
+      <div class="pagination">
+        <button type="button" class="page-btn" [disabled]="page() === 1" (click)="goPage(page() - 1)">
+          <app-icon name="chevron-right" [size]="15" />
+        </button>
+        <span class="page-btn page-btn--active">{{ page() | faNum }}</span>
+        <button type="button" class="page-btn" [disabled]="page() === totalPages()" (click)="goPage(page() + 1)">
+          <app-icon name="chevron-left" [size]="15" />
+        </button>
+      </div>
+
+      <span class="table-footer__page">صفحه {{ page() | faNum }} از {{ totalPages() | faNum }}</span>
+    </div>
+  }
+</div>

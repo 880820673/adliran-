@@ -1,6 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { environment } from '../../../environments/environment';
 import { AuthService } from '../../core/auth.service';
 import { ToastService } from '../../core/toast.service';
 import { IconComponent } from '../../shared/icon.component';
@@ -25,6 +26,7 @@ export class LoginComponent {
   readonly submitted = signal(false);
   readonly sent = signal(false);
   readonly showPassword = signal(false);
+  readonly isProduction = environment.production;
   readonly form = this.fb.nonNullable.group({
     mobile: ['', [Validators.required, Validators.pattern(/^09\d{9}$/)]],
     code: ['', [Validators.required, Validators.minLength(4)]],
@@ -85,7 +87,7 @@ export class LoginComponent {
           this.toast.success('برای استفاده از خدمات، اطلاعات خود را تکمیل کنید.');
           void this.router.navigate(['/profile']);
         } else {
-          void this.router.navigate([result.user.role === 'OfficeManager' ? '/office/pool' : '/dashboard']);
+          void this.router.navigate([this.homePath(result.user.role)]);
         }
       },
       error: (error) => {
@@ -103,7 +105,7 @@ export class LoginComponent {
     this.auth.passwordLogin(this.form.controls.mobile.value, this.form.controls.password.value).subscribe({
       next: (result) => {
         this.loading.set(false);
-        void this.router.navigate([result.user.role === 'OfficeManager' ? '/office/pool' : '/dashboard']);
+        void this.router.navigate([this.homePath(result.user.role)]);
       },
       error: (error) => {
         this.loading.set(false);
@@ -123,6 +125,19 @@ export class LoginComponent {
     this.mode.set('password');
     this.submitted.set(false);
     this.toast.info('ورود مدیر دفتر با رمز عبور ۱۲۳۴۵۶');
+  }
+
+  useDemoAdmin() {
+    this.form.patchValue({ mobile: '09121111111', code: '123456', password: '123456' });
+    this.mode.set('password');
+    this.submitted.set(false);
+    this.toast.info('ورود مدیر سامانه با رمز عبور ۱۲۳۴۵۶');
+  }
+
+  private homePath(role: string) {
+    if (role === 'Admin') return '/admin';
+    if (role === 'OfficeManager') return '/office/pool';
+    return '/dashboard';
   }
 
   changeNumber() {

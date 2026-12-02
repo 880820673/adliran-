@@ -1,0 +1,267 @@
+<div class="admin-detail content">
+  @if (loading()) {
+    <div class="detail-loading">در حال دریافت اطلاعات درخواست...</div>
+  } @else if (detail(); as d) {
+    <div class="detail-breadcrumb">
+      <a routerLink="/admin/requests">
+        <app-icon name="chevron-right" [size]="15" />
+        بازگشت به مدیریت درخواست‌ها
+      </a>
+      <span dir="ltr">{{ d.trackingCode }}</span>
+    </div>
+
+    <header class="detail-head card">
+      <div class="detail-head__main">
+        <span class="detail-eyebrow">{{ d.kindLabel }}</span>
+        <h1>{{ d.subject || 'بدون موضوع' }}</h1>
+        <div class="detail-head__meta">
+          <span class="chip" [class]="statusClass(d.status)">{{ d.statusLabel }}</span>
+          <span>درخواست‌دهنده: <strong>{{ d.citizen.fullName }}</strong></span>
+          <span>ثبت: {{ d.createdAt | jalali }}</span>
+          @if (d.officeName) {
+            <span>دفتر: {{ d.officeName }}</span>
+          }
+        </div>
+      </div>
+
+      @if (canAct()) {
+        <div class="detail-head__actions">
+          <button type="button" class="btn btn--ghost btn--sm" [disabled]="busy()" (click)="openModal('archive')">
+            <app-icon name="archive" [size]="15" />
+            آرشیو
+          </button>
+          <button type="button" class="btn btn--danger btn--sm" [disabled]="busy()" (click)="openModal('reject')">
+            <app-icon name="x" [size]="15" />
+            رد درخواست
+          </button>
+        </div>
+      }
+    </header>
+
+    <section class="summary-strip">
+      <div class="summary-item">
+        <span class="summary-item__icon"><app-icon name="user" [size]="16" /></span>
+        <div>
+          <small>درخواست‌دهنده</small>
+          <strong>{{ d.citizen.fullName }}</strong>
+        </div>
+      </div>
+      <div class="summary-item">
+        <span class="summary-item__icon"><app-icon name="building" [size]="16" /></span>
+        <div>
+          <small>دفتر قضایی</small>
+          <strong>{{ d.officeName || 'اختصاص نیافته' }}</strong>
+        </div>
+      </div>
+      <div class="summary-item">
+        <span class="summary-item__icon"><app-icon name="credit-card" [size]="16" /></span>
+        <div>
+          <small>هزینه خدمات</small>
+          <strong>{{ d.amount | toman }}</strong>
+        </div>
+      </div>
+      <div class="summary-item">
+        <span class="summary-item__icon"><app-icon name="paperclip" [size]="16" /></span>
+        <div>
+          <small>ضمائم</small>
+          <strong>{{ attachmentCount() | faNum }} مورد</strong>
+        </div>
+      </div>
+      <div class="summary-item">
+        <span class="summary-item__icon"><app-icon name="users" [size]="16" /></span>
+        <div>
+          <small>طرف‌های سند</small>
+          <strong>{{ d.contacts.length | faNum }} مورد</strong>
+        </div>
+      </div>
+    </section>
+
+    <section class="detail-grid">
+      <article class="detail-card card">
+        <header class="detail-card__head">
+          <h2>موضوع و محتوا</h2>
+          <span class="chip chip--neutral">{{ d.applicantTypeLabel }}</span>
+        </header>
+
+        <div class="detail-subject">
+          <small>موضوع</small>
+          <strong>{{ d.subject || 'بدون موضوع' }}</strong>
+        </div>
+
+        <div class="content-box">{{ d.content || 'محتوایی برای این درخواست ثبت نشده است.' }}</div>
+
+        @if (d.revisionNote) {
+          <div class="notice notice--warning">
+            <app-icon name="alert-triangle" [size]="16" />
+            <div>
+              <strong>موارد نیازمند اصلاح</strong>
+              <p>{{ d.revisionNote }}</p>
+            </div>
+          </div>
+        }
+
+        @if (d.reviewNote) {
+          <div class="notice notice--danger">
+            <app-icon name="info" [size]="16" />
+            <div>
+              <strong>توضیح بررسی</strong>
+              <p>{{ d.reviewNote }}</p>
+            </div>
+          </div>
+        }
+
+        <div class="file-list">
+          <span class="file-list__title">
+            <app-icon name="paperclip" [size]="14" />
+            ضمائم
+          </span>
+          @if (d.powerOfAttorneyUrl) {
+            <a class="file-chip" [href]="api.fileUrl(d.powerOfAttorneyUrl)" target="_blank" rel="noopener">
+              <app-icon name="file-text" [size]="13" />
+              وکالت‌نامه
+            </a>
+          }
+          @if (d.representativeDocUrl) {
+            <a class="file-chip" [href]="api.fileUrl(d.representativeDocUrl)" target="_blank" rel="noopener">
+              <app-icon name="file-text" [size]="13" />
+              مدارک نمایندگی
+            </a>
+          }
+          @for (file of d.attachments; track file.id) {
+            <a class="file-chip" [href]="api.fileUrl(file.url)" target="_blank" rel="noopener">
+              <app-icon name="paperclip" [size]="13" />
+              {{ file.fileName }}
+              <small>{{ fileSize(file.size) }}</small>
+            </a>
+          }
+          @if (!attachmentCount()) {
+            <span class="file-list__empty">مدرکی ثبت نشده است.</span>
+          }
+        </div>
+      </article>
+
+      <article class="detail-card card">
+        <header class="detail-card__head">
+          <h2>اطلاعات درخواست‌دهنده</h2>
+          <span class="chip chip--info">{{ d.citizen.roleLabel }}</span>
+        </header>
+
+        <div class="info-grid">
+          <div class="info-field"><small>نام و نام خانوادگی</small><strong>{{ d.citizen.fullName }}</strong></div>
+          <div class="info-field"><small>موبایل</small><strong dir="ltr">{{ d.citizen.mobile }}</strong></div>
+          <div class="info-field"><small>کد ملی</small><strong dir="ltr">{{ d.citizen.nationalCode || '-' }}</strong></div>
+          <div class="info-field"><small>نام پدر</small><strong>{{ d.citizen.fatherName || '-' }}</strong></div>
+          <div class="info-field"><small>استان / شهر</small><strong>{{ d.citizen.provinceName || '-' }} / {{ d.citizen.cityName || '-' }}</strong></div>
+          <div class="info-field"><small>کد پستی</small><strong dir="ltr">{{ d.citizen.postalCode || '-' }}</strong></div>
+          <div class="info-field info-field--full"><small>نشانی</small><strong>{{ d.citizen.address || '-' }}</strong></div>
+        </div>
+
+        <div class="payments">
+          <div class="payment-box" [class.payment-box--paid]="d.isPaid">
+            <span>هزینه خدمات</span>
+            <strong>{{ d.amount | toman }}</strong>
+            <span class="chip" [class]="d.isPaid ? 'chip--success' : 'chip--warning'">
+              {{ d.isPaid ? 'پرداخت شده' : 'پرداخت نشده' }}
+            </span>
+          </div>
+          <div class="payment-box">
+            <span>هزینه دادرسی</span>
+            <strong>{{ d.courtFee | toman }}</strong>
+          </div>
+        </div>
+
+        <div class="contacts">
+          <h3>طرف‌های سند</h3>
+          @if (d.contacts.length) {
+            @for (contact of d.contacts; track contact.id) {
+              <div class="contact-row">
+                <span class="contact-row__avatar">{{ contact.displayName.charAt(0) }}</span>
+                <div class="contact-row__text">
+                  <strong>{{ contact.displayName }}</strong>
+                  <small>{{ contact.kindLabel }} · {{ contact.nationalCode || contact.fidaCode || '-' }}</small>
+                </div>
+                <small class="contact-row__mobile" dir="ltr">{{ contact.mobile || '-' }}</small>
+              </div>
+            }
+          } @else {
+            <div class="empty-state">مخاطبی ثبت نشده است.</div>
+          }
+        </div>
+      </article>
+    </section>
+
+    <section class="timeline-card card">
+      <header class="detail-card__head">
+        <h2>سوابق و رویدادها</h2>
+        <span class="chip chip--neutral">{{ d.events.length | faNum }} رویداد</span>
+      </header>
+
+      @if (d.events.length) {
+        <div class="timeline">
+          @for (event of d.events; track event.id) {
+            <div class="timeline__item">
+              <span class="timeline__dot"></span>
+              <div class="timeline__body">
+                <strong>{{ event.title }}</strong>
+                @if (event.description) {
+                  <p>{{ event.description }}</p>
+                }
+                <small>{{ event.actor || 'سامانه' }} · {{ event.createdAt | jalaliLong }}</small>
+              </div>
+            </div>
+          }
+        </div>
+      } @else {
+        <div class="empty-state">رویدادی ثبت نشده است.</div>
+      }
+    </section>
+  }
+</div>
+
+@if (modal(); as kind) {
+  <div class="modal-backdrop" (click)="closeModal()">
+    <div class="modal card" (click)="$event.stopPropagation()">
+      <div class="modal__head">
+        <div>
+          <h3 class="modal__title">{{ kind === 'reject' ? 'رد درخواست' : 'آرشیو درخواست' }}</h3>
+          <p class="modal__subtitle">
+            {{ kind === 'reject' ? 'این اقدام برای شهروند قابل مشاهده خواهد بود.' : 'درخواست به آرشیو منتقل می‌شود.' }}
+          </p>
+        </div>
+        <button type="button" class="modal__close" (click)="closeModal()" aria-label="بستن">
+          <app-icon name="x" [size]="18" />
+        </button>
+      </div>
+
+      <div class="field">
+        <label class="field__label">
+          {{ kind === 'reject' ? 'علت رد درخواست' : 'توضیحات (اختیاری)' }}
+          @if (kind === 'reject') {
+            <span class="req">*</span>
+          }
+        </label>
+        <textarea
+          class="textarea"
+          rows="4"
+          [value]="note()"
+          (input)="note.set($any($event.target).value)"
+          placeholder="توضیحات را وارد کنید..."
+        ></textarea>
+      </div>
+
+      <div class="modal__actions">
+        <button type="button" class="btn btn--ghost btn--sm" (click)="closeModal()">انصراف</button>
+        <button
+          type="button"
+          class="btn btn--sm"
+          [class.btn--danger]="kind === 'reject'"
+          [class.btn--primary]="kind === 'archive'"
+          [disabled]="busy()"
+          (click)="submitModal()"
+        >
+          {{ busy() ? 'در حال ثبت...' : kind === 'reject' ? 'رد درخواست' : 'آرشیو درخواست' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

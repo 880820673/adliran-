@@ -1,0 +1,628 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
+using AdlIran.Application.Abstractions;
+using AdlIran.Application.Common;
+using AdlIran.Application.Contracts;
+using AdlIran.Domain;
+using Microsoft.EntityFrameworkCore;
+
+namespace AdlIran.Application.Services;
+
+public class AdminService(IApplicationDbContext db, IPasswordHasher passwordHasher)
+{
+    private static readonly Regex MobileRegex = new("^09\\d{9}$", RegexOptions.Compiled);
+
+    private static readonly string[] MonthNames =
+    {
+        "فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور",
+        "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند"
+    };
+
+    public async Task<AdminDashboardDto> GetDashboardAsync(CancellationToken cancellationToken = default)
+    {
+        var totalUsers = await db.Users.CountAsync(cancellationToken);
+        var citizens = await db.Users.CountAsync(u => u.Role == UserRole.Citizen, cancellationToken);
+        var offices = await db.Users.CountAsync(u => u.Role == UserRole.OfficeManager, cancellationToken);
+        var admins = await db.Users.CountAsync(u => u.Role == UserRole.Admin, cancellationToken);
+
+        var totalRequests = await db.Requests.CountAsync(cancellationToken);
+        var openRequests = await db.Requests.CountAsync(r =>
+            r.Status != RequestStatus.Completed &&
+            r.Status != RequestStatus.Rejected &&
+            r.Status != RequestStatus.Archived, cancellationToken);
+        var completedRequests = await db.Requests.CountAsync(r => r.Status == RequestStatus.Completed, cancellationToken);
+        var rejectedRequests = await db.Requests.CountAsync(r => r.Status == RequestStatus.Rejected, cancellationToken);
+
+        var paidRevenue = await db.Requests
+            .Where(r => r.IsPaid)
+            .SumAsync(r => (long?)r.Amount, cancellationToken) ?? 0;
+        var pendingRevenue = await db.Requests
+            .Where(r => !r.IsPaid)
+            .SumAsync(r => (long?)r.Amount, cancellationToken) ?? 0;
+
+        var openTickets = await db.OfficeTickets.CountAsync(t => t.Status != TicketStatus.Closed, cancellationToken);
+        var totalContacts = await db.Contacts.CountAsync(cancellationToken);
+
+        var statusCounts = await db.Requests
+            .AsNoTracking()
+            .GroupBy(r => r.Status)
+            .Select(group => new { Status = group.Key, Count = group.Count() })
+            .ToListAsync(cancellationToken);
+
+        var statusBreakdown = statusCounts
+            .OrderBy(item => item.Status)
+            .Select(item => new CountPointDto(Labels.Status(item.Status), item.Count))
+            .ToList();
+
+        var since = DateTime.UtcNow.AddMonths(-5);
+        var recentDates = await db.Requests
+            .AsNoTracking()
+            .Where(r => r.CreatedAt >= since)
+            .Select(r => r.CreatedAt)
+            .ToListAsync(cancellationToken);
+
+        var calendar = new PersianCalendar();
+        var monthly = Enumerable.Range(0, 6)
+            .Select(offset => DateTime.UtcNow.AddMonths(-5 + offset))
+            .Select(month => new CountPointDto(
+                MonthNames[calendar.GetMonth(month) - 1],
+                recentDates.Count(date =>
+                    calendar.GetYear(date) == calendar.GetYear(month) &&
+                    calendar.GetMonth(date) == calendar.GetMonth(month))))
+            .ToList();
+
+        var recentRequests = (await db.WithDetails()
+                .AsNoTracking()
+                .OrderByDescending(r => r.UpdatedAt)
+                .Take(6)
+                .ToListAsync(cancellationToken))
+            .Select(r => r.ToSummary())
+            .ToList();
+
+        var recentAudit = await db.AuditLogs
+            .AsNoTracking()
+            .OrderByDescending(log => log.CreatedAt)
+            .Take(6)
+            .Select(log => new AuditLogDto(
+                log.Id,
+                log.ActorId,
+                log.ActorName,
+                log.Action,
+                log.EntityType,
+                log.EntityId,
+                log.Details,
+                log.CreatedAt))
+            .ToListAsync(cancellationToken);
+
+        return new AdminDashboardDto(
+            totalUsers,
+            citizens,
+            offices,
+            admins,
+            totalRequests,
+            openRequests,
+            completedRequests,
+            rejectedRequests,
+            paidRevenue,
+            pendingRevenue,
+            openTickets,
+            totalContacts,
+            statusBreakdown,
+            monthly,
+            recentRequests,
+            recentAudit);
+    }
+
+    public async Task<AdminBadgeDto> GetBadgesAsync(CancellationToken cancellationToken = default)
+    {
+        var openRequests = await db.Requests.CountAsync(r =>
+            r.Status != RequestStatus.Completed &&
+            r.Status != RequestStatus.Rejected &&
+            r.Status != RequestStatus.Archived, cancellationToken);
+        var openTickets = await db.OfficeTickets.CountAsync(t => t.Status != TicketStatus.Closed, cancellationToken);
+        var offices = await db.Users.CountAsync(u => u.Role == UserRole.OfficeManager, cancellationToken);
+        var users = await db.Users.CountAsync(cancellationToken);
+
+        return new AdminBadgeDto(openRequests, openTickets, offices, users);
+    }
+
+    public async Task<PagedResultDto<AdminUserDto>> GetUsersAsync(
+        string? search,
+        string? role,
+        int page,
+        int pageSize,
+        CancellationToken cancellationToken = default)
+    {
+        var paging = NormalizePaging(page, pageSize);
+        var query = db.Users.AsNoTracking().AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(role) && Enum.TryParse<UserRole>(role, true, out var parsedRole))
+        {
+            query = query.Where(u => u.Role == parsedRole);
+        }
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim();
+            query = query.Where(u =>
+                u.Mobile.Contains(term) ||
+                u.FirstName.Contains(term) ||
+                u.LastName.Contains(term) ||
+                (u.NationalCode != null && u.NationalCode.Contains(term)));
+        }
+
+        var total = await query.CountAsync(cancellationToken);
+        var users = await query
+            .OrderByDescending(u => u.CreatedAt)
+            .Skip(paging.Skip)
+            .Take(paging.PageSize)
+            .Select(u => new
+            {
+                u.Id,
+                u.Mobile,
+                u.FirstName,
+                u.LastName,
+                u.NationalCode,
+                u.Role,
+                u.IsProfileComplete,
+                u.CreatedAt
+            })
+            .ToListAsync(cancellationToken);
+
+        var ids = users.Select(u => u.Id).ToList();
+        var stats = await db.Requests
+            .AsNoTracking()
+            .Where(r => ids.Contains(r.UserId))
+            .GroupBy(r => r.UserId)
+            .Select(group => new
+            {
+                UserId = group.Key,
+                Count = group.Count(),
+                Last = group.Max(r => r.CreatedAt)
+            })
+            .ToListAsync(cancellationToken);
+
+        var items = users
+            .Select(user =>
+            {
+                var stat = stats.FirstOrDefault(item => item.UserId == user.Id);
+                return new AdminUserDto(
+                    user.Id,
+                    user.Mobile,
+                    user.FirstName,
+                    user.LastName,
+                    $"{user.FirstName} {user.LastName}".Trim(),
+                    user.NationalCode,
+                    user.Role.ToString(),
+                    Labels.Role(user.Role),
+                    user.IsProfileComplete,
+                    user.CreatedAt,
+                    stat?.Count ?? 0,
+                    stat?.Last);
+            })
+            .ToList();
+
+        return new PagedResultDto<AdminUserDto>(items, total, paging.Page, paging.PageSize);
+    }
+
+    public async Task<AdminUserDto> UpdateUserRoleAsync(
+        Guid actorId,
+        string? actorName,
+        Guid userId,
+        string role,
+        CancellationToken cancellationToken = default)
+    {
+        if (!Enum.TryParse<UserRole>(role, true, out var parsedRole) || !Enum.IsDefined(parsedRole))
+        {
+            throw AppErrors.BadRequest("نقش انتخاب‌شده معتبر نیست.");
+        }
+
+        if (userId == actorId)
+        {
+            throw AppErrors.BadRequest("نقش حساب خودتان را نمی‌توانید تغییر دهید.");
+        }
+
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Id == userId, cancellationToken);
+        if (user is null)
+        {
+            throw AppErrors.NotFound();
+        }
+
+        if (user.Role == UserRole.Admin && parsedRole != UserRole.Admin)
+        {
+            var adminCount = await db.Users.CountAsync(u => u.Role == UserRole.Admin, cancellationToken);
+            if (adminCount <= 1)
+            {
+                throw AppErrors.BadRequest("حداقل یک مدیر سامانه باید باقی بماند.");
+            }
+        }
+
+        var previous = user.Role;
+        if (previous == parsedRole)
+        {
+            return await BuildUserAsync(userId, cancellationToken);
+        }
+
+        user.Role = parsedRole;
+        AddAudit(
+            actorId,
+            actorName,
+            "تغییر نقش کاربر",
+            nameof(User),
+            user.Id.ToString(),
+            $"نقش {user.FirstName} {user.LastName} از «{Labels.Role(previous)}» به «{Labels.Role(parsedRole)}» تغییر کرد.");
+
+        await db.SaveChangesAsync(cancellationToken);
+        return await BuildUserAsync(userId, cancellationToken);
+    }
+
+    public async Task ResetUserPasswordAsync(
+        Guid actorId,
+        string? actorName,
+        Guid userId,
+        string password,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(password) || password.Length < 6)
+        {
+            throw AppErrors.BadRequest("رمز عبور باید حداقل ۶ کاراکتر باشد.");
+        }
+
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Id == userId, cancellationToken);
+        if (user is null)
+        {
+            throw AppErrors.NotFound();
+        }
+
+        user.PasswordHash = passwordHasher.Hash(password);
+        AddAudit(
+            actorId,
+            actorName,
+            "بازنشانی رمز عبور",
+            nameof(User),
+            user.Id.ToString(),
+            $"رمز عبور کاربر {user.FirstName} {user.LastName} ({user.Mobile}) بازنشانی شد.");
+
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task<PagedResultDto<RequestSummaryDto>> GetRequestsAsync(
+        string? search,
+        string? status,
+        string? kind,
+        string? paid,
+        int page,
+        int pageSize,
+        CancellationToken cancellationToken = default)
+    {
+        var paging = NormalizePaging(page, pageSize);
+        var query = db.WithDetails().AsNoTracking();
+
+        if (!string.IsNullOrWhiteSpace(status) && Enum.TryParse<RequestStatus>(status, true, out var parsedStatus))
+        {
+            query = query.Where(r => r.Status == parsedStatus);
+        }
+
+        if (!string.IsNullOrWhiteSpace(kind) && Enum.TryParse<RequestKind>(kind, true, out var parsedKind))
+        {
+            query = query.Where(r => r.Kind == parsedKind);
+        }
+
+        if (string.Equals(paid, "paid", StringComparison.OrdinalIgnoreCase))
+        {
+            query = query.Where(r => r.IsPaid);
+        }
+        else if (string.Equals(paid, "unpaid", StringComparison.OrdinalIgnoreCase))
+        {
+            query = query.Where(r => !r.IsPaid);
+        }
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim();
+            query = query.Where(r =>
+                r.TrackingCode.Contains(term) ||
+                (r.Subject != null && r.Subject.Contains(term)) ||
+                (r.User != null && (r.User.FirstName.Contains(term) ||
+                                    r.User.LastName.Contains(term) ||
+                                    r.User.Mobile.Contains(term))));
+        }
+
+        var total = await query.CountAsync(cancellationToken);
+        var requests = await query
+            .OrderByDescending(r => r.SubmittedAt ?? r.UpdatedAt)
+            .Skip(paging.Skip)
+            .Take(paging.PageSize)
+            .ToListAsync(cancellationToken);
+
+        return new PagedResultDto<RequestSummaryDto>(
+            requests.Select(r => r.ToSummary()).ToList(),
+            total,
+            paging.Page,
+            paging.PageSize);
+    }
+
+    public async Task<RequestDetailDto> GetRequestAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        var request = await db.LoadDetailAsync(id, cancellationToken);
+        if (request is null)
+        {
+            throw AppErrors.NotFound();
+        }
+
+        return request.ToDetail();
+    }
+
+    public async Task<RequestDetailDto> SetRequestStatusAsync(
+        Guid actorId,
+        string? actorName,
+        Guid id,
+        AdminSetStatusDto input,
+        CancellationToken cancellationToken = default)
+    {
+        if (!Enum.TryParse<RequestStatus>(input.Status, true, out var status) ||
+            status is not (RequestStatus.Rejected or RequestStatus.Archived))
+        {
+            throw AppErrors.BadRequest("از این بخش فقط رد یا آرشیو درخواست مجاز است.");
+        }
+
+        if (status == RequestStatus.Rejected && string.IsNullOrWhiteSpace(input.Note))
+        {
+            throw AppErrors.BadRequest("علت رد درخواست را وارد کنید.");
+        }
+
+        var request = await db.Requests.FirstOrDefaultAsync(r => r.Id == id, cancellationToken);
+        if (request is null)
+        {
+            throw AppErrors.NotFound();
+        }
+
+        request.Status = status;
+        request.UpdatedAt = DateTime.UtcNow;
+        if (status == RequestStatus.Rejected)
+        {
+            request.ReviewNote = input.Note!.Trim();
+        }
+
+        var note = string.IsNullOrWhiteSpace(input.Note) ? null : input.Note.Trim();
+        db.RequestEvents.Add(new RequestEvent
+        {
+            RequestId = request.Id,
+            Title = status == RequestStatus.Rejected
+                ? "رد درخواست توسط مدیر سامانه"
+                : "آرشیو درخواست توسط مدیر سامانه",
+            Description = note,
+            Actor = actorName
+        });
+
+        AddAudit(
+            actorId,
+            actorName,
+            "تغییر وضعیت درخواست",
+            nameof(Request),
+            request.Id.ToString(),
+            $"وضعیت درخواست {request.TrackingCode} به «{Labels.Status(status)}» تغییر کرد.{(note is null ? string.Empty : $" توضیح: {note}")}");
+
+        await db.SaveChangesAsync(cancellationToken);
+
+        var detail = await db.LoadDetailAsync(id, cancellationToken);
+        return detail!.ToDetail();
+    }
+
+    public async Task<List<AdminOfficeDto>> GetOfficesAsync(string? search, CancellationToken cancellationToken = default)
+    {
+        var query = db.Users
+            .AsNoTracking()
+            .Where(u => u.Role == UserRole.OfficeManager)
+            .Include(u => u.Province)
+            .Include(u => u.City)
+            .AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim();
+            query = query.Where(u =>
+                u.FirstName.Contains(term) ||
+                u.LastName.Contains(term) ||
+                u.Mobile.Contains(term) ||
+                (u.NationalCode != null && u.NationalCode.Contains(term)));
+        }
+
+        var offices = await query.OrderBy(u => u.CreatedAt).ToListAsync(cancellationToken);
+        if (offices.Count == 0)
+        {
+            return new List<AdminOfficeDto>();
+        }
+
+        var ids = offices.Select(u => u.Id).ToList();
+        var requestRows = await db.Requests
+            .AsNoTracking()
+            .Where(r => r.OfficeId != null && ids.Contains(r.OfficeId.Value))
+            .Select(r => new { r.OfficeId, r.Status, r.UpdatedAt })
+            .ToListAsync(cancellationToken);
+
+        var ticketCounts = await db.OfficeTickets
+            .AsNoTracking()
+            .Where(t => ids.Contains(t.OfficeId) && t.Status != TicketStatus.Closed)
+            .GroupBy(t => t.OfficeId)
+            .Select(group => new { OfficeId = group.Key, Count = group.Count() })
+            .ToListAsync(cancellationToken);
+
+        return offices
+            .Select(office =>
+            {
+                var rows = requestRows.Where(item => item.OfficeId == office.Id).ToList();
+                var completed = rows.Count(item =>
+                    item.Status is RequestStatus.Completed or RequestStatus.Archived);
+                var active = rows.Count(item =>
+                    item.Status is not (RequestStatus.Completed or RequestStatus.Rejected or RequestStatus.Archived));
+                var lastActivity = rows.Count == 0 ? (DateTime?)null : rows.Max(item => item.UpdatedAt);
+                var tickets = ticketCounts.FirstOrDefault(item => item.OfficeId == office.Id)?.Count ?? 0;
+                var rate = rows.Count == 0 ? 0 : (int)Math.Round(completed * 100.0 / rows.Count);
+
+                return new AdminOfficeDto(
+                    office.Id,
+                    $"{office.FirstName} {office.LastName}".Trim(),
+                    office.Mobile,
+                    office.NationalCode,
+                    office.Province?.Name,
+                    office.City?.Name,
+                    office.Address,
+                    office.CreatedAt,
+                    rows.Count,
+                    active,
+                    completed,
+                    tickets,
+                    rate,
+                    lastActivity);
+            })
+            .ToList();
+    }
+
+    public async Task<AdminOfficeDto> UpdateOfficeAsync(
+        Guid actorId,
+        string? actorName,
+        Guid id,
+        AdminUpdateOfficeDto input,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(input.FirstName) || string.IsNullOrWhiteSpace(input.LastName))
+        {
+            throw AppErrors.BadRequest("نام و نام خانوادگی مدیر دفتر الزامی است.");
+        }
+
+        var mobile = NormalizeDigits(input.Mobile).Trim();
+        if (!MobileRegex.IsMatch(mobile))
+        {
+            throw AppErrors.BadRequest("شماره همراه معتبر نیست. نمونه صحیح: 09120000000");
+        }
+
+        var office = await db.Users.FirstOrDefaultAsync(u => u.Id == id && u.Role == UserRole.OfficeManager, cancellationToken);
+        if (office is null)
+        {
+            throw AppErrors.NotFound();
+        }
+
+        if (await db.Users.AnyAsync(u => u.Mobile == mobile && u.Id != id, cancellationToken))
+        {
+            throw AppErrors.BadRequest("این شماره همراه قبلاً برای کاربر دیگری ثبت شده است.");
+        }
+
+        office.FirstName = input.FirstName.Trim();
+        office.LastName = input.LastName.Trim();
+        office.Mobile = mobile;
+        office.NationalCode = string.IsNullOrWhiteSpace(input.NationalCode) ? null : input.NationalCode.Trim();
+        office.Address = string.IsNullOrWhiteSpace(input.Address) ? null : input.Address.Trim();
+
+        AddAudit(
+            actorId,
+            actorName,
+            "ویرایش دفتر",
+            nameof(User),
+            office.Id.ToString(),
+            $"اطلاعات مدیر دفتر {office.FirstName} {office.LastName} ویرایش شد.");
+
+        await db.SaveChangesAsync(cancellationToken);
+
+        var offices = await GetOfficesAsync(null, cancellationToken);
+        return offices.First(item => item.Id == id);
+    }
+
+    public async Task<PagedResultDto<AuditLogDto>> GetAuditAsync(
+        string? search,
+        int page,
+        int pageSize,
+        CancellationToken cancellationToken = default)
+    {
+        var paging = NormalizePaging(page, pageSize);
+        var query = db.AuditLogs.AsNoTracking().AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim();
+            query = query.Where(log =>
+                log.ActorName.Contains(term) ||
+                log.Action.Contains(term) ||
+                log.EntityType.Contains(term) ||
+                (log.Details != null && log.Details.Contains(term)));
+        }
+
+        var total = await query.CountAsync(cancellationToken);
+        var items = await query
+            .OrderByDescending(log => log.CreatedAt)
+            .Skip(paging.Skip)
+            .Take(paging.PageSize)
+            .Select(log => new AuditLogDto(
+                log.Id,
+                log.ActorId,
+                log.ActorName,
+                log.Action,
+                log.EntityType,
+                log.EntityId,
+                log.Details,
+                log.CreatedAt))
+            .ToListAsync(cancellationToken);
+
+        return new PagedResultDto<AuditLogDto>(items, total, paging.Page, paging.PageSize);
+    }
+
+    private async Task<AdminUserDto> BuildUserAsync(Guid id, CancellationToken cancellationToken)
+    {
+        var user = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == id, cancellationToken);
+        if (user is null)
+        {
+            throw AppErrors.NotFound();
+        }
+
+        var count = await db.Requests.CountAsync(r => r.UserId == id, cancellationToken);
+        var last = await db.Requests
+            .Where(r => r.UserId == id)
+            .MaxAsync(r => (DateTime?)r.CreatedAt, cancellationToken);
+
+        return new AdminUserDto(
+            user.Id,
+            user.Mobile,
+            user.FirstName,
+            user.LastName,
+            $"{user.FirstName} {user.LastName}".Trim(),
+            user.NationalCode,
+            user.Role.ToString(),
+            Labels.Role(user.Role),
+            user.IsProfileComplete,
+            user.CreatedAt,
+            count,
+            last);
+    }
+
+    private void AddAudit(
+        Guid actorId,
+        string? actorName,
+        string action,
+        string entityType,
+        string entityId,
+        string? details)
+    {
+        db.AuditLogs.Add(new AuditLog
+        {
+            ActorId = actorId,
+            ActorName = string.IsNullOrWhiteSpace(actorName) ? "مدیر سامانه" : actorName.Trim(),
+            Action = action,
+            EntityType = entityType,
+            EntityId = entityId,
+            Details = details,
+            CreatedAt = DateTime.UtcNow
+        });
+    }
+
+    private static (int Page, int PageSize, int Skip) NormalizePaging(int page, int pageSize)
+    {
+        page = Math.Max(1, page);
+        pageSize = Math.Clamp(pageSize, 1, 100);
+        return (page, pageSize, (page - 1) * pageSize);
+    }
+
+    private static string NormalizeDigits(string? value) =>
+        (value ?? string.Empty)
+            .Replace("۰", "0").Replace("۱", "1").Replace("۲", "2").Replace("۳", "3").Replace("۴", "4")
+            .Replace("۵", "5").Replace("۶", "6").Replace("۷", "7").Replace("۸", "8").Replace("۹", "9");
+}

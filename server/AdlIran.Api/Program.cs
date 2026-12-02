@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using AdlIran.Api.Endpoints;
 using AdlIran.Api.Middleware;
 using AdlIran.Application;
+using AdlIran.Domain;
 using AdlIran.Infrastructure;
 using AdlIran.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -45,7 +46,10 @@ builder.Services
             IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey))
         };
     });
-builder.Services.AddAuthorization();
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("Admin", policy => policy.RequireRole(nameof(UserRole.Admin)));
+});
 
 builder.Services.ConfigureHttpJsonOptions(options =>
 {
@@ -150,6 +154,7 @@ app.MapRequestEndpoints();
 app.MapCartableEndpoints();
 app.MapOfficeEndpoints();
 app.MapUploadEndpoints();
+app.MapAdminEndpoints();
 
 app.MapFallbackToFile("index.html");
 

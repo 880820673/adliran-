@@ -58,6 +58,11 @@ public class AuthService(IApplicationDbContext db, IJwtService jwt, IPasswordHas
             await db.SaveChangesAsync(cancellationToken);
         }
 
+        if (user.Role is UserRole.Admin or UserRole.OfficeManager)
+        {
+            throw AppErrors.BadRequest("ورود مدیران سامانه و دفاتر فقط با رمز عبور امکان‌پذیر است.");
+        }
+
         var token = jwt.CreateToken(user);
         return new AuthResultDto(token, user.ToDto(), !user.IsProfileComplete);
     }
@@ -70,9 +75,15 @@ public class AuthService(IApplicationDbContext db, IJwtService jwt, IPasswordHas
             .Include(u => u.City)
             .FirstOrDefaultAsync(u => u.Mobile == mobile, cancellationToken);
 
-        if (user?.PasswordHash is null || user.PasswordHash != passwordHasher.Hash(password))
+        if (user?.PasswordHash is null || !passwordHasher.Verify(password, user.PasswordHash))
         {
             throw AppErrors.Unauthorized("شماره همراه یا رمز عبور نادرست است.");
+        }
+
+        if (passwordHasher.NeedsRehash(user.PasswordHash))
+        {
+            user.PasswordHash = passwordHasher.Hash(password);
+            await db.SaveChangesAsync(cancellationToken);
         }
 
         var token = jwt.CreateToken(user);

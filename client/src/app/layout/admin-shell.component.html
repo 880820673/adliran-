@@ -1,0 +1,123 @@
+@if (mobileMenu()) {
+  <div class="sidebar-overlay" (click)="mobileMenu.set(false)"></div>
+}
+
+<aside class="admin-sidebar" [class.admin-sidebar--open]="mobileMenu()">
+  <div class="admin-sidebar__brand">
+    <app-logo [light]="true" />
+  </div>
+
+  <div class="admin-chip">
+    <app-icon name="shield-check" [size]="16" />
+    <div>
+      <strong>پنل مدیریت سامانه</strong>
+      <span>دسترسی سطح مدیر کل</span>
+    </div>
+  </div>
+
+  <nav class="admin-nav">
+    <div class="admin-nav__section">نمای کلی</div>
+    <a routerLink="/admin/dashboard" routerLinkActive="admin-nav__item--active" class="admin-nav__item" (click)="closeMenus()">
+      <span class="admin-nav__label">
+        <app-icon name="home" [size]="18" />
+        <span>داشبورد</span>
+      </span>
+    </a>
+
+    <div class="admin-nav__section">مدیریت</div>
+    <a routerLink="/admin/users" routerLinkActive="admin-nav__item--active" class="admin-nav__item" (click)="closeMenus()">
+      <span class="admin-nav__label">
+        <app-icon name="users" [size]="18" />
+        <span>کاربران</span>
+      </span>
+      @if (badges()?.users) {
+        <span class="admin-nav__badge">{{ badges()!.users.toLocaleString('fa-IR') }}</span>
+      }
+    </a>
+    <a
+      routerLink="/admin/requests"
+      routerLinkActive="admin-nav__item--active"
+      class="admin-nav__item"
+      (click)="closeMenus()"
+    >
+      <span class="admin-nav__label">
+        <app-icon name="file-text" [size]="18" />
+        <span>درخواست‌ها</span>
+      </span>
+      @if (badges()?.openRequests) {
+        <span class="admin-nav__badge admin-nav__badge--gold">{{ badges()!.openRequests.toLocaleString('fa-IR') }}</span>
+      }
+    </a>
+    <a routerLink="/admin/offices" routerLinkActive="admin-nav__item--active" class="admin-nav__item" (click)="closeMenus()">
+      <span class="admin-nav__label">
+        <app-icon name="building" [size]="18" />
+        <span>دفاتر قضایی</span>
+      </span>
+      @if (badges()?.offices) {
+        <span class="admin-nav__badge">{{ badges()!.offices.toLocaleString('fa-IR') }}</span>
+      }
+    </a>
+    <a routerLink="/admin/audit" routerLinkActive="admin-nav__item--active" class="admin-nav__item" (click)="closeMenus()">
+      <span class="admin-nav__label">
+        <app-icon name="clipboard" [size]="18" />
+        <span>لاگ اقدامات</span>
+      </span>
+    </a>
+  </nav>
+
+  <div class="admin-sidebar__footer">
+    <a href="tel:02158983200" class="support-mini">
+      <app-icon name="phone" [size]="15" />
+      <span dir="ltr">۰۲۱-۵۸۹۸۳۲۰۰</span>
+    </a>
+    <span class="admin-sidebar__version">AdlIran Admin · نسخه ۱٫۰</span>
+  </div>
+</aside>
+
+<header class="admin-topbar">
+  <div class="admin-topbar__user">
+    <button type="button" class="icon-btn bell" aria-label="اعلان‌ها">
+      <app-icon name="bell" [size]="20" />
+    </button>
+    <div class="user-menu">
+      <button type="button" class="user-menu__trigger" (click)="toggleMenu()">
+        <span class="avatar">{{ initials() }}</span>
+        <span class="user-menu__text">
+          <strong>{{ auth.user()?.fullName || 'مدیر سامانه' }}</strong>
+          <small>مدیر سامانه</small>
+        </span>
+        <app-icon name="chevron-down" [size]="16" />
+      </button>
+      @if (userMenu()) {
+        <div class="user-menu__dropdown">
+          <a routerLink="/admin/dashboard" (click)="closeMenus()">
+            <app-icon name="home" [size]="17" /> داشبورد مدیریت
+          </a>
+          <a routerLink="/admin/audit" (click)="closeMenus()">
+            <app-icon name="clipboard" [size]="17" /> لاگ اقدامات
+          </a>
+          <button type="button" (click)="logout()">
+            <app-icon name="log-out" [size]="17" /> خروج از حساب
+          </button>
+        </div>
+      }
+    </div>
+  </div>
+
+  <div class="admin-topbar__start">
+    <span class="admin-topbar__title">
+      <app-icon name="shield-check" [size]="16" />
+      مدیریت سامانه عدل‌ایران
+    </span>
+    <button type="button" class="icon-btn admin-topbar__burger" (click)="mobileMenu.set(true)" aria-label="منو">
+      <app-icon name="menu" [size]="22" />
+    </button>
+    <button type="button" class="icon-btn" (click)="refresh()" aria-label="بروزرسانی">
+      <app-icon name="refresh" [size]="19" />
+    </button>
+  </div>
+</header>
+
+<main class="admin-page">
+  <router-outlet />
+</main>

@@ -24,6 +24,7 @@ server/AdlIran.Api/wwwroot/uploads/*
 
 # ---------- Environment / logs ----------
 .env
+appsettings.Production.json
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
@@ -36,3 +37,7 @@ Thumbs.db
 # ---------- Deployment artifacts ----------
 adliran-publish.zip
 **/Properties/PublishProfiles/
+
+# ---------- Local/server backups ----------
+backups/
+

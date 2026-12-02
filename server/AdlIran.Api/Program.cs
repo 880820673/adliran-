@@ -4,7 +4,9 @@ using AdlIran.Api.Endpoints;
 using AdlIran.Api.Middleware;
 using AdlIran.Application;
 using AdlIran.Infrastructure;
+using AdlIran.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 
@@ -107,6 +109,38 @@ app.UseAuthorization();
 
 app.MapGet("/api/health", () => Results.Ok(new { status = "ok", service = "AdlIran API", time = DateTime.UtcNow }))
     .WithTags("Health");
+
+app.MapGet("/api/health/db", async (AppDbContext db, IConfiguration configuration) =>
+{
+    var provider = configuration["Database:Provider"] ?? "Sqlite";
+    try
+    {
+        if (!await db.Database.CanConnectAsync())
+        {
+            return Results.Json(new { status = "error", provider }, statusCode: 503);
+        }
+
+        return Results.Ok(new
+        {
+            status = "ok",
+            provider,
+            counts = new
+            {
+                users = await db.Users.CountAsync(),
+                requests = await db.Requests.CountAsync(),
+                tickets = await db.OfficeTickets.CountAsync(),
+                contacts = await db.Contacts.CountAsync(),
+                attachments = await db.Attachments.CountAsync()
+            }
+        });
+    }
+    catch (Exception exception)
+    {
+        return Results.Json(
+            new { status = "error", provider, message = exception.GetType().Name },
+            statusCode: 503);
+    }
+}).WithTags("Health");
 
 app.MapAuthEndpoints();
 app.MapLookupEndpoints();

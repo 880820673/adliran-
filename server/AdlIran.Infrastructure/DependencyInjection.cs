@@ -5,6 +5,7 @@ using AdlIran.Infrastructure.Storage;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace AdlIran.Infrastructure;
 
@@ -15,8 +16,22 @@ public static class DependencyInjection
         IConfiguration configuration,
         string uploadsRootPath)
     {
+        var provider = configuration["Database:Provider"] ?? "Sqlite";
+        var connectionString = configuration.GetConnectionString("Default")
+                               ?? "Data Source=Data/adliran.db";
+
         services.AddDbContext<AppDbContext>(options =>
-            options.UseSqlite(configuration.GetConnectionString("Default") ?? "Data Source=Data/adliran.db"));
+        {
+            if (string.Equals(provider, "SqlServer", StringComparison.OrdinalIgnoreCase))
+            {
+                options.UseSqlServer(connectionString, sql =>
+                    sql.EnableRetryOnFailure(3));
+            }
+            else
+            {
+                options.UseSqlite(connectionString);
+            }
+        });
 
         services.AddScoped<IApplicationDbContext>(provider =>
             provider.GetRequiredService<AppDbContext>());
@@ -36,18 +51,38 @@ public static class DependencyInjection
     {
         using var scope = services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var configuration = scope.ServiceProvider.GetRequiredService<IConfiguration>();
+        var logger = scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger("Database");
 
-        var dataSource = db.Database.GetDbConnection().DataSource;
-        if (!string.IsNullOrWhiteSpace(dataSource))
+        var provider = configuration["Database:Provider"] ?? "Sqlite";
+        var isSqlServer = string.Equals(provider, "SqlServer", StringComparison.OrdinalIgnoreCase);
+
+        if (!isSqlServer)
         {
-            var directory = Path.GetDirectoryName(Path.GetFullPath(dataSource));
-            if (!string.IsNullOrWhiteSpace(directory))
+            var dataSource = db.Database.GetDbConnection().DataSource;
+            if (!string.IsNullOrWhiteSpace(dataSource))
             {
-                Directory.CreateDirectory(directory);
+                var directory = Path.GetDirectoryName(Path.GetFullPath(dataSource));
+                if (!string.IsNullOrWhiteSpace(directory))
+                {
+                    Directory.CreateDirectory(directory);
+                }
             }
         }
 
         db.Database.EnsureCreated();
-        DbSeeder.Seed(db);
+
+        var migrateFromSqlite = bool.TryParse(configuration["Database:MigrateFromSqlite"], out var migrate) && migrate;
+        if (isSqlServer && migrateFromSqlite)
+        {
+            var legacyPath = configuration["Database:LegacySqlitePath"] ?? "Data/adliran.db";
+            SqliteToSqlServerMigrator.Migrate(db, legacyPath, logger);
+        }
+
+        var seedDemoData = !bool.TryParse(configuration["Database:SeedDemoData"], out var seed) || seed;
+        if (seedDemoData)
+        {
+            DbSeeder.Seed(db);
+        }
     }
 }

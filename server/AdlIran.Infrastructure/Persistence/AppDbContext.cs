@@ -20,6 +20,14 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<Province>()
+            .Property(p => p.Id)
+            .ValueGeneratedNever();
+
+        modelBuilder.Entity<City>()
+            .Property(c => c.Id)
+            .ValueGeneratedNever();
+
         modelBuilder.Entity<Request>()
             .HasIndex(r => r.TrackingCode)
             .IsUnique();

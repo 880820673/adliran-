@@ -1,94 +1,167 @@
 <div class="profile-page">
-  <div class="profile-wrap">
-    <div class="profile-brand">
-      <app-logo />
-    </div>
+  <div class="profile-shell">
+    <aside class="profile-aside">
+      <app-logo [light]="true" />
 
-    <form class="card profile-card" [formGroup]="form" (ngSubmit)="save()" novalidate>
-      <header class="profile-card__head">
+      <h2>پرونده کاربری شما</h2>
+      <p>برای صدور اسناد قضایی، هویت شما باید کامل و مطابق مدارک باشد. این اطلاعات فقط یک‌بار ثبت می‌شود.</p>
+
+      <ul class="profile-aside__list">
+        <li>
+          <span class="profile-aside__dot"><app-icon name="user" [size]="14" /></span>
+          مشخصات هویتی و کد ملی
+        </li>
+        <li>
+          <span class="profile-aside__dot"><app-icon name="map-pin" [size]="14" /></span>
+          نشانی و کد پستی
+        </li>
+        <li>
+          <span class="profile-aside__dot"><app-icon name="shield-check" [size]="14" /></span>
+          ذخیره‌سازی امن و محرمانه
+        </li>
+      </ul>
+
+      <span class="profile-aside__foot">عدل‌ایران · سامانه خدمات قضایی</span>
+    </aside>
+
+    <form class="form-block profile-card" [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <div class="form-block__head">
+        <span class="form-block__num">۰۱</span>
         <div>
           <h1>تکمیل اطلاعات کاربری</h1>
-          <p>برای استفاده از پنل دادافزار، مشخصات خود را وارد کنید. اطلاعات شما نزد ما محفوظ است.</p>
-        </div>
-        <span class="step-badge">
-          <app-icon name="user" [size]="18" />
-          مشخصات فردی
-        </span>
-      </header>
-
-      <div class="profile-grid">
-        <div class="field" [class.field--error]="submitted() && form.controls.firstName.invalid">
-          <label class="field__label" for="firstName">نام <span class="req">*</span></label>
-          <input id="firstName" class="input" formControlName="firstName" placeholder="نام" />
-        </div>
-        <div class="field" [class.field--error]="submitted() && form.controls.lastName.invalid">
-          <label class="field__label" for="lastName">نام خانوادگی <span class="req">*</span></label>
-          <input id="lastName" class="input" formControlName="lastName" placeholder="نام خانوادگی" />
-        </div>
-        <div class="field">
-          <label class="field__label" for="nationalCode">کد ملی</label>
-          <input id="nationalCode" class="input" formControlName="nationalCode" placeholder="کد ملی ۱۰ رقمی" maxlength="10" dir="ltr" />
-        </div>
-        <div class="field">
-          <label class="field__label" for="fatherName">نام پدر</label>
-          <input id="fatherName" class="input" formControlName="fatherName" placeholder="نام پدر" />
-        </div>
-        <div class="field">
-          <label class="field__label" for="gender">جنسیت</label>
-          <select id="gender" class="select" formControlName="gender">
-            <option value="">انتخاب جنسیت</option>
-            @for (gender of lookups()?.genders ?? []; track gender.value) {
-              <option [value]="gender.value">{{ gender.label }}</option>
-            }
-          </select>
-        </div>
-        <div class="field">
-          <label class="field__label" for="birthDate">تاریخ تولد</label>
-          <input id="birthDate" type="date" class="input" formControlName="birthDate" dir="ltr" />
-          @if (form.controls.birthDate.value) {
-            <span class="field__hint">معادل شمسی: {{ form.controls.birthDate.value | jalali }}</span>
-          }
-        </div>
-        <div class="field" [class.field--error]="submitted() && form.controls.provinceId.invalid">
-          <label class="field__label" for="provinceId">استان <span class="req">*</span></label>
-          <select id="provinceId" class="select" formControlName="provinceId" (change)="onProvinceChange()">
-            <option [ngValue]="null">انتخاب استان</option>
-            @for (province of lookups()?.provinces ?? []; track province.id) {
-              <option [ngValue]="province.id">{{ province.name }}</option>
-            }
-          </select>
-        </div>
-        <div class="field" [class.field--error]="submitted() && form.controls.cityId.invalid">
-          <label class="field__label" for="cityId">شهر <span class="req">*</span></label>
-          <select id="cityId" class="select" formControlName="cityId">
-            <option [ngValue]="null">{{ selectedProvince() ? 'انتخاب شهر' : 'ابتدا استان را انتخاب کنید' }}</option>
-            @for (city of cities(); track city.id) {
-              <option [ngValue]="city.id">{{ city.name }}</option>
-            }
-          </select>
-        </div>
-        <div class="field profile-grid__full">
-          <label class="field__label" for="address">آدرس</label>
-          <textarea id="address" class="textarea" formControlName="address" rows="2" placeholder="آدرس محل سکونت"></textarea>
-        </div>
-        <div class="field">
-          <label class="field__label" for="postalCode">کد پستی</label>
-          <input id="postalCode" class="input" formControlName="postalCode" placeholder="کد پستی ۱۰ رقمی" maxlength="10" dir="ltr" />
+          <p>برای استفاده از پنل عدل‌ایران، مشخصات خود را وارد کنید. اطلاعات شما نزد ما محفوظ است.</p>
         </div>
       </div>
 
-      <div class="profile-actions">
-        <button type="button" class="btn btn--ghost" (click)="cancel()">انصراف</button>
-        <button type="submit" class="btn btn--primary" [disabled]="loading()">
-          {{ loading() ? 'در حال ذخیره...' : 'ذخیره و ورود به پنل' }}
-          <app-icon name="arrow-left" [size]="18" />
-        </button>
+      <div class="form-block__body">
+        <div class="form-row">
+          <label class="form-row__label" for="firstName">
+            نام
+            <span class="req">*</span>
+          </label>
+          <div class="form-row__control">
+            <input id="firstName" class="input" formControlName="firstName" placeholder="نام" />
+            @if (submitted() && form.controls.firstName.invalid) {
+              <span class="form-row__hint form-row__hint--error">نام را وارد کنید.</span>
+            }
+          </div>
+        </div>
+
+        <div class="form-row">
+          <label class="form-row__label" for="lastName">
+            نام خانوادگی
+            <span class="req">*</span>
+          </label>
+          <div class="form-row__control">
+            <input id="lastName" class="input" formControlName="lastName" placeholder="نام خانوادگی" />
+            @if (submitted() && form.controls.lastName.invalid) {
+              <span class="form-row__hint form-row__hint--error">نام خانوادگی را وارد کنید.</span>
+            }
+          </div>
+        </div>
+
+        <div class="form-row">
+          <label class="form-row__label" for="nationalCode">کد ملی</label>
+          <div class="form-row__control">
+            <input id="nationalCode" class="input" formControlName="nationalCode" placeholder="کد ملی ۱۰ رقمی" maxlength="10" dir="ltr" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <label class="form-row__label" for="fatherName">نام پدر</label>
+          <div class="form-row__control">
+            <input id="fatherName" class="input" formControlName="fatherName" placeholder="نام پدر" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <label class="form-row__label" for="gender">جنسیت</label>
+          <div class="form-row__control">
+            <select id="gender" class="select" formControlName="gender">
+              <option value="">انتخاب جنسیت</option>
+              @for (gender of lookups()?.genders ?? []; track gender.value) {
+                <option [value]="gender.value">{{ gender.label }}</option>
+              }
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <label class="form-row__label" for="birthDate">تاریخ تولد</label>
+          <div class="form-row__control">
+            <input id="birthDate" type="date" class="input" formControlName="birthDate" dir="ltr" />
+            @if (form.controls.birthDate.value) {
+              <span class="form-row__hint">معادل شمسی: {{ form.controls.birthDate.value | jalali }}</span>
+            }
+          </div>
+        </div>
+
+        <div class="form-row">
+          <label class="form-row__label" for="provinceId">
+            استان
+            <span class="req">*</span>
+          </label>
+          <div class="form-row__control">
+            <select id="provinceId" class="select" formControlName="provinceId" (change)="onProvinceChange()">
+              <option [ngValue]="null">انتخاب استان</option>
+              @for (province of lookups()?.provinces ?? []; track province.id) {
+                <option [ngValue]="province.id">{{ province.name }}</option>
+              }
+            </select>
+            @if (submitted() && form.controls.provinceId.invalid) {
+              <span class="form-row__hint form-row__hint--error">استان را انتخاب کنید.</span>
+            }
+          </div>
+        </div>
+
+        <div class="form-row">
+          <label class="form-row__label" for="cityId">
+            شهر
+            <span class="req">*</span>
+          </label>
+          <div class="form-row__control">
+            <select id="cityId" class="select" formControlName="cityId">
+              <option [ngValue]="null">{{ selectedProvince() ? 'انتخاب شهر' : 'ابتدا استان را انتخاب کنید' }}</option>
+              @for (city of cities(); track city.id) {
+                <option [ngValue]="city.id">{{ city.name }}</option>
+              }
+            </select>
+            @if (submitted() && form.controls.cityId.invalid) {
+              <span class="form-row__hint form-row__hint--error">شهر را انتخاب کنید.</span>
+            }
+          </div>
+        </div>
+
+        <div class="form-row form-row--stack">
+          <label class="form-row__label" for="address">آدرس</label>
+          <div class="form-row__control">
+            <textarea id="address" class="textarea" formControlName="address" rows="2" placeholder="آدرس محل سکونت"></textarea>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <label class="form-row__label" for="postalCode">کد پستی</label>
+          <div class="form-row__control">
+            <input id="postalCode" class="input" formControlName="postalCode" placeholder="کد پستی ۱۰ رقمی" maxlength="10" dir="ltr" />
+          </div>
+        </div>
+      </div>
+
+      <div class="form-foot">
+        <span class="form-foot__meta">
+          <app-icon name="shield-check" [size]="14" />
+          اطلاعات شما رمزنگاری می‌شود و فقط برای ارائه خدمات قضایی استفاده خواهد شد.
+        </span>
+        <div class="form-foot__actions">
+          <button type="button" class="btn btn--ghost" (click)="cancel()">انصراف</button>
+          <button type="submit" class="btn btn--gold" [disabled]="loading()">
+            {{ loading() ? 'در حال ذخیره...' : 'ذخیره و ورود به پنل' }}
+            @if (!loading()) {
+              <app-icon name="arrow-left" [size]="17" />
+            }
+          </button>
+        </div>
       </div>
     </form>
-
-    <p class="profile-note">
-      <app-icon name="shield-check" [size]="15" />
-      اطلاعات شما با رمزنگاری کامل ذخیره می‌شود و فقط برای ارائه خدمات قضایی استفاده خواهد شد.
-    </p>
   </div>
 </div>

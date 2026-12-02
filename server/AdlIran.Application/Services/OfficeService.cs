@@ -1,0 +1,671 @@
+using System.Globalization;
+using AdlIran.Application.Abstractions;
+using AdlIran.Application.Common;
+using AdlIran.Application.Contracts;
+using AdlIran.Domain;
+using Microsoft.EntityFrameworkCore;
+
+namespace AdlIran.Application.Services;
+
+public class OfficeService(IApplicationDbContext db)
+{
+    private const string OfficeCode = "4448";
+
+    public async Task<OfficeSummaryDto> GetSummaryAsync(bool isManager, Guid officeId, CancellationToken cancellationToken = default)
+    {
+        EnsureManager(isManager);
+
+        var now = DateTime.UtcNow;
+
+        var poolCount = await db.Requests.CountAsync(r =>
+            r.Status == RequestStatus.AwaitingOffice && r.OfficeId == null, cancellationToken);
+
+        var mine = await db.Requests
+            .Where(r => r.OfficeId == officeId &&
+                        r.Status != RequestStatus.Completed &&
+                        r.Status != RequestStatus.Archived)
+            .Select(r => new { r.Status, r.DueAt })
+            .ToListAsync(cancellationToken);
+
+        var completedCount = await db.Requests.CountAsync(r =>
+            r.OfficeId == officeId &&
+            (r.Status == RequestStatus.Completed || r.Status == RequestStatus.Archived), cancellationToken);
+
+        var tickets = await db.OfficeTickets
+            .Where(t => t.OfficeId == officeId)
+            .Select(t => new { t.Status })
+            .ToListAsync(cancellationToken);
+
+        var ticketsCount = tickets.Count(t => t.Status != TicketStatus.Closed);
+        var incoming = tickets.Count(t => t.Status == TicketStatus.Answered);
+        var dueSoon = mine.Count(r => r.DueAt != null && r.DueAt <= now.AddHours(8));
+
+        return new OfficeSummaryDto(
+            "دفتر قضایی مرکزی",
+            OfficeCode,
+            poolCount,
+            mine.Count,
+            completedCount,
+            ticketsCount,
+            incoming,
+            dueSoon,
+            21.7,
+            11,
+            "برنزی",
+            dueSoon > 0 ? $"{dueSoon} مرحله در خطر دیر شدن" : "عملکرد مطلوب");
+    }
+
+    public async Task<List<RequestSummaryDto>> GetRequestsAsync(
+        bool isManager,
+        Guid officeId,
+        string scope = "mine",
+        string? search = null,
+        string? kind = null,
+        string? status = null,
+        string assignee = "me",
+        CancellationToken cancellationToken = default)
+    {
+        EnsureManager(isManager);
+
+        var query = db.Requests
+            .Include(r => r.User)
+            .Include(r => r.Office)
+            .Include(r => r.RequestContacts).ThenInclude(rc => rc.Contact)
+            .Include(r => r.Attachments).ThenInclude(a => a.Attachment)
+            .Include(r => r.Tickets)
+            .AsQueryable();
+
+        query = scope switch
+        {
+            "pool" => query.Where(r => r.Status == RequestStatus.AwaitingOffice && r.OfficeId == null),
+            "completed" => query.Where(r => r.OfficeId == officeId &&
+                                            (r.Status == RequestStatus.Completed || r.Status == RequestStatus.Archived)),
+            "all" => query.Where(r => r.OfficeId == officeId || r.OfficeId == null),
+            _ => assignee == "none"
+                ? query.Where(r => r.OfficeId == null && r.Status == RequestStatus.AwaitingOffice)
+                : assignee == "all"
+                    ? query.Where(r => r.OfficeId == officeId || r.OfficeId == null)
+                    : query.Where(r => r.OfficeId == officeId &&
+                                       r.Status != RequestStatus.Completed &&
+                                       r.Status != RequestStatus.Archived),
+        };
+
+        if (!string.IsNullOrWhiteSpace(kind) && Enum.TryParse<RequestKind>(kind, true, out var parsedKind))
+        {
+            query = query.Where(r => r.Kind == parsedKind);
+        }
+
+        if (!string.IsNullOrWhiteSpace(status) && Enum.TryParse<RequestStatus>(status, true, out var parsedStatus))
+        {
+            query = query.Where(r => r.Status == parsedStatus);
+        }
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim();
+            query = query.Where(r =>
+                r.TrackingCode.Contains(term) ||
+                (r.Subject != null && r.Subject.Contains(term)) ||
+                (r.User != null && (r.User.FirstName.Contains(term) ||
+                                    r.User.LastName.Contains(term) ||
+                                    r.User.Mobile.Contains(term))));
+        }
+
+        var requests = await query
+            .OrderByDescending(r => r.SubmittedAt ?? r.UpdatedAt)
+            .ToListAsync(cancellationToken);
+
+        return requests.Select(r => r.ToSummary()).ToList();
+    }
+
+    public async Task<RequestDetailDto> GetRequestAsync(Guid id, bool isManager, CancellationToken cancellationToken = default)
+    {
+        EnsureManager(isManager);
+
+        var entity = await db.LoadDetailAsync(id, cancellationToken);
+        if (entity is null)
+        {
+            throw AppErrors.NotFound();
+        }
+
+        return entity.ToDetail();
+    }
+
+    public async Task<RequestDetailDto> ClaimAsync(Guid id, bool isManager, Guid officeId, string? actorName, CancellationToken cancellationToken = default)
+    {
+        EnsureManager(isManager);
+
+        var entity = await db.Requests.FirstOrDefaultAsync(r => r.Id == id, cancellationToken);
+        if (entity is null)
+        {
+            throw AppErrors.NotFound();
+        }
+
+        if (entity.OfficeId != null)
+        {
+            throw AppErrors.BadRequest("این درخواست قبلاً توسط دفتر دیگری پذیرفته شده است.");
+        }
+
+        if (entity.Status != RequestStatus.AwaitingOffice)
+        {
+            throw AppErrors.BadRequest("این درخواست در استخر درخواست‌های باز نیست.");
+        }
+
+        entity.OfficeId = officeId;
+        entity.Status = RequestStatus.AcceptedByOffice;
+        entity.AcceptedAt = DateTime.UtcNow;
+        entity.DueAt = DateTime.UtcNow.AddHours(48);
+        entity.CurrentStep = 6;
+        entity.UpdatedAt = DateTime.UtcNow;
+        db.RequestEvents.Add(new RequestEvent
+        {
+            RequestId = entity.Id,
+            Title = "پذیرش درخواست توسط دفتر",
+            Description = "درخواست از استخر درخواست‌های باز برداشته و به کارتابل دفتر منتقل شد.",
+            Actor = actorName
+        });
+
+        await db.SaveChangesAsync(cancellationToken);
+        return await LoadDetailAsync(id, cancellationToken);
+    }
+
+    public async Task<RequestDetailDto> RequestRevisionAsync(Guid id, RevisionDto request, bool isManager, Guid officeId, string? actorName, CancellationToken cancellationToken = default)
+    {
+        EnsureManager(isManager);
+
+        if (string.IsNullOrWhiteSpace(request.Note))
+        {
+            throw AppErrors.BadRequest("توضیح موارد نیازمند اصلاح الزامی است.");
+        }
+
+        var entity = await db.Requests.FirstOrDefaultAsync(r => r.Id == id && r.OfficeId == officeId, cancellationToken);
+        if (entity is null)
+        {
+            throw AppErrors.NotFound();
+        }
+
+        entity.Status = RequestStatus.NeedsRevision;
+        entity.RevisionNote = request.Note.Trim();
+        entity.ReviewNote = request.Note.Trim();
+        entity.CurrentStep = 3;
+        entity.DueAt = DateTime.UtcNow.AddHours(48);
+        entity.UpdatedAt = DateTime.UtcNow;
+        db.RequestEvents.Add(new RequestEvent
+        {
+            RequestId = entity.Id,
+            Title = "اعلام نیازمند اصلاح",
+            Description = request.Note.Trim(),
+            Actor = actorName
+        });
+
+        var ticket = new OfficeTicket
+        {
+            RequestId = entity.Id,
+            OfficeId = officeId,
+            CitizenId = entity.UserId,
+            Category = Labels.TicketCategories[0],
+            Subject = "نیازمند اصلاح اطلاعات درخواست",
+            Description = request.Note.Trim(),
+            Status = TicketStatus.InProgress,
+            Code = await GenerateTicketCodeAsync(cancellationToken),
+            DueAt = DateTime.UtcNow.AddHours(48),
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow
+        };
+        ticket.Messages.Add(new TicketMessage
+        {
+            TicketId = ticket.Id,
+            Author = TicketAuthor.Office,
+            AuthorId = officeId,
+            AuthorName = actorName ?? "دفتر قضایی",
+            Body = request.Note.Trim(),
+            CreatedAt = DateTime.UtcNow
+        });
+        db.OfficeTickets.Add(ticket);
+
+        await db.SaveChangesAsync(cancellationToken);
+        return await LoadDetailAsync(id, cancellationToken);
+    }
+
+    public async Task<RequestDetailDto> RejectAsync(Guid id, RejectDto request, bool isManager, Guid officeId, string? actorName, CancellationToken cancellationToken = default)
+    {
+        EnsureManager(isManager);
+
+        var entity = await db.Requests.FirstOrDefaultAsync(r => r.Id == id && r.OfficeId == officeId, cancellationToken);
+        if (entity is null)
+        {
+            throw AppErrors.NotFound();
+        }
+
+        entity.Status = RequestStatus.Rejected;
+        entity.ReviewNote = request.Note;
+        entity.UpdatedAt = DateTime.UtcNow;
+        db.RequestEvents.Add(new RequestEvent
+        {
+            RequestId = entity.Id,
+            Title = "رد درخواست در دفتر قضایی",
+            Description = string.IsNullOrWhiteSpace(request.Note) ? "درخواست توسط دفتر رد شد." : request.Note.Trim(),
+            Actor = actorName
+        });
+
+        await db.SaveChangesAsync(cancellationToken);
+        return await LoadDetailAsync(id, cancellationToken);
+    }
+
+    public async Task<RequestDetailDto> ConfirmPaymentAsync(Guid id, bool isManager, Guid officeId, string? actorName, CancellationToken cancellationToken = default)
+    {
+        EnsureManager(isManager);
+
+        var entity = await db.Requests.FirstOrDefaultAsync(r => r.Id == id && r.OfficeId == officeId, cancellationToken);
+        if (entity is null)
+        {
+            throw AppErrors.NotFound();
+        }
+
+        if (!entity.IsPaid)
+        {
+            throw AppErrors.BadRequest("پرداختی برای این درخواست ثبت نشده است.");
+        }
+
+        entity.Status = RequestStatus.AwaitingCourtFee;
+        entity.CurrentStep = 7;
+        entity.UpdatedAt = DateTime.UtcNow;
+        db.RequestEvents.Add(new RequestEvent
+        {
+            RequestId = entity.Id,
+            Title = "تأیید پرداخت",
+            Description = "پرداخت هزینه خدمات توسط دفتر تأیید شد و درخواست برای پرداخت هزینه دادرسی آماده است.",
+            Actor = actorName
+        });
+
+        await db.SaveChangesAsync(cancellationToken);
+        return await LoadDetailAsync(id, cancellationToken);
+    }
+
+    public async Task<RequestDetailDto> ArchiveAsync(Guid id, bool isManager, Guid officeId, string? actorName, CancellationToken cancellationToken = default)
+    {
+        EnsureManager(isManager);
+
+        var entity = await db.Requests.FirstOrDefaultAsync(r => r.Id == id && r.OfficeId == officeId, cancellationToken);
+        if (entity is null)
+        {
+            throw AppErrors.NotFound();
+        }
+
+        entity.Status = RequestStatus.Archived;
+        entity.UpdatedAt = DateTime.UtcNow;
+        db.RequestEvents.Add(new RequestEvent
+        {
+            RequestId = entity.Id,
+            Title = "آرشیو درخواست",
+            Description = "درخواست به آرشیو دفتر قضایی منتقل شد.",
+            Actor = actorName
+        });
+
+        await db.SaveChangesAsync(cancellationToken);
+        return await LoadDetailAsync(id, cancellationToken);
+    }
+
+    public List<OptionDto> GetTicketCategories() =>
+        Labels.TicketCategories.Select((value, index) => new OptionDto(index.ToString(), value)).ToList();
+
+    public async Task<List<OfficeTicketSummaryDto>> GetTicketsAsync(
+        bool isManager,
+        Guid officeId,
+        string? search = null,
+        string? status = null,
+        string? category = null,
+        CancellationToken cancellationToken = default)
+    {
+        EnsureManager(isManager);
+
+        var query = db.OfficeTickets
+            .Where(t => t.OfficeId == officeId)
+            .Include(t => t.Request)
+            .Include(t => t.Citizen)
+            .Include(t => t.Office)
+            .Include(t => t.Messages)
+            .AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(status) && Enum.TryParse<TicketStatus>(status, true, out var parsedStatus))
+        {
+            query = query.Where(t => t.Status == parsedStatus);
+        }
+
+        if (!string.IsNullOrWhiteSpace(category))
+        {
+            query = query.Where(t => t.Category == category);
+        }
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim();
+            query = query.Where(t =>
+                t.Code.Contains(term) ||
+                t.Subject.Contains(term) ||
+                t.Request!.TrackingCode.Contains(term) ||
+                (t.Citizen != null && (t.Citizen.FirstName.Contains(term) ||
+                                       t.Citizen.LastName.Contains(term) ||
+                                       t.Citizen.Mobile.Contains(term))));
+        }
+
+        var tickets = await query.OrderByDescending(t => t.UpdatedAt).ToListAsync(cancellationToken);
+        return tickets.Select(t => t.ToSummary()).ToList();
+    }
+
+    public async Task<List<OfficeTicketSummaryDto>> GetTicketsByRequestAsync(Guid requestId, bool isManager, Guid officeId, CancellationToken cancellationToken = default)
+    {
+        EnsureManager(isManager);
+
+        var tickets = await db.OfficeTickets
+            .Where(t => t.RequestId == requestId && (t.OfficeId == officeId || t.OfficeId == Guid.Empty))
+            .Include(t => t.Request)
+            .Include(t => t.Citizen)
+            .Include(t => t.Office)
+            .Include(t => t.Messages)
+            .OrderByDescending(t => t.UpdatedAt)
+            .ToListAsync(cancellationToken);
+
+        return tickets.Select(t => t.ToSummary()).ToList();
+    }
+
+    public async Task<OfficeTicketDetailDto> GetTicketAsync(Guid id, bool isManager, Guid officeId, CancellationToken cancellationToken = default)
+    {
+        EnsureManager(isManager);
+
+        var ticket = await db.OfficeTickets
+            .Where(t => t.Id == id && t.OfficeId == officeId)
+            .Include(t => t.Request)
+            .Include(t => t.Citizen)
+            .Include(t => t.Office)
+            .Include(t => t.Messages)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (ticket is null)
+        {
+            throw AppErrors.NotFound();
+        }
+
+        return ticket.ToDetail();
+    }
+
+    public async Task<OfficeTicketDetailDto> CreateTicketAsync(CreateTicketDto request, bool isManager, Guid officeId, string? actorName, CancellationToken cancellationToken = default)
+    {
+        EnsureManager(isManager);
+
+        if (string.IsNullOrWhiteSpace(request.Subject) || string.IsNullOrWhiteSpace(request.Description))
+        {
+            throw AppErrors.BadRequest("موضوع و توضیحات تیکت الزامی است.");
+        }
+
+        var linkedRequest = await db.Requests.FirstOrDefaultAsync(r => r.Id == request.RequestId, cancellationToken);
+        if (linkedRequest is null)
+        {
+            throw AppErrors.NotFound();
+        }
+
+        if (linkedRequest.OfficeId is null)
+        {
+            linkedRequest.OfficeId = officeId;
+            linkedRequest.AcceptedAt = DateTime.UtcNow;
+            linkedRequest.DueAt = DateTime.UtcNow.AddHours(48);
+            linkedRequest.Status = RequestStatus.AcceptedByOffice;
+        }
+
+        var category = Labels.TicketCategories.Contains(request.Category)
+            ? request.Category
+            : Labels.TicketCategories[0];
+
+        var ticket = new OfficeTicket
+        {
+            Code = await GenerateTicketCodeAsync(cancellationToken),
+            RequestId = linkedRequest.Id,
+            OfficeId = officeId,
+            CitizenId = linkedRequest.UserId,
+            Category = category,
+            Subject = request.Subject.Trim(),
+            Description = request.Description.Trim(),
+            Status = TicketStatus.Open,
+            DueAt = DateTime.UtcNow.AddHours(48),
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow
+        };
+        ticket.Messages.Add(new TicketMessage
+        {
+            TicketId = ticket.Id,
+            Author = TicketAuthor.Office,
+            AuthorId = officeId,
+            AuthorName = actorName ?? "دفتر قضایی",
+            Body = request.Description.Trim(),
+            CreatedAt = DateTime.UtcNow
+        });
+        db.OfficeTickets.Add(ticket);
+
+        db.RequestEvents.Add(new RequestEvent
+        {
+            RequestId = linkedRequest.Id,
+            Title = "ثبت تیکت پشتیبانی",
+            Description = $"تیکت «{request.Subject.Trim()}» برای این درخواست ثبت شد.",
+            Actor = actorName
+        });
+
+        await db.SaveChangesAsync(cancellationToken);
+
+        return await LoadTicketAsync(ticket.Id, cancellationToken);
+    }
+
+    public async Task<OfficeTicketDetailDto> AddTicketMessageAsync(Guid id, TicketMessageInputDto request, bool isManager, Guid officeId, string? actorName, CancellationToken cancellationToken = default)
+    {
+        EnsureManager(isManager);
+
+        if (string.IsNullOrWhiteSpace(request.Body))
+        {
+            throw AppErrors.BadRequest("متن پیام الزامی است.");
+        }
+
+        var ticket = await db.OfficeTickets.FirstOrDefaultAsync(t => t.Id == id && t.OfficeId == officeId, cancellationToken);
+        if (ticket is null)
+        {
+            throw AppErrors.NotFound();
+        }
+
+        db.TicketMessages.Add(new TicketMessage
+        {
+            TicketId = ticket.Id,
+            Author = TicketAuthor.Office,
+            AuthorId = officeId,
+            AuthorName = actorName ?? "دفتر قضایی",
+            Body = request.Body.Trim(),
+            CreatedAt = DateTime.UtcNow
+        });
+
+        if (ticket.Status == TicketStatus.Open || ticket.Status == TicketStatus.Answered)
+        {
+            ticket.Status = TicketStatus.InProgress;
+        }
+
+        ticket.UpdatedAt = DateTime.UtcNow;
+        await db.SaveChangesAsync(cancellationToken);
+
+        return await LoadTicketAsync(id, cancellationToken);
+    }
+
+    public async Task<OfficeTicketDetailDto> StartTicketAsync(Guid id, bool isManager, Guid officeId, CancellationToken cancellationToken = default)
+    {
+        EnsureManager(isManager);
+
+        var ticket = await db.OfficeTickets.FirstOrDefaultAsync(t => t.Id == id && t.OfficeId == officeId, cancellationToken);
+        if (ticket is null)
+        {
+            throw AppErrors.NotFound();
+        }
+
+        ticket.Status = TicketStatus.InProgress;
+        ticket.UpdatedAt = DateTime.UtcNow;
+        await db.SaveChangesAsync(cancellationToken);
+
+        return await LoadTicketAsync(id, cancellationToken);
+    }
+
+    public async Task<OfficeTicketDetailDto> CloseTicketAsync(Guid id, CloseTicketDto request, bool isManager, Guid officeId, CancellationToken cancellationToken = default)
+    {
+        EnsureManager(isManager);
+
+        var ticket = await db.OfficeTickets.FirstOrDefaultAsync(t => t.Id == id && t.OfficeId == officeId, cancellationToken);
+        if (ticket is null)
+        {
+            throw AppErrors.NotFound();
+        }
+
+        ticket.Status = TicketStatus.Closed;
+        ticket.CloseReason = request.Reason;
+        ticket.ClosedAt = DateTime.UtcNow;
+        ticket.UpdatedAt = DateTime.UtcNow;
+        await db.SaveChangesAsync(cancellationToken);
+
+        return await LoadTicketAsync(id, cancellationToken);
+    }
+
+    public async Task<OfficeReportDto> GetReportAsync(bool isManager, Guid officeId, CancellationToken cancellationToken = default)
+    {
+        EnsureManager(isManager);
+
+        var requests = await db.Requests
+            .Where(r => r.OfficeId == officeId)
+            .ToListAsync(cancellationToken);
+
+        var accepted = requests.Where(r => r.AcceptedAt != null).ToList();
+        var averageResponse = accepted.Count == 0
+            ? 0
+            : accepted.Average(r => Math.Max(0, (r.AcceptedAt!.Value - (r.SubmittedAt ?? r.CreatedAt)).TotalHours));
+
+        var byKind = requests
+            .GroupBy(r => r.Kind)
+            .OrderByDescending(g => g.Count())
+            .Select(g => new CountPointDto(Labels.Kind(g.Key), g.Count()))
+            .ToList();
+
+        var byStatus = requests
+            .GroupBy(r => r.Status)
+            .OrderByDescending(g => g.Count())
+            .Select(g => new CountPointDto(Labels.Status(g.Key), g.Count()))
+            .ToList();
+
+        var monthNames = new[] { "فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند" };
+        var calendar = new PersianCalendar();
+        var monthly = requests
+            .Where(r => r.CreatedAt >= DateTime.UtcNow.AddMonths(-6))
+            .GroupBy(r => calendar.GetMonth(r.CreatedAt))
+            .OrderBy(g => g.Key)
+            .Select(g => new CountPointDto(monthNames[g.Key - 1], g.Count()))
+            .ToList();
+
+        return new OfficeReportDto(
+            requests.Count,
+            accepted.Count,
+            requests.Count(r => r.Status == RequestStatus.Completed || r.Status == RequestStatus.Archived),
+            requests.Count(r => r.Status == RequestStatus.NeedsRevision),
+            Math.Round(averageResponse, 1),
+            byKind,
+            byStatus,
+            monthly);
+    }
+
+    public async Task<OfficePerformanceDto> GetPerformanceAsync(bool isManager, Guid officeId, CancellationToken cancellationToken = default)
+    {
+        EnsureManager(isManager);
+
+        var requests = await db.Requests.Where(r => r.OfficeId == officeId).ToListAsync(cancellationToken);
+        var completed = requests.Count(r => r.Status == RequestStatus.Completed || r.Status == RequestStatus.Archived);
+        var revision = requests.Count(r => r.Status == RequestStatus.NeedsRevision);
+        var accepted = requests.Count(r => r.AcceptedAt != null);
+        var acceptRate = requests.Count == 0 ? 0 : (int)Math.Round(accepted * 100.0 / requests.Count);
+        var completionRate = requests.Count == 0 ? 0 : (int)Math.Round(completed * 100.0 / requests.Count);
+
+        var metrics = new List<PerformanceMetricDto>
+        {
+            new("نرخ پذیرش درخواست", $"{acceptRate}%", "نسبت درخواست‌های پذیرفته‌شده به کل", acceptRate),
+            new("نرخ تکمیل پرونده", $"{completionRate}%", $"{completed} پرونده تکمیل‌شده", completionRate),
+            new("درخواست‌های نیازمند اصلاح", revision.ToString(), "موارد بازگشتی برای اصلاح", Math.Max(4, 100 - revision * 8)),
+            new("رضایت مراجعان", "۴٫۶ از ۵", "میانگین امتیاز بازخورد", 92)
+        };
+
+        var weekly = Enumerable.Range(0, 7)
+            .Select(offset => DateTime.UtcNow.Date.AddDays(-6 + offset))
+            .Select(day => new CountPointDto(
+                day.ToString("ddd", new CultureInfo("fa-IR")),
+                requests.Count(r => r.UpdatedAt.Date == day)))
+            .ToList();
+
+        return new OfficePerformanceDto(21.7, 11, "برنزی", metrics, weekly);
+    }
+
+    public async Task<OfficeAccountDto> GetAccountAsync(bool isManager, Guid officeId, CancellationToken cancellationToken = default)
+    {
+        EnsureManager(isManager);
+
+        var user = await db.Users
+            .Include(u => u.Province)
+            .Include(u => u.City)
+            .FirstOrDefaultAsync(u => u.Id == officeId, cancellationToken);
+
+        if (user is null)
+        {
+            throw AppErrors.NotFound();
+        }
+
+        return new OfficeAccountDto(
+            "دفتر قضایی مرکزی",
+            OfficeCode,
+            $"{user.FirstName} {user.LastName}".Trim(),
+            user.Mobile,
+            user.NationalCode,
+            user.Province?.Name,
+            user.City?.Name,
+            user.Address,
+            user.CreatedAt.ToString("O"),
+            "۰۲۱-۵۸۹۸۳۲۰۰",
+            "office4448@adliran.ir");
+    }
+
+    private static void EnsureManager(bool isManager)
+    {
+        if (!isManager)
+        {
+            throw AppErrors.Forbidden();
+        }
+    }
+
+    private async Task<RequestDetailDto> LoadDetailAsync(Guid id, CancellationToken cancellationToken)
+    {
+        var detail = await db.LoadDetailAsync(id, cancellationToken);
+        return detail!.ToDetail();
+    }
+
+    private async Task<OfficeTicketDetailDto> LoadTicketAsync(Guid id, CancellationToken cancellationToken)
+    {
+        var ticket = await db.OfficeTickets
+            .Include(t => t.Request)
+            .Include(t => t.Citizen)
+            .Include(t => t.Office)
+            .Include(t => t.Messages)
+            .FirstAsync(t => t.Id == id, cancellationToken);
+
+        return ticket.ToDetail();
+    }
+
+    private async Task<string> GenerateTicketCodeAsync(CancellationToken cancellationToken)
+    {
+        var random = new Random();
+        for (var i = 0; i < 20; i++)
+        {
+            var code = $"TK-1405-{random.Next(10000, 99999)}";
+            if (!await db.OfficeTickets.AnyAsync(t => t.Code == code, cancellationToken))
+            {
+                return code;
+            }
+        }
+
+        return $"TK-1405-{DateTime.UtcNow.Ticks % 100000}";
+    }
+}

@@ -1,0 +1,22 @@
+using AdlIran.Application.Abstractions;
+using AdlIran.Domain;
+using Microsoft.EntityFrameworkCore;
+
+namespace AdlIran.Application.Common;
+
+public static class RequestQueries
+{
+    public static IQueryable<Request> WithDetails(this IApplicationDbContext db) =>
+        db.Requests
+            .Include(r => r.User).ThenInclude(u => u!.Province)
+            .Include(r => r.User).ThenInclude(u => u!.City)
+            .Include(r => r.Office)
+            .Include(r => r.RequestContacts).ThenInclude(rc => rc.Contact).ThenInclude(c => c!.Province)
+            .Include(r => r.RequestContacts).ThenInclude(rc => rc.Contact).ThenInclude(c => c!.City)
+            .Include(r => r.Attachments).ThenInclude(a => a.Attachment)
+            .Include(r => r.Events)
+            .Include(r => r.Tickets);
+
+    public static Task<Request?> LoadDetailAsync(this IApplicationDbContext db, Guid id, CancellationToken cancellationToken = default) =>
+        db.WithDetails().FirstOrDefaultAsync(r => r.Id == id, cancellationToken);
+}

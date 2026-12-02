@@ -1,291 +1,415 @@
 <div class="wizard content">
-  <header class="wizard__title">
-    <h1>ثبت {{ kindLabel() }} جدید</h1>
-    <p>
-      @switch (step()) {
-        @case (1) { نوع درخواست‌کننده را مشخص کنید تا مسیر ثبت برای شما آماده شود. }
-        @case (2) { مخاطبان درخواست را ثبت کنید تا سند به نام صحیح صادر شود. }
-        @case (3) { موضوع، متن و ضمائم درخواست را وارد کنید. }
-      }
-    </p>
-  </header>
+  <div class="workbench">
+    <aside class="workbench__aside">
+      <div class="rail card">
+        <span class="rail__eyebrow">مسیر ثبت سند</span>
+        <strong class="rail__title">{{ kindLabel() }}</strong>
 
-  @if (step() === 1) {
-    <section class="wizard-panel card">
-      <div class="step-head">
-        <span class="step-num">۱</span>
-        <div>
-          <h2>شروع ثبت {{ kindLabel() }}</h2>
-          <p>نوع درخواست‌کننده (خودتان، وکیل یا نماینده) را انتخاب کنید.</p>
-        </div>
-      </div>
-      <hr class="divider" />
-
-      @if (showTip()) {
-        <div class="tip-bar">
-          <app-icon name="sparkles" [size]="18" />
-          <span>مطمئن نیستید {{ kindLabel() }} همان کاری است که لازم دارید؟</span>
-          <a routerLink="/advisor" class="tip-bar__link">
-            از مشاور بپرسید
-            <app-icon name="chevron-left" [size]="14" />
-          </a>
-          <button type="button" class="icon-btn tip-bar__close" (click)="showTip.set(false)" aria-label="بستن">
-            <app-icon name="x" [size]="15" />
-          </button>
-        </div>
-      }
-
-      @if (lookups(); as lk) {
-        <form [formGroup]="applicantForm" (ngSubmit)="submitStepOne()" novalidate>
-          <div class="wizard__narrow">
-            <div class="field">
-              <label class="field__label" for="applicantType">نوع درخواست کننده <span class="req">*</span></label>
-              <select id="applicantType" class="select" formControlName="applicantType">
-                @for (item of lk.applicantTypes; track item.value) {
-                  <option [value]="item.value">{{ item.label }}</option>
+        <ol class="rail__steps">
+          @for (item of stepsMeta; track item.title; let i = $index) {
+            <li
+              class="rail__step"
+              [class.rail__step--active]="step() === i + 1"
+              [class.rail__step--done]="step() > i + 1"
+            >
+              <span class="rail__marker">
+                @if (step() > i + 1) {
+                  <app-icon name="check" [size]="13" />
+                } @else {
+                  {{ (i + 1).toLocaleString('fa-IR') }}
                 }
-              </select>
-            </div>
-
-            @if (applicantType() === 'Lawyer' || applicantType() === 'Representative') {
-              <div class="field">
-                <label class="field__label" for="applicantDoc">
-                  {{ applicantType() === 'Lawyer' ? 'تصویر وکالت‌نامه' : 'فایل نمایندگی' }}
-                  <span class="req">*</span>
-                </label>
-                <label class="doc-upload" for="applicantDoc">
-                  <input
-                    id="applicantDoc"
-                    type="file"
-                    hidden
-                    accept=".jpg,.jpeg,.png,.pdf"
-                    (change)="onApplicantFile($event)"
-                  />
-                  <span class="doc-upload__icon"><app-icon name="upload" [size]="20" /></span>
-                  <span class="doc-upload__text">
-                    <strong>{{ docName() || 'فایل را انتخاب کنید' }}</strong>
-                    <small>JPG، PNG یا PDF · حداکثر ۵ مگابایت</small>
-                  </span>
-                  <span class="btn btn--ghost btn--sm">انتخاب فایل</span>
-                </label>
-                @if (uploadingDoc()) {
-                  <span class="field__hint">در حال بارگذاری...</span>
-                }
-                @if (applicantForm.controls.powerOfAttorneyUrl.value || applicantForm.controls.representativeDocUrl.value) {
-                  <span class="uploaded-note">
-                    <app-icon name="check-circle" [size]="15" />
-                    فایل با موفقیت بارگذاری شد
-                  </span>
-                }
+              </span>
+              <div class="rail__text">
+                <strong>{{ item.title }}</strong>
+                <small>{{ item.hint }}</small>
               </div>
-            }
-
-            <div class="field">
-              <label class="field__label" for="officeCode">کد دفتر معرف</label>
-              <div class="office-row">
-                <input
-                  id="officeCode"
-                  class="input office-row__input"
-                  formControlName="officeCode"
-                  placeholder="کد ۴ رقمی"
-                  maxlength="4"
-                  inputmode="numeric"
-                  [disabled]="applicantForm.controls.noOfficeCode.value"
-                />
-                <label class="checkbox">
-                  <input type="checkbox" formControlName="noOfficeCode" />
-                  ندارم
-                </label>
-              </div>
-              <span class="field__hint">در صورت داشتن کد معرف، درخواست به همان دفتر قضایی ارسال می‌شود.</span>
-            </div>
-          </div>
-
-          <button type="submit" class="btn btn--primary btn--block wizard__submit" [disabled]="saving()">
-            {{ saving() ? 'در حال ثبت...' : 'ثبت' }}
-          </button>
-        </form>
-      } @else {
-        <div class="wizard-loading">در حال دریافت اطلاعات...</div>
-      }
-    </section>
-  }
-
-  @if (step() === 2) {
-    <section class="wizard-panel card">
-      <div class="step-head">
-        <span class="step-num">۲</span>
-        <div>
-          <h2>ثبت اطلاعات مخاطبین</h2>
-          <p>اطلاعات مخاطب(های) {{ kindLabel() }} را وارد کنید.</p>
-        </div>
-      </div>
-      <hr class="divider" />
-
-      <div class="contacts-block">
-        <div class="contacts-block__head">
-          <h3>مخاطبین</h3>
-          <button type="button" class="btn btn--ghost btn--sm" (click)="openContactModal()">
-            <app-icon name="plus" [size]="15" />
-            افزودن
-          </button>
-        </div>
-
-        <div class="multi-select">
-          <div class="multi-select__control" role="button" tabindex="0" (click)="dropdownOpen.set(!dropdownOpen())">
-            <div class="multi-select__value">
-              @if (selectedContacts().length) {
-                @for (contact of selectedContacts(); track contact.id) {
-                  <span class="multi-tag">
-                    {{ contact.displayName }}
-                    <button type="button" (click)="$event.stopPropagation(); toggleContact(contact.id)" aria-label="حذف">
-                      <app-icon name="x" [size]="12" />
-                    </button>
-                  </span>
-                }
-              } @else {
-                <span class="multi-select__placeholder">انتخاب مخاطبین</span>
-              }
-            </div>
-            <app-icon name="chevron-down" [size]="17" />
-          </div>
-
-          @if (dropdownOpen()) {
-            <div class="multi-select__menu">
-              @for (contact of allContacts(); track contact.id) {
-                <button type="button" class="multi-select__option" (click)="toggleContact(contact.id)">
-                  <span class="check-visual" [class.check-visual--on]="isSelected(contact.id)">
-                    @if (isSelected(contact.id)) {
-                      <app-icon name="check" [size]="12" />
-                    }
-                  </span>
-                  <span class="multi-select__option-text">
-                    <strong>{{ contact.displayName }}</strong>
-                    <small>{{ contact.kindLabel }} · {{ contact.nationalCode || contact.fidaCode || contact.mobile }}</small>
-                  </span>
-                </button>
-              } @empty {
-                <div class="multi-select__empty">
-                  مخاطبی ثبت نشده است.
-                  <button type="button" class="link-btn" (click)="openContactModal()">افزودن مخاطب جدید</button>
-                </div>
-              }
-            </div>
+            </li>
           }
-        </div>
+        </ol>
+      </div>
 
-        @if (selectedContacts().length) {
-          <div class="selected-contacts">
-            @for (contact of selectedContacts(); track contact.id) {
-              <div class="selected-contact">
-                <span class="selected-contact__avatar">{{ contact.displayName.charAt(0) }}</span>
-                <div class="selected-contact__text">
-                  <strong>{{ contact.displayName }}</strong>
-                  <small>{{ contact.kindLabel }} · {{ contact.nationalCode || contact.fidaCode || contact.mobile }}</small>
-                </div>
-                <button type="button" class="icon-btn" (click)="toggleContact(contact.id)" aria-label="حذف">
-                  <app-icon name="x" [size]="16" />
-                </button>
-              </div>
+      @if (step() <= 3) {
+        <div class="aside-note">
+          <app-icon name="shield-check" [size]="16" />
+          <span>پیش از ارسال، متن و مستندات را آماده کنید. پس از ثبت، سند به کارتابل دفتر قضایی می‌رود و از همین پنل قابل پیگیری است.</span>
+        </div>
+      }
+    </aside>
+
+    <section class="workbench__main">
+      @if (step() < 4) {
+        <header class="workbench__head">
+          <span class="workbench__eyebrow">ثبت درخواست · {{ kindLabel() }}</span>
+          @switch (step()) {
+            @case (1) {
+              <h1>مشخصات درخواست‌کننده</h1>
+              <p>نوع درخواست‌کننده را مشخص کنید تا مسیر ثبت برای شما آماده شود.</p>
             }
+            @case (2) {
+              <h1>طرف‌های سند</h1>
+              <p>مخاطبان درخواست را ثبت کنید تا سند به نام صحیح صادر شود.</p>
+            }
+            @case (3) {
+              <h1>محتوا و ضمائم</h1>
+              <p>موضوع، متن و مدارک پشتیبان {{ kindLabel() }} را وارد کنید.</p>
+            }
+          }
+        </header>
+      }
+
+      @if (step() === 1) {
+        @if (showTip()) {
+          <div class="tip-bar">
+            <span class="tip-bar__icon"><app-icon name="sparkles" [size]="16" /></span>
+            <span>مطمئن نیستید {{ kindLabel() }} همان کاری است که لازم دارید؟</span>
+            <a routerLink="/advisor" class="tip-bar__link">
+              از مشاور بپرسید
+              <app-icon name="chevron-left" [size]="13" />
+            </a>
+            <button type="button" class="icon-btn tip-bar__close" (click)="showTip.set(false)" aria-label="بستن">
+              <app-icon name="x" [size]="14" />
+            </button>
           </div>
         }
-      </div>
 
-      <div class="wizard-actions">
-        <button type="button" class="btn btn--ghost" (click)="backToStart()">بازگشت به مرحله قبل</button>
-        <button type="button" class="btn btn--primary" [disabled]="saving()" (click)="saveContacts()">
-          {{ saving() ? 'در حال ثبت...' : 'ثبت اطلاعات مخاطبین' }}
-        </button>
-      </div>
-    </section>
-  }
+        @if (lookups(); as lk) {
+          <form [formGroup]="applicantForm" (ngSubmit)="submitStepOne()" novalidate>
+            <div class="form-block">
+              <div class="form-block__head">
+                <span class="form-block__num">۰۱</span>
+                <div>
+                  <h2>مشخصات پایه</h2>
+                  <p>نوع درخواست‌کننده و دفتر مقصد را تعیین کنید.</p>
+                </div>
+              </div>
 
-  @if (step() === 3) {
-    <section class="wizard-panel card">
-      <div class="step-head">
-        <span class="step-num">۳</span>
-        <div>
-          <h2>ثبت محتوای {{ kindLabel() }}</h2>
-          <p>موضوع و متن {{ kindLabel() }} را بنویسید.</p>
+              <div class="form-block__body">
+                <div class="form-row">
+                  <label class="form-row__label" for="applicantType">
+                    نوع درخواست‌کننده
+                    <span class="req">*</span>
+                  </label>
+                  <div class="form-row__control">
+                    <select id="applicantType" class="select" formControlName="applicantType">
+                      @for (item of lk.applicantTypes; track item.value) {
+                        <option [value]="item.value">{{ item.label }}</option>
+                      }
+                    </select>
+                  </div>
+                </div>
+
+                @if (applicantType() === 'Lawyer' || applicantType() === 'Representative') {
+                  <div class="form-row">
+                    <label class="form-row__label" for="applicantDoc">
+                      {{ applicantType() === 'Lawyer' ? 'تصویر وکالت‌نامه' : 'فایل نمایندگی' }}
+                      <span class="req">*</span>
+                    </label>
+                    <div class="form-row__control">
+                      <label class="doc-upload" for="applicantDoc">
+                        <input
+                          id="applicantDoc"
+                          type="file"
+                          hidden
+                          accept=".jpg,.jpeg,.png,.pdf"
+                          (change)="onApplicantFile($event)"
+                        />
+                        <span class="doc-upload__icon"><app-icon name="upload" [size]="19" /></span>
+                        <span class="doc-upload__text">
+                          <strong>{{ docName() || 'فایل را انتخاب کنید' }}</strong>
+                          <small>JPG، PNG یا PDF · حداکثر ۵ مگابایت</small>
+                        </span>
+                        <span class="doc-upload__action">انتخاب فایل</span>
+                      </label>
+                      @if (uploadingDoc()) {
+                        <span class="form-row__hint">در حال بارگذاری...</span>
+                      }
+                      @if (applicantDocUrl()) {
+                        <span class="uploaded-note">
+                          <app-icon name="check-circle" [size]="15" />
+                          فایل با موفقیت بارگذاری شد
+                        </span>
+                      } @else if (step1Submitted() && applicantDocMissing()) {
+                        <span class="form-row__hint form-row__hint--error">
+                          بارگذاری
+                          {{ applicantType() === 'Lawyer' ? 'تصویر وکالت‌نامه' : 'فایل نمایندگی' }}
+                          برای ادامه به مرحله بعد الزامی است.
+                        </span>
+                      }
+                    </div>
+                  </div>
+                }
+
+                <div class="form-row">
+                  <label class="form-row__label" for="officeCode">کد دفتر معرف</label>
+                  <div class="form-row__control">
+                    <div class="office-row">
+                      <input
+                        id="officeCode"
+                        class="input office-row__input"
+                        formControlName="officeCode"
+                        placeholder="کد ۴ رقمی"
+                        maxlength="4"
+                        inputmode="numeric"
+                        [disabled]="applicantForm.controls.noOfficeCode.value"
+                      />
+                      <label class="checkbox">
+                        <input type="checkbox" formControlName="noOfficeCode" />
+                        ندارم
+                      </label>
+                    </div>
+                    <span class="form-row__hint">در صورت داشتن کد معرف، درخواست به همان دفتر قضایی ارسال می‌شود.</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-foot">
+                <span class="form-foot__meta">گام ۱ از ۹ · اطلاعات درخواست‌کننده</span>
+                <div class="form-foot__actions">
+                  <button type="submit" class="btn btn--gold" [disabled]="saving()">
+                    {{ saving() ? 'در حال ثبت...' : 'ادامه' }}
+                    @if (!saving()) {
+                      <app-icon name="arrow-left" [size]="17" />
+                    }
+                  </button>
+                </div>
+              </div>
+            </div>
+          </form>
+        } @else {
+          <div class="wizard-loading">در حال دریافت اطلاعات...</div>
+        }
+      }
+
+      @if (step() === 2) {
+        <div class="form-block">
+          <div class="form-block__head">
+            <span class="form-block__num">۰۲</span>
+            <div>
+              <h2>مخاطبین سند</h2>
+              <p>اطلاعات مخاطب(های) {{ kindLabel() }} را وارد کنید.</p>
+            </div>
+          </div>
+
+          <div class="form-block__body form-block__body--flush">
+            <div class="contacts-block">
+              <div class="contacts-block__head">
+                <h3>مخاطبین</h3>
+                <button type="button" class="btn btn--ghost btn--sm" (click)="openContactModal()">
+                  <app-icon name="plus" [size]="15" />
+                  افزودن مخاطب
+                </button>
+              </div>
+
+              <div class="multi-select">
+                <div class="multi-select__control" role="button" tabindex="0" (click)="dropdownOpen.set(!dropdownOpen())">
+                  <div class="multi-select__value">
+                    @if (selectedContacts().length) {
+                      @for (contact of selectedContacts(); track contact.id) {
+                        <span class="multi-tag">
+                          {{ contact.displayName }}
+                          <button type="button" (click)="$event.stopPropagation(); toggleContact(contact.id)" aria-label="حذف">
+                            <app-icon name="x" [size]="12" />
+                          </button>
+                        </span>
+                      }
+                    } @else {
+                      <span class="multi-select__placeholder">انتخاب مخاطبین</span>
+                    }
+                  </div>
+                  <app-icon name="chevron-down" [size]="17" />
+                </div>
+
+                @if (dropdownOpen()) {
+                  <div class="multi-select__menu">
+                    @for (contact of allContacts(); track contact.id) {
+                      <button type="button" class="multi-select__option" (click)="toggleContact(contact.id)">
+                        <span class="check-visual" [class.check-visual--on]="isSelected(contact.id)">
+                          @if (isSelected(contact.id)) {
+                            <app-icon name="check" [size]="12" />
+                          }
+                        </span>
+                        <span class="multi-select__option-text">
+                          <strong>{{ contact.displayName }}</strong>
+                          <small>{{ contact.kindLabel }} · {{ contact.nationalCode || contact.fidaCode || contact.mobile }}</small>
+                        </span>
+                      </button>
+                    } @empty {
+                      <div class="multi-select__empty">
+                        مخاطبی ثبت نشده است.
+                        <button type="button" class="link-btn" (click)="openContactModal()">افزودن مخاطب جدید</button>
+                      </div>
+                    }
+                  </div>
+                }
+              </div>
+
+              @if (selectedContacts().length) {
+                <div class="selected-contacts">
+                  @for (contact of selectedContacts(); track contact.id) {
+                    <div class="selected-contact">
+                      <span class="selected-contact__avatar">{{ contact.displayName.charAt(0) }}</span>
+                      <div class="selected-contact__text">
+                        <strong>{{ contact.displayName }}</strong>
+                        <small>{{ contact.kindLabel }} · {{ contact.nationalCode || contact.fidaCode || contact.mobile }}</small>
+                      </div>
+                      <button type="button" class="icon-btn" (click)="toggleContact(contact.id)" aria-label="حذف">
+                        <app-icon name="x" [size]="16" />
+                      </button>
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+          </div>
+
+          <div class="form-foot">
+            <span class="form-foot__meta">گام ۲ از ۹ · طرف‌های سند</span>
+            <div class="form-foot__actions">
+              <button type="button" class="btn btn--ghost" (click)="backToStart()">مرحله قبل</button>
+              <button type="button" class="btn btn--gold" [disabled]="saving()" (click)="saveContacts()">
+                {{ saving() ? 'در حال ثبت...' : 'ثبت و ادامه' }}
+                @if (!saving()) {
+                  <app-icon name="arrow-left" [size]="17" />
+                }
+              </button>
+            </div>
+          </div>
         </div>
-      </div>
-      <hr class="divider" />
+      }
 
-      <form [formGroup]="contentForm" (ngSubmit)="saveContent()" novalidate>
-        <div class="field">
-          <label class="field__label" for="subject">موضوع <span class="req">*</span></label>
-          <select id="subject" class="select" formControlName="subject">
-            <option value="">انتخاب موضوع</option>
-            @for (subject of lookups()?.subjects ?? []; track subject.id) {
-              <option [value]="subject.title">{{ subject.title }}</option>
-            }
-          </select>
-        </div>
+      @if (step() === 3) {
+        <form [formGroup]="contentForm" (ngSubmit)="saveContent()" novalidate>
+          <div class="form-block">
+            <div class="form-block__head">
+              <span class="form-block__num">۰۳</span>
+              <div>
+                <h2>متن {{ kindLabel() }}</h2>
+                <p>موضوع را انتخاب و متن درخواست را بنویسید.</p>
+              </div>
+            </div>
 
-        <div class="field">
-          <label class="field__label" for="content">محتوای درخواست <span class="req">*</span></label>
-          <textarea
-            id="content"
-            class="textarea wizard__content"
-            formControlName="content"
-            maxlength="10000"
-            placeholder="متن درخواست را اینجا بنویسید..."
-          ></textarea>
-          <div class="content-meta">
-            <span>{{ contentLength() | faNum }} از ۱۰٬۰۰۰ کاراکتر</span>
-            <button type="button" class="ai-link" (click)="checkWithAi()">
-              <app-icon name="sparkles" [size]="15" />
-              بررسی متن با دستیار هوشمند
+            <div class="form-block__body">
+              <div class="form-row">
+                <label class="form-row__label" for="subject">
+                  موضوع
+                  <span class="req">*</span>
+                </label>
+                <div class="form-row__control">
+                  <select id="subject" class="select" formControlName="subject">
+                    <option value="">انتخاب موضوع</option>
+                    @for (subject of lookups()?.subjects ?? []; track subject.id) {
+                      <option [value]="subject.title">{{ subject.title }}</option>
+                    }
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-row form-row--stack">
+                <label class="form-row__label" for="content">
+                  محتوای درخواست
+                  <span class="req">*</span>
+                </label>
+                <div class="form-row__control">
+                  <textarea
+                    id="content"
+                    class="textarea wizard__content"
+                    formControlName="content"
+                    maxlength="10000"
+                    placeholder="متن درخواست را اینجا بنویسید..."
+                  ></textarea>
+                  <div class="content-meta">
+                    <span>{{ contentLength() | faNum }} از ۱۰٬۰۰۰ کاراکتر</span>
+                    <button type="button" class="ai-link" (click)="checkWithAi()">
+                      <app-icon name="sparkles" [size]="15" />
+                      بررسی متن با دستیار هوشمند
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-row form-row--stack">
+                <label class="form-row__label">ضمائم</label>
+                <div class="form-row__control">
+                  <label
+                    class="dropzone"
+                    [class.dropzone--active]="dragActive()"
+                    (dragover)="$event.preventDefault(); dragActive.set(true)"
+                    (dragleave)="dragActive.set(false)"
+                    (drop)="onDrop($event)"
+                  >
+                    <input type="file" hidden multiple accept=".jpg,.jpeg,.png,.pdf" (change)="onFileInput($event)" />
+                    <span class="dropzone__icon"><app-icon name="upload" [size]="20" /></span>
+                    <strong>فایل‌ها را اینجا رها کنید یا برای انتخاب کلیک کنید</strong>
+                    <small>JPG، PNG · حداکثر ۵ مگابایت برای هر فایل</small>
+                    @if (uploading()) {
+                      <span class="dropzone__uploading">در حال بارگذاری فایل...</span>
+                    }
+                  </label>
+
+                  @if (attachments().length) {
+                    <div class="attachments">
+                      @for (file of attachments(); track file.id) {
+                        <div class="attachment">
+                          <span class="attachment__icon"><app-icon name="paperclip" [size]="16" /></span>
+                          <div class="attachment__text">
+                            <strong>{{ file.fileName }}</strong>
+                            <small>{{ fileSize(file.size) }}</small>
+                          </div>
+                          <button type="button" class="icon-btn" (click)="removeAttachment(file.id)" aria-label="حذف">
+                            <app-icon name="trash" [size]="15" />
+                          </button>
+                        </div>
+                      }
+                    </div>
+                  }
+                </div>
+              </div>
+            </div>
+
+            <div class="form-foot">
+              <span class="form-foot__meta">گام ۳ از ۹ · محتوا و ضمائم</span>
+              <div class="form-foot__actions">
+                <button type="button" class="btn btn--ghost" (click)="backToContacts()">مرحله قبل</button>
+                <button type="submit" class="btn btn--gold" [disabled]="saving()">
+                  {{ saving() ? 'در حال ثبت...' : 'تکمیل ثبت ' + kindLabel() }}
+                  @if (!saving()) {
+                    <app-icon name="check-circle" [size]="17" />
+                  }
+                </button>
+              </div>
+            </div>
+          </div>
+        </form>
+      }
+
+      @if (step() === 4) {
+        <app-request-detail
+          [embedded]="true"
+          [showAction]="false"
+          (loaded)="onDetailLoaded($event)"
+        />
+
+        <div class="form-foot stage-foot">
+          <span class="form-foot__meta">گام ۴ از ۹ · جزئیات و پیش‌نمایش</span>
+          <div class="form-foot__actions">
+            <button type="button" class="btn btn--ghost" (click)="backToContent()">ویرایش اطلاعات</button>
+            <button type="button" class="btn btn--gold" (click)="goToStep(5)">
+              تأیید و ادامه به پرداخت
+              <app-icon name="arrow-left" [size]="17" />
             </button>
           </div>
         </div>
+      }
 
-        <div class="field">
-          <label class="field__label">ضمائم</label>
-          <label
-            class="dropzone"
-            [class.dropzone--active]="dragActive()"
-            (dragover)="$event.preventDefault(); dragActive.set(true)"
-            (dragleave)="dragActive.set(false)"
-            (drop)="onDrop($event)"
-          >
-            <input type="file" hidden multiple accept=".jpg,.jpeg,.png,.pdf" (change)="onFileInput($event)" />
-            <span class="dropzone__icon"><app-icon name="upload" [size]="22" /></span>
-            <strong>فایل‌ها را اینجا رها کنید یا برای انتخاب کلیک کنید</strong>
-            <small>JPG، PNG · حداکثر ۵ مگابایت برای هر فایل</small>
-            @if (uploading()) {
-              <span class="dropzone__uploading">در حال بارگذاری فایل...</span>
-            }
-          </label>
-
-          @if (attachments().length) {
-            <div class="attachments">
-              @for (file of attachments(); track file.id) {
-                <div class="attachment">
-                  <span class="attachment__icon"><app-icon name="paperclip" [size]="16" /></span>
-                  <div class="attachment__text">
-                    <strong>{{ file.fileName }}</strong>
-                    <small>{{ fileSize(file.size) }}</small>
-                  </div>
-                  <button type="button" class="icon-btn" (click)="removeAttachment(file.id)" aria-label="حذف">
-                    <app-icon name="trash" [size]="15" />
-                  </button>
-                </div>
-              }
-            </div>
-          }
-        </div>
-
-        <div class="wizard-actions">
-          <button type="button" class="btn btn--ghost" (click)="backToContacts()">بازگشت به مرحله قبل</button>
-          <button type="submit" class="btn btn--primary" [disabled]="saving()">
-            {{ saving() ? 'در حال ثبت...' : 'تکمیل ثبت ' + kindLabel() }}
-          </button>
-        </div>
-      </form>
+      @if (step() >= 5) {
+        <app-request-detail
+          [embedded]="true"
+          (loaded)="onDetailLoaded($event)"
+          (changed)="onDetailChanged($event)"
+        />
+      }
     </section>
-  }
+  </div>
 </div>
 
 @if (contactModalOpen() && lookups(); as lk) {

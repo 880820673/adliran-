@@ -1,5 +1,5 @@
-<div class="modal-backdrop" (click)="close()">
-  <div class="modal modal--wide" (click)="$event.stopPropagation()">
+<div class="modal-backdrop modal-backdrop--sheet" (click)="close()">
+  <div class="modal modal--sheet" (click)="$event.stopPropagation()">
     <header class="modal__head">
       <div>
         <h2 class="modal__title">{{ title }} {{ index.toLocaleString('fa-IR') }}</h2>
@@ -11,16 +11,17 @@
     </header>
 
     <form [formGroup]="form" (ngSubmit)="save()" novalidate>
-      <div class="field">
-        <label class="field__label" for="kind">نوع <span class="req">*</span></label>
-        <select id="kind" class="select" formControlName="kind" (change)="changeKind($any($event.target).value)">
-          @for (item of lookups.contactKinds; track item.value) {
-            <option [value]="item.value">{{ item.label }}</option>
-          }
-        </select>
-      </div>
+      <div class="modal-sheet__body">
+        <div class="field">
+          <label class="field__label" for="kind">نوع <span class="req">*</span></label>
+          <select id="kind" class="select" formControlName="kind" (change)="changeKind($any($event.target).value)">
+            @for (item of lookups.contactKinds; track item.value) {
+              <option [value]="item.value">{{ item.label }}</option>
+            }
+          </select>
+        </div>
 
-      <div class="contact-grid">
+        <div class="contact-grid">
         @if (isLegal()) {
           <div class="field" [class.field--error]="submitted() && !form.controls.companyName.value">
             <label class="field__label" for="companyName">نام شخص حقوقی <span class="req">*</span></label>
@@ -105,11 +106,12 @@
           </div>
         }
       </div>
+      </div>
 
       <div class="modal__actions">
         <button type="button" class="btn btn--ghost" (click)="close()">انصراف</button>
-        <button type="submit" class="btn btn--primary" [disabled]="loading()">
-          {{ loading() ? 'در حال ثبت...' : 'ثبت' }}
+        <button type="submit" class="btn btn--gold" [disabled]="loading()">
+          {{ loading() ? 'در حال ثبت...' : 'ثبت مخاطب' }}
         </button>
       </div>
     </form>

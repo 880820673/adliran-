@@ -1,118 +1,202 @@
-<div class="ticket-new">
-  <header class="page-head">
-    <div>
-      <h1>ثبت تیکت پشتیبانی جدید</h1>
-      <p>برای پیگیری موارد مرتبط با درخواست‌های دفتر</p>
-    </div>
-    <a routerLink="/office/tickets" class="btn btn--ghost btn--sm">
-      <app-icon name="chevron-right" [size]="16" />
-      بازگشت به تیکت‌ها
-    </a>
-  </header>
+<div class="ticket-new content">
+  <div class="workbench">
+    <aside class="workbench__aside">
+      <div class="rail card">
+        <span class="rail__eyebrow">تیکت پشتیبانی</span>
+        <strong class="rail__title">ثبت درخواست جدید</strong>
 
-  <div class="card form-card">
-    <div class="form-steps">
-      <span class="form-badge">
-        <app-icon name="ticket" [size]="15" />
-        شروع
-      </span>
-      <span class="form-steps__hint">در حال ثبت تیکت پشتیبانی</span>
-    </div>
-
-    @if (selectedRequest(); as request) {
-      <div class="request-banner">
-        <app-icon name="file-text" [size]="16" />
-        <span>
-          این تیکت برای درخواست با کد رهگیری <strong dir="ltr">{{ request.trackingCode }}</strong> ثبت می‌شود.
-        </span>
-        <a [routerLink]="['/office/requests', request.id]">
-          مشاهده درخواست
-          <app-icon name="external-link" [size]="14" />
-        </a>
-      </div>
-    }
-
-    <div class="field">
-      <label class="field__label">درخواست مرتبط <span class="req">*</span></label>
-      <select class="select" [value]="requestId()" (change)="setRequest($any($event.target).value)">
-        <option value="">انتخاب درخواست</option>
-        @for (item of requests(); track item.id) {
-          <option [value]="item.id" [selected]="item.id === requestId()">{{ item.trackingCode }} — {{ item.subject || item.kindLabel }}</option>
-        }
-      </select>
-      @if (loading()) {
-        <span class="field__hint">در حال دریافت درخواست‌های دفتر...</span>
-      }
-    </div>
-
-    <div class="field">
-      <label class="field__label">دسته‌بندی <span class="req">*</span></label>
-      <div class="category" [class.category--open]="categoryOpen()">
-        <button type="button" class="category__control" (click)="toggleCategory()">
-          <span [class.category__placeholder]="!category()">{{ category() || 'انتخاب دسته‌بندی' }}</span>
-          <app-icon name="chevron-down" [size]="16" />
-        </button>
-        @if (categoryOpen()) {
-          <div class="category__menu">
-            <div class="category__search">
-              <app-icon name="search" [size]="15" />
-              <input
-                type="text"
-                placeholder="جستجو"
-                [value]="categorySearch()"
-                (input)="setCategorySearch($any($event.target).value)"
-              />
+        <ol class="rail__steps">
+          <li class="rail__step rail__step--active">
+            <span class="rail__marker">۱</span>
+            <div class="rail__text">
+              <strong>درخواست مرتبط</strong>
+              <small>انتخاب پرونده‌ای که تیکت به آن مربوط است</small>
             </div>
-            <div class="category__list">
-              @for (option of filteredCategories(); track option.value) {
-                <button type="button" class="category__option" [class.active]="option.label === category()" (click)="pickCategory(option.label)">
-                  {{ option.label }}
-                </button>
-              } @empty {
-                <span class="category__empty">دسته‌بندی یافت نشد.</span>
+          </li>
+          <li class="rail__step">
+            <span class="rail__marker">۲</span>
+            <div class="rail__text">
+              <strong>دسته‌بندی و موضوع</strong>
+              <small>موضوع تیکت را دقیق مشخص کنید</small>
+            </div>
+          </li>
+          <li class="rail__step">
+            <span class="rail__marker">۳</span>
+            <div class="rail__text">
+              <strong>توضیحات و پیوست</strong>
+              <small>شرح کامل و مدارک پشتیبان</small>
+            </div>
+          </li>
+        </ol>
+      </div>
+
+      @if (selectedRequest(); as request) {
+        <div class="aside-ref">
+          <span class="aside-ref__eyebrow">درخواست انتخاب‌شده</span>
+          <strong dir="ltr" class="aside-ref__code">{{ request.trackingCode }}</strong>
+          <p>{{ request.subject || request.kindLabel }}</p>
+          <a [routerLink]="['/office/requests', request.id]">
+            مشاهده پرونده
+            <app-icon name="external-link" [size]="13" />
+          </a>
+        </div>
+      }
+
+      <div class="aside-note">
+        <app-icon name="clock" [size]="16" />
+        <span>پاسخ‌گویی در ساعات کاری و حداکثر تا ۲۴ ساعت پس از ثبت تیکت انجام می‌شود.</span>
+      </div>
+    </aside>
+
+    <section class="workbench__main">
+      <header class="workbench__head">
+        <span class="workbench__eyebrow">دفتر قضایی · پشتیبانی</span>
+        <h1>ثبت تیکت پشتیبانی</h1>
+        <p>برای پیگیری موارد مرتبط با درخواست‌های دفتر، فرم زیر را تکمیل کنید.</p>
+      </header>
+
+      <div class="form-block">
+        <div class="form-block__head">
+          <span class="form-block__num">۰۱</span>
+          <div>
+            <h2>اطلاعات تیکت</h2>
+            <p>درخواست مرتبط، دسته‌بندی و شرح مشکل را مشخص کنید.</p>
+          </div>
+        </div>
+
+        <div class="form-block__body">
+          <div class="form-row">
+            <label class="form-row__label" for="ticketRequest">
+              درخواست مرتبط
+              <span class="req">*</span>
+            </label>
+            <div class="form-row__control">
+              <select
+                id="ticketRequest"
+                class="select"
+                [value]="requestId()"
+                (change)="setRequest($any($event.target).value)"
+              >
+                <option value="">انتخاب درخواست</option>
+                @for (item of requests(); track item.id) {
+                  <option [value]="item.id" [selected]="item.id === requestId()">
+                    {{ item.trackingCode }} — {{ item.subject || item.kindLabel }}
+                  </option>
+                }
+              </select>
+              @if (loading()) {
+                <span class="form-row__hint">در حال دریافت درخواست‌های دفتر...</span>
               }
             </div>
           </div>
-        }
+
+          <div class="form-row">
+            <label class="form-row__label">
+              دسته‌بندی
+              <span class="req">*</span>
+            </label>
+            <div class="form-row__control">
+              <div class="category" [class.category--open]="categoryOpen()">
+                <button type="button" class="category__control" (click)="toggleCategory()">
+                  <span [class.category__placeholder]="!category()">{{ category() || 'انتخاب دسته‌بندی' }}</span>
+                  <app-icon name="chevron-down" [size]="16" />
+                </button>
+                @if (categoryOpen()) {
+                  <div class="category__menu">
+                    <div class="category__search">
+                      <app-icon name="search" [size]="15" />
+                      <input
+                        type="text"
+                        placeholder="جستجو"
+                        [value]="categorySearch()"
+                        (input)="setCategorySearch($any($event.target).value)"
+                      />
+                    </div>
+                    <div class="category__list">
+                      @for (option of filteredCategories(); track option.value) {
+                        <button
+                          type="button"
+                          class="category__option"
+                          [class.active]="option.label === category()"
+                          (click)="pickCategory(option.label)"
+                        >
+                          {{ option.label }}
+                        </button>
+                      } @empty {
+                        <span class="category__empty">دسته‌بندی یافت نشد.</span>
+                      }
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <label class="form-row__label" for="ticketSubject">
+              موضوع
+              <span class="req">*</span>
+            </label>
+            <div class="form-row__control">
+              <input
+                id="ticketSubject"
+                class="input"
+                type="text"
+                placeholder="موضوع تیکت را وارد کنید..."
+                [value]="subject()"
+                (input)="setSubject($any($event.target).value)"
+              />
+            </div>
+          </div>
+
+          <div class="form-row form-row--stack">
+            <label class="form-row__label" for="ticketDescription">
+              توضیحات
+              <span class="req">*</span>
+            </label>
+            <div class="form-row__control">
+              <textarea
+                id="ticketDescription"
+                class="textarea"
+                rows="6"
+                placeholder="توضیحات کامل را وارد کنید..."
+                [value]="description()"
+                (input)="setDescription($any($event.target).value)"
+              ></textarea>
+              <span class="form-row__hint">{{ description().length.toLocaleString('fa-IR') }} کاراکتر</span>
+            </div>
+          </div>
+
+          <div class="form-row form-row--stack">
+            <label class="form-row__label">پیوست</label>
+            <div class="form-row__control">
+              <div class="upload-box">
+                <span class="upload-box__icon"><app-icon name="upload" [size]="20" /></span>
+                <strong>فایل‌ها را اینجا رها کنید یا برای انتخاب کلیک کنید</strong>
+                <p>JPG، PNG یا PDF · حداکثر ۵ مگابایت برای هر فایل</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-foot">
+          <span class="form-foot__meta">تیکت پس از ثبت در فهرست تیکت‌های دفتر نمایش داده می‌شود.</span>
+          <div class="form-foot__actions">
+            <a routerLink="/office/tickets" class="btn btn--ghost">
+              <app-icon name="chevron-right" [size]="16" />
+              بازگشت
+            </a>
+            <button type="button" class="btn btn--gold" [disabled]="saving()" (click)="submit()">
+              @if (saving()) {
+                در حال ثبت...
+              } @else {
+                <app-icon name="ticket" [size]="17" />
+                ثبت تیکت
+              }
+            </button>
+          </div>
+        </div>
       </div>
-    </div>
-
-    <div class="field">
-      <label class="field__label">موضوع <span class="req">*</span></label>
-      <input
-        class="input"
-        type="text"
-        placeholder="موضوع تیکت را وارد کنید..."
-        [value]="subject()"
-        (input)="setSubject($any($event.target).value)"
-      />
-    </div>
-
-    <div class="field">
-      <label class="field__label">توضیحات <span class="req">*</span></label>
-      <textarea
-        class="textarea"
-        rows="6"
-        placeholder="توضیحات کامل را وارد کنید..."
-        [value]="description()"
-        (input)="setDescription($any($event.target).value)"
-      ></textarea>
-      <span class="field__hint">{{ description().length.toLocaleString('fa-IR') }} کاراکتر</span>
-    </div>
-
-    <div class="upload-box">
-      <span class="upload-box__icon"><app-icon name="upload" [size]="22" /></span>
-      <strong>پیوست</strong>
-      <p>فایل‌ها را اینجا رها کنید یا برای انتخاب کلیک کنید</p>
-    </div>
-
-    <button type="button" class="btn btn--primary btn--block" [disabled]="saving()" (click)="submit()">
-      @if (saving()) {
-        در حال ثبت...
-      } @else {
-        <app-icon name="ticket" [size]="17" />
-        ثبت تیکت
-      }
-    </button>
+    </section>
   </div>
 </div>

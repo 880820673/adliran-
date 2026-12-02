@@ -16,7 +16,7 @@
   padding: 24px 28px;
   margin-bottom: 16px;
   background:
-    radial-gradient(500px 200px at 90% -40px, rgba(22, 72, 240, 0.1), transparent 70%),
+    radial-gradient(500px 200px at 90% -40px, rgba(18, 52, 95, 0.1), transparent 70%),
     #fff;
 }
 
@@ -64,7 +64,7 @@
   align-items: center;
   gap: 6px;
   align-self: flex-start;
-  background: #fff6ea;
+  background: #faf4e3;
   color: #b45309;
   border-radius: 999px;
   padding: 5px 12px;
@@ -92,7 +92,7 @@
   display: block;
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, #1648f0, #5b82ff);
+  background: linear-gradient(90deg, #12345f, #3a6ea8);
 }
 
 .hero__meta small {
@@ -144,7 +144,7 @@
   display: block;
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, #1648f0, #5b82ff);
+  background: linear-gradient(90deg, #12345f, #3a6ea8);
 }
 
 .metric small {
@@ -215,7 +215,7 @@
   display: block;
   width: 100%;
   border-radius: 8px 8px 0 0;
-  background: linear-gradient(180deg, #5b82ff, #1648f0);
+  background: linear-gradient(180deg, #3a6ea8, #12345f);
 }
 
 .week-col__label {

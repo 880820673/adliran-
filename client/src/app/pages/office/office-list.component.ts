@@ -50,6 +50,7 @@ export class OfficeListComponent implements OnInit {
     { value: 'AcceptedByOffice', label: 'پذیرفته شده توسط دفتر' },
     { value: 'NeedsRevision', label: 'نیازمند ویرایش' },
     { value: 'Revised', label: 'ویرایش شده' },
+    { value: 'AwaitingCourtFee', label: 'در انتظار پرداخت هزینه دادرسی' },
     { value: 'AwaitingSignature', label: 'در انتظار امضا' },
     { value: 'PaymentConfirmed', label: 'پرداخت تأییدشده' },
     { value: 'Completed', label: 'تکمیل شده' },

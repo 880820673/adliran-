@@ -7,10 +7,8 @@ import { ToastService } from '../../core/toast.service';
 import { IconComponent } from '../../shared/icon.component';
 import { JalaliPipe, JalaliLongPipe, TomanPipe } from '../../shared/pipes';
 
-type Tab = 'info' | 'tickets' | 'payments' | 'history';
+type Tab = 'content' | 'info' | 'history' | 'tickets';
 type ModalKind = 'revision' | 'reject' | 'approve' | null;
-
-const STEPS = ['ثبت درخواست', 'بررسی دفتر', 'پرداخت', 'امضا', 'سند نهایی'];
 
 @Component({
   selector: 'app-office-request-detail',
@@ -19,7 +17,7 @@ const STEPS = ['ثبت درخواست', 'بررسی دفتر', 'پرداخت', '
   styleUrl: './office-request-detail.component.scss',
 })
 export class OfficeRequestDetailComponent implements OnInit {
-  private readonly api = inject(ApiService);
+  readonly api = inject(ApiService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
@@ -29,20 +27,82 @@ export class OfficeRequestDetailComponent implements OnInit {
   readonly tickets = signal<OfficeTicketSummary[]>([]);
   readonly loading = signal(true);
   readonly busy = signal(false);
-  readonly tab = signal<Tab>('info');
+  readonly tab = signal<Tab>('content');
   readonly modal = signal<ModalKind>(null);
   readonly note = signal('');
 
-  readonly steps = STEPS;
   readonly statusClass = statusClass;
   readonly tabs: { key: Tab; label: string; icon: string }[] = [
-    { key: 'info', label: 'اطلاعات پرونده', icon: 'file-text' },
-    { key: 'tickets', label: 'تیکت‌ها', icon: 'ticket' },
-    { key: 'payments', label: 'پرداخت‌ها', icon: 'wallet' },
+    { key: 'content', label: 'موضوع و محتوا', icon: 'file-text' },
+    { key: 'info', label: 'اطلاعات و طرفین', icon: 'user' },
     { key: 'history', label: 'سوابق', icon: 'clock' },
+    { key: 'tickets', label: 'تیکت‌ها', icon: 'message' },
   ];
 
-  readonly activeStep = computed(() => this.detail()?.currentStep ?? 1);
+  readonly attachmentCount = computed(() => {
+    const d = this.detail();
+    if (!d) return 0;
+    return d.attachments.length + (d.powerOfAttorneyUrl ? 1 : 0) + (d.representativeDocUrl ? 1 : 0);
+  });
+
+  readonly actionTitle = computed(() => {
+    const d = this.detail();
+    if (!d) return '';
+    if (d.status === 'AwaitingOffice' && !d.isClaimed) return 'در انتظار پذیرش دفتر';
+    switch (d.status) {
+      case 'AwaitingOffice':
+        return 'در حال بررسی در دفتر';
+      case 'AcceptedByOffice':
+        return 'بررسی نهایی در دفتر';
+      case 'Revised':
+        return 'بازبینی پس از اصلاح';
+      case 'AwaitingCourtFee':
+        return 'در انتظار پرداخت هزینه دادرسی';
+      case 'AwaitingSignature':
+      case 'PaymentConfirmed':
+        return 'در انتظار امضای شهروند';
+      case 'Completed':
+        return 'سند نهایی صادر شده';
+      case 'Archived':
+        return 'پرونده بایگانی شده';
+      case 'Rejected':
+        return 'درخواست رد شده';
+      case 'NeedsRevision':
+        return 'در انتظار اصلاح توسط شهروند';
+      default:
+        return 'پیگیری وضعیت پرونده';
+    }
+  });
+
+  readonly actionHint = computed(() => {
+    const d = this.detail();
+    if (!d) return '';
+    if (d.status === 'AwaitingOffice' && !d.isClaimed) {
+      return 'برای شروع بررسی، درخواست را به کارتابل دفتر اضافه کنید.';
+    }
+    switch (d.status) {
+      case 'AwaitingOffice':
+      case 'AcceptedByOffice':
+        return 'مدارک و متن درخواست را بررسی کنید و نتیجه را ثبت کنید.';
+      case 'Revised':
+        return 'کاربر اصلاحات را ثبت کرده است؛ نتیجهٔ بازبینی را اعلام کنید.';
+      case 'AwaitingCourtFee':
+        return 'پرونده تأیید شده و منتظر پرداخت هزینه دادرسی توسط شهروند است.';
+      case 'AwaitingSignature':
+      case 'PaymentConfirmed':
+        return 'سند برای امضای الکترونیکی به شهروند ارسال شده است.';
+      case 'Completed':
+        return 'سند نهایی صادر شده و پرونده قابل آرشیو است.';
+      case 'Archived':
+        return 'این پرونده در بایگانی دفتر قرار دارد.';
+      case 'Rejected':
+        return 'درخواست توسط دفتر رد شده است.';
+      case 'NeedsRevision':
+        return 'در انتظار ثبت اصلاحات توسط شهروند است.';
+      default:
+        return 'آخرین وضعیت پرونده از همین صفحه قابل پیگیری است.';
+    }
+  });
 
   readonly canClaim = computed(() => {
     const d = this.detail();
@@ -52,13 +112,19 @@ export class OfficeRequestDetailComponent implements OnInit {
     const status = this.detail()?.status;
     return status === 'AcceptedByOffice' || status === 'Revised';
   });
-  readonly canConfirmPayment = computed(() => {
-    const d = this.detail();
-    return !!d && d.isPaid && d.status === 'AcceptedByOffice';
+  readonly courtFeePaid = computed(() => {
+    const status = this.detail()?.status;
+    return status === 'AwaitingSignature' || status === 'Completed' || status === 'Archived';
+  });
+  readonly courtFeeLabel = computed(() => {
+    const status = this.detail()?.status;
+    if (status === 'AwaitingCourtFee') return 'در انتظار پرداخت';
+    if (this.courtFeePaid()) return 'پرداخت شده';
+    return 'پس از تأیید دفتر';
   });
   readonly canArchive = computed(() => {
     const status = this.detail()?.status;
-    return status === 'Completed' || status === 'AwaitingSignature' || status === 'PaymentConfirmed';
+    return status === 'Completed';
   });
   readonly hasRevision = computed(() => !!this.detail()?.revisionNote);
 
@@ -142,18 +208,10 @@ export class OfficeRequestDetailComponent implements OnInit {
       });
     } else if (kind === 'approve') {
       this.api.review(this.id, true, note).subscribe({
-        next: (detail) => this.afterAction(detail, 'درخواست تأیید شد و برای امضا ارسال شد.'),
+        next: (detail) => this.afterAction(detail, 'درخواست تأیید شد و برای پرداخت هزینه دادرسی ارسال شد.'),
         error: (error) => this.failAction(error, 'تأیید درخواست انجام نشد.'),
       });
     }
-  }
-
-  confirmPayment() {
-    this.busy.set(true);
-    this.api.confirmPayment(this.id).subscribe({
-      next: (detail) => this.afterAction(detail, 'پرداخت تأیید شد.'),
-      error: (error) => this.failAction(error, 'تأیید پرداخت انجام نشد.'),
-    });
   }
 
   archive() {
@@ -188,6 +246,12 @@ export class OfficeRequestDetailComponent implements OnInit {
       default:
         return 'chip--warning';
     }
+  }
+
+  fileSize(size: number) {
+    if (size < 1024) return `${size} بایت`;
+    if (size < 1024 * 1024) return `${(size / 1024).toFixed(0)} کیلوبایت`;
+    return `${(size / (1024 * 1024)).toFixed(1)} مگابایت`;
   }
 
   newTicket() {

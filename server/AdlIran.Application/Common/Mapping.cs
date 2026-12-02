@@ -1,7 +1,7 @@
-using AdlIran.Api.Contracts;
-using AdlIran.Api.Domain;
+using AdlIran.Application.Contracts;
+using AdlIran.Domain;
 
-namespace AdlIran.Api.Infrastructure;
+namespace AdlIran.Application.Common;
 
 public static class Mapping
 {
@@ -125,12 +125,15 @@ public static class Mapping
             Labels.KindDescription(request.Kind),
             request.Status.ToString(),
             Labels.Status(request.Status),
-            Labels.CurrentStep(request.Status),
+            request.Status == RequestStatus.Draft
+                ? Math.Max(request.CurrentStep, 1)
+                : Labels.CurrentStep(request.Status),
             Labels.Progress(request.Status),
             request.Subject,
             request.Content,
             request.Amount,
             request.IsPaid,
+            CourtFees.For(request.Kind),
             request.ApplicantType.ToString(),
             Labels.Applicant(request.ApplicantType),
             request.OfficeCode,

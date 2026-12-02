@@ -1,4 +1,4 @@
-﻿import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
@@ -49,7 +49,7 @@ export class LoginComponent {
     if (this.form.controls.mobile.invalid) return;
 
     if (!this.form.controls.agree.value) {
-      this.toast.error('برای ادامه، پذیرش قوانین و مقررات دادافزار الزامی است.');
+      this.toast.error('برای ادامه، پذیرش قوانین و مقررات عدل‌ایران الزامی است.');
       return;
     }
 
@@ -73,7 +73,7 @@ export class LoginComponent {
     this.submitted.set(true);
     if (this.form.controls.code.invalid) return;
     if (!this.form.controls.agree.value) {
-      this.toast.error('پذیرش قوانین و مقررات دادافزار الزامی است.');
+      this.toast.error('پذیرش قوانین و مقررات عدل‌ایران الزامی است.');
       return;
     }
 

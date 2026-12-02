@@ -10,358 +10,289 @@
       <span dir="ltr">{{ d.trackingCode }}</span>
     </div>
 
-    <header class="detail-head card">
+    <header class="detail-head detail-head--compact">
       <div class="detail-head__main">
-        <span class="kind-pill">{{ d.kindLabel }}</span>
-        <span class="status-pill" [class]="statusClass(d.status)">
-          <span class="status-pill__dot"></span>
-          {{ d.statusLabel }}
-        </span>
-        <h1>{{ d.subject || 'بدون موضوع' }}</h1>
-        <p>
-          درخواست‌دهنده: <strong>{{ d.citizen.fullName }}</strong>
-          · ثبت: {{ d.createdAt | jalaliLong }}
+        <div class="detail-head__title">
+          <span class="detail-eyebrow">{{ d.kindLabel }}</span>
+          <h1>{{ d.subject || 'بدون موضوع' }}</h1>
+          <span class="chip" [class]="statusClass(d.status)">{{ d.statusLabel }}</span>
+        </div>
+        <p class="detail-head__meta">
+          <span>درخواست‌دهنده:</span>
+          <strong>{{ d.citizen.fullName }}</strong>
+          <span class="detail-head__sep">·</span>
+          <span>ثبت در {{ d.createdAt | jalali }}</span>
           @if (d.officeName) {
-            · دفتر: {{ d.officeName }}
+            <span class="detail-head__sep">·</span>
+            <span>{{ d.officeName }}</span>
           }
         </p>
       </div>
       <div class="detail-head__actions">
-        @if (canClaim()) {
-          <button type="button" class="btn btn--primary btn--sm" [disabled]="busy()" (click)="claim()">
-            <app-icon name="check-circle" [size]="16" />
-            پذیرش درخواست
-          </button>
-        }
         <button type="button" class="btn btn--ghost btn--sm" (click)="newTicket()">
-          <app-icon name="plus" [size]="16" />
+          <app-icon name="plus" [size]="15" />
           ثبت تیکت
         </button>
       </div>
     </header>
 
-    <div class="stepper card">
-      @for (step of steps; track step; let i = $index) {
-        <div class="stepper__item" [class.stepper__item--done]="activeStep() > i + 1" [class.stepper__item--active]="activeStep() === i + 1">
-          <span class="stepper__circle">
-            @if (activeStep() > i + 1) {
-              <app-icon name="check" [size]="14" />
-            } @else {
-              {{ (i + 1).toLocaleString('fa-IR') }}
-            }
-          </span>
-          <span class="stepper__label">{{ step }}</span>
-        </div>
-        @if (i < steps.length - 1) {
-          <span class="stepper__line" [class.stepper__line--done]="activeStep() > i + 1"></span>
+    <section class="stage-action stage-action--manager">
+      <div class="stage-action__text">
+        <span class="stage-action__eyebrow">اقدام این مرحله</span>
+        <h2>{{ actionTitle() }}</h2>
+        <p>{{ actionHint() }}</p>
+      </div>
+      <div class="stage-action__actions">
+        @if (canClaim()) {
+          <button type="button" class="btn btn--gold btn--sm" [disabled]="busy()" (click)="claim()">
+            <app-icon name="check-circle" [size]="15" />
+            پذیرش درخواست
+          </button>
         }
-      }
-    </div>
-
-    <div class="detail-grid">
-      <div class="detail-main">
-        <div class="tabs card">
-          @for (item of tabs; track item.key) {
-            <button
-              type="button"
-              class="tabs__item"
-              [class.tabs__item--active]="tab() === item.key"
-              (click)="setTab(item.key)"
-            >
-              <app-icon [name]="item.icon" [size]="16" />
-              {{ item.label }}
-              @if (item.key === 'tickets' && tickets().length) {
-                <span class="tabs__count">{{ tickets().length.toLocaleString('fa-IR') }}</span>
-              }
-            </button>
-          }
-        </div>
-
-        @if (tab() === 'info') {
-          <div class="card panel">
-            <div class="panel__head">
-              <app-icon name="file-text" [size]="17" />
-              <h3>اطلاعات پرونده</h3>
-            </div>
-            <div class="info-grid">
-              <div class="info-item">
-                <span>کد پیگیری</span>
-                <strong dir="ltr">{{ d.trackingCode }}</strong>
-              </div>
-              <div class="info-item">
-                <span>نوع درخواست</span>
-                <strong>{{ d.kindLabel }}</strong>
-              </div>
-              <div class="info-item">
-                <span>وضعیت</span>
-                <strong>{{ d.statusLabel }}</strong>
-              </div>
-              <div class="info-item">
-                <span>نوع متقاضی</span>
-                <strong>{{ d.applicantTypeLabel }}</strong>
-              </div>
-              <div class="info-item">
-                <span>مبلغ خدمات</span>
-                <strong>{{ d.amount | toman }}</strong>
-              </div>
-              <div class="info-item">
-                <span>وضعیت پرداخت</span>
-                <strong>{{ d.isPaid ? 'پرداخت شده' : 'پرداخت نشده' }}</strong>
-              </div>
-              <div class="info-item">
-                <span>تاریخ ثبت</span>
-                <strong>{{ d.createdAt | jalaliLong }}</strong>
-              </div>
-              <div class="info-item">
-                <span>آخرین به‌روزرسانی</span>
-                <strong>{{ d.updatedAt | jalaliLong }}</strong>
-              </div>
-              @if (d.acceptedAt) {
-                <div class="info-item">
-                  <span>تاریخ پذیرش دفتر</span>
-                  <strong>{{ d.acceptedAt | jalaliLong }}</strong>
-                </div>
-              }
-              @if (d.dueAt) {
-                <div class="info-item">
-                  <span>مهلت رسیدگی</span>
-                  <strong>{{ d.dueAt | jalaliLong }}</strong>
-                </div>
-              }
-              @if (d.officeCode) {
-                <div class="info-item">
-                  <span>کد دفتر</span>
-                  <strong>{{ d.officeCode }}</strong>
-                </div>
-              }
-              <div class="info-item">
-                <span>تعداد مخاطبین</span>
-                <strong>{{ d.contacts.length.toLocaleString('fa-IR') }}</strong>
-              </div>
-            </div>
-
-            <div class="panel__divider"></div>
-
-            <div class="content-block">
-              <span class="content-block__label">موضوع و محتوای درخواست</span>
-              <p class="content-block__body">{{ d.content || 'محتوایی ثبت نشده است.' }}</p>
-            </div>
-
-            @if (d.revisionNote) {
-              <div class="notice notice--warning">
-                <app-icon name="alert-triangle" [size]="16" />
-                <div>
-                  <strong>موارد نیازمند اصلاح</strong>
-                  <p>{{ d.revisionNote }}</p>
-                </div>
-              </div>
-            }
-          </div>
-
-          <div class="card panel">
-            <div class="panel__head">
-              <app-icon name="users" [size]="17" />
-              <h3>مخاطبین درخواست</h3>
-            </div>
-            @if (d.contacts.length) {
-              <div class="contact-list">
-                @for (contact of d.contacts; track contact.id) {
-                  <div class="contact-row">
-                    <span class="contact-avatar">{{ contact.displayName.charAt(0) }}</span>
-                    <div class="contact-body">
-                      <strong>{{ contact.displayName }}</strong>
-                      <small>{{ contact.kindLabel }} · کد ملی: {{ contact.nationalCode || '—' }}</small>
-                    </div>
-                    <span class="contact-meta" dir="ltr">{{ contact.mobile || '' }}</span>
-                  </div>
-                }
-              </div>
-            } @else {
-              <p class="panel__empty">مخاطبی برای این درخواست ثبت نشده است.</p>
-            }
-          </div>
-
-          <div class="card panel">
-            <div class="panel__head">
-              <app-icon name="paperclip" [size]="17" />
-              <h3>مستندات و پیوست‌ها</h3>
-            </div>
-            @if (d.attachments.length) {
-              <div class="attach-list">
-                @for (file of d.attachments; track file.id) {
-                  <a class="attach-row" [href]="file.url" target="_blank" rel="noopener">
-                    <app-icon name="download" [size]="16" />
-                    <span>{{ file.fileName }}</span>
-                  </a>
-                }
-              </div>
-            } @else {
-              <p class="panel__empty">پیوستی بارگذاری نشده است.</p>
-            }
-          </div>
+        @if (canReview()) {
+          <button type="button" class="btn btn--gold btn--sm" [disabled]="busy()" (click)="openModal('approve')">
+            <app-icon name="file-signature" [size]="15" />
+            تأیید و ارسال برای پرداخت
+          </button>
+          <button type="button" class="btn btn--ghost btn--sm" [disabled]="busy()" (click)="openModal('revision')">
+            <app-icon name="edit" [size]="15" />
+            نیازمند اصلاح
+          </button>
+          <button type="button" class="btn btn--ghost btn--sm side-danger" [disabled]="busy()" (click)="openModal('reject')">
+            <app-icon name="x" [size]="15" />
+            رد درخواست
+          </button>
         }
-
-        @if (tab() === 'tickets') {
-          <div class="card panel">
-            <div class="panel__head">
-              <app-icon name="ticket" [size]="17" />
-              <h3>تیکت‌های مرتبط</h3>
-              <button type="button" class="btn btn--soft btn--sm panel__action" (click)="newTicket()">
-                <app-icon name="plus" [size]="15" />
-                ثبت تیکت جدید
-              </button>
-            </div>
-            @if (tickets().length) {
-              <div class="ticket-list">
-                @for (ticket of tickets(); track ticket.id) {
-                  <a class="ticket-row" [routerLink]="['/office/tickets', ticket.id]">
-                    <div class="ticket-row__main">
-                      <strong>{{ ticket.subject }}</strong>
-                      <small>
-                        {{ ticket.category }} · {{ ticket.messagesCount.toLocaleString('fa-IR') }} پیام
-                      </small>
-                    </div>
-                    <span class="chip" [class]="ticketStatusClass(ticket.status)">{{ ticket.statusLabel }}</span>
-                    <span class="ticket-row__date">{{ ticket.updatedAt | jalali }}</span>
-                  </a>
-                }
-              </div>
-            } @else {
-              <p class="panel__empty">تیکتی برای این درخواست ثبت نشده است.</p>
-            }
-          </div>
+        @if (canArchive()) {
+          <button type="button" class="btn btn--ghost btn--sm" [disabled]="busy()" (click)="archive()">
+            <app-icon name="archive" [size]="15" />
+            آرشیو درخواست
+          </button>
         }
-
-        @if (tab() === 'payments') {
-          <div class="card panel">
-            <div class="panel__head">
-              <app-icon name="wallet" [size]="17" />
-              <h3>اطلاعات پرداخت</h3>
-            </div>
-            <div class="payment-box" [class.payment-box--paid]="d.isPaid">
-              <div>
-                <span>مبلغ قابل پرداخت</span>
-                <strong>{{ d.amount | toman }}</strong>
-              </div>
-              <span class="chip" [class]="d.isPaid ? 'chip--success' : 'chip--warning'">
-                {{ d.isPaid ? 'پرداخت تأییدشده' : 'در انتظار پرداخت' }}
-              </span>
-            </div>
-            @if (d.paidAt) {
-              <p class="payment-date">تاریخ پرداخت: {{ d.paidAt | jalaliLong }}</p>
-            }
-            @if (canConfirmPayment()) {
-              <button type="button" class="btn btn--primary btn--sm" [disabled]="busy()" (click)="confirmPayment()">
-                <app-icon name="check-circle" [size]="15" />
-                تأیید پرداخت
-              </button>
-            }
-          </div>
-        }
-
-        @if (tab() === 'history') {
-          <div class="card panel">
-            <div class="panel__head">
-              <app-icon name="clock" [size]="17" />
-              <h3>سوابق و رویدادها</h3>
-            </div>
-            @if (d.events.length) {
-              <div class="timeline">
-                @for (event of d.events; track event.id) {
-                  <div class="timeline__item">
-                    <span class="timeline__dot"></span>
-                    <div class="timeline__body">
-                      <strong>{{ event.title }}</strong>
-                      @if (event.description) {
-                        <p>{{ event.description }}</p>
-                      }
-                      <small>
-                        {{ event.actor || 'سامانه' }} · {{ event.createdAt | jalaliLong }}
-                      </small>
-                    </div>
-                  </div>
-                }
-              </div>
-            } @else {
-              <p class="panel__empty">رویدادی ثبت نشده است.</p>
-            }
-          </div>
+        @if (!canClaim() && !canReview() && !canArchive()) {
+          <button type="button" class="btn btn--ghost btn--sm" (click)="load()">
+            <app-icon name="refresh" [size]="15" />
+            بروزرسانی
+          </button>
         }
       </div>
+    </section>
 
-      <aside class="detail-side">
-        <div class="card side-card">
-          <div class="side-card__head">
-            <app-icon name="info" [size]="17" />
-            <h3>وضعیت رسیدگی</h3>
-          </div>
-          <div class="side-status">
-            <span class="status-pill" [class]="statusClass(d.status)">
-              <span class="status-pill__dot"></span>
-              {{ d.statusLabel }}
-            </span>
-            <div class="progress">
-              <span class="progress__bar" [style.width.%]="d.progress"></span>
-            </div>
-            <p>{{ d.isClaimed ? 'این درخواست به دفتر شما اختصاص یافته و در حال پیگیری است.' : 'این درخواست هنوز توسط دفتری پذیرفته نشده است.' }}</p>
-          </div>
+    <section class="preview-strip">
+      <div class="preview-strip__item">
+        <span class="preview-strip__icon"><app-icon name="user" [size]="16" /></span>
+        <div>
+          <small>درخواست‌دهنده</small>
+          <strong>{{ d.citizen.fullName }}</strong>
+        </div>
+      </div>
+      <div class="preview-strip__item">
+        <span class="preview-strip__icon"><app-icon name="users" [size]="16" /></span>
+        <div>
+          <small>مخاطب</small>
+          <strong>{{ d.contacts.length ? d.contacts[0].displayName : 'ثبت نشده' }}</strong>
+        </div>
+      </div>
+      <div class="preview-strip__item">
+        <span class="preview-strip__icon"><app-icon name="paperclip" [size]="16" /></span>
+        <div>
+          <small>ضمائم</small>
+          <strong>{{ attachmentCount().toLocaleString('fa-IR') }} مورد</strong>
+        </div>
+      </div>
+      <div class="preview-strip__item">
+        <span class="preview-strip__icon"><app-icon name="file-text" [size]="16" /></span>
+        <div>
+          <small>نوع درخواست</small>
+          <strong>{{ d.applicantTypeLabel }}</strong>
+        </div>
+      </div>
+    </section>
 
-          <div class="side-actions">
-            @if (canClaim()) {
-              <button type="button" class="btn btn--primary btn--sm btn--block" [disabled]="busy()" (click)="claim()">
-                <app-icon name="check-circle" [size]="16" />
-                پذیرش درخواست
-              </button>
-            }
-            @if (canReview()) {
-              <button type="button" class="btn btn--primary btn--sm btn--block" [disabled]="busy()" (click)="openModal('approve')">
-                <app-icon name="file-signature" [size]="16" />
-                تأیید و ارسال برای امضا
-              </button>
-              <button type="button" class="btn btn--soft btn--sm btn--block" [disabled]="busy()" (click)="openModal('revision')">
-                <app-icon name="edit" [size]="16" />
-                اعلام نیازمند اصلاح
-              </button>
-              <button type="button" class="btn btn--ghost btn--sm btn--block side-danger" [disabled]="busy()" (click)="openModal('reject')">
-                <app-icon name="x" [size]="16" />
-                رد درخواست
-              </button>
-            }
-            @if (canConfirmPayment()) {
-              <button type="button" class="btn btn--soft btn--sm btn--block" [disabled]="busy()" (click)="confirmPayment()">
-                <app-icon name="wallet" [size]="16" />
-                تأیید پرداخت
-              </button>
-            }
-            @if (canArchive()) {
-              <button type="button" class="btn btn--ghost btn--sm btn--block" [disabled]="busy()" (click)="archive()">
-                <app-icon name="archive" [size]="16" />
-                آرشیو درخواست
-              </button>
-            }
-            <button type="button" class="btn btn--ghost btn--sm btn--block" (click)="newTicket()">
-              <app-icon name="ticket" [size]="16" />
-              ثبت تیکت پشتیبانی
-            </button>
-          </div>
+    <nav class="tabs tabs--compact">
+      @for (item of tabs; track item.key) {
+        <button
+          type="button"
+          class="tabs__item"
+          [class.tabs__item--active]="tab() === item.key"
+          (click)="setTab(item.key)"
+        >
+          <app-icon [name]="item.icon" [size]="15" />
+          {{ item.label }}
+          @if (item.key === 'tickets' && tickets().length) {
+            <span class="tabs__count">{{ tickets().length.toLocaleString('fa-IR') }}</span>
+          }
+        </button>
+      }
+    </nav>
+
+    @if (tab() === 'content') {
+      <section class="preview-card">
+        <div class="preview-card__subject">
+          <small>موضوع</small>
+          <strong>{{ d.subject || 'بدون موضوع' }}</strong>
         </div>
 
-        <div class="card side-card">
-          <div class="side-card__head">
-            <app-icon name="user" [size]="17" />
-            <h3>درخواست‌دهنده</h3>
-          </div>
-          <div class="citizen-box">
-            <span class="citizen-box__avatar">{{ d.citizen.firstName.charAt(0) }}</span>
+        <div class="content-box content-box--preview">{{ d.content || 'محتوایی برای این درخواست ثبت نشده است.' }}</div>
+
+        @if (d.revisionNote) {
+          <div class="notice notice--warning">
+            <app-icon name="alert-triangle" [size]="16" />
             <div>
-              <strong>{{ d.citizen.fullName }}</strong>
-              <small>کد ملی: {{ d.citizen.nationalCode || '—' }}</small>
-              <small dir="ltr">{{ d.citizen.mobile }}</small>
+              <strong>موارد نیازمند اصلاح</strong>
+              <p>{{ d.revisionNote }}</p>
             </div>
           </div>
+        }
+
+        <div class="preview-card__files">
+          <span class="preview-card__files-title">
+            <app-icon name="paperclip" [size]="14" />
+            ضمائم
+          </span>
+          @if (d.powerOfAttorneyUrl) {
+            <a class="file-chip" [href]="api.fileUrl(d.powerOfAttorneyUrl)" target="_blank" rel="noopener">
+              <app-icon name="file-text" [size]="13" />
+              وکالت‌نامه
+            </a>
+          }
+          @if (d.representativeDocUrl) {
+            <a class="file-chip" [href]="api.fileUrl(d.representativeDocUrl)" target="_blank" rel="noopener">
+              <app-icon name="file-text" [size]="13" />
+              مدارک نمایندگی
+            </a>
+          }
+          @for (file of d.attachments; track file.id) {
+            <a class="file-chip" [href]="api.fileUrl(file.url)" target="_blank" rel="noopener">
+              <app-icon name="paperclip" [size]="13" />
+              {{ file.fileName }}
+              <small>{{ fileSize(file.size) }}</small>
+            </a>
+          }
+          @if (!attachmentCount()) {
+            <span class="docs__empty">مدرکی برای این درخواست ثبت نشده است.</span>
+          }
         </div>
-      </aside>
-    </div>
+      </section>
+    }
+    @if (tab() === 'info') {
+      <section class="preview-card">
+        <div class="info-person">
+          <span class="info-person__avatar">{{ d.citizen.firstName.charAt(0) }}</span>
+          <div class="info-person__text">
+            <strong>{{ d.citizen.fullName }}</strong>
+            <small>{{ d.citizen.mobile }} · {{ d.citizen.provinceName || '-' }}، {{ d.citizen.cityName || '-' }}</small>
+          </div>
+          <span class="chip chip--info">{{ d.applicantTypeLabel }}</span>
+        </div>
+
+        <div class="info-grid info-grid--compact">
+          <div class="info-field"><small>کد ملی</small><strong dir="ltr">{{ d.citizen.nationalCode || '-' }}</strong></div>
+          <div class="info-field"><small>موبایل</small><strong dir="ltr">{{ d.citizen.mobile }}</strong></div>
+          <div class="info-field"><small>نام پدر</small><strong>{{ d.citizen.fatherName || '-' }}</strong></div>
+          <div class="info-field"><small>تاریخ تولد</small><strong>{{ d.citizen.birthDate | jalali }}</strong></div>
+          <div class="info-field"><small>کد پستی</small><strong dir="ltr">{{ d.citizen.postalCode || '-' }}</strong></div>
+          <div class="info-field"><small>کد دفتر</small><strong dir="ltr">{{ d.officeCode || '-' }}</strong></div>
+          <div class="info-field info-field--full"><small>نشانی</small><strong>{{ d.citizen.address || '-' }}</strong></div>
+        </div>
+
+        <div class="info-payments">
+          <div class="payment-box" [class.payment-box--paid]="d.isPaid">
+            <div>
+              <span>هزینه خدمات</span>
+              <strong>{{ d.amount | toman }}</strong>
+            </div>
+            <span class="chip" [class]="d.isPaid ? 'chip--success' : 'chip--warning'">
+              {{ d.isPaid ? 'پرداخت شده' : 'پرداخت نشده' }}
+            </span>
+          </div>
+          <div class="payment-box" [class.payment-box--paid]="courtFeePaid()">
+            <div>
+              <span>هزینه دادرسی</span>
+              <strong>{{ d.courtFee | toman }}</strong>
+            </div>
+            <span class="chip" [class]="courtFeePaid() ? 'chip--success' : 'chip--warning'">
+              {{ courtFeeLabel() }}
+            </span>
+          </div>
+        </div>
+
+        @if (d.paidAt) {
+          <p class="payment-date">تاریخ پرداخت هزینه خدمات: {{ d.paidAt | jalaliLong }}</p>
+        }
+
+        <div class="info-contacts">
+          <div class="info-contacts__head">
+            <h3>طرف‌های سند</h3>
+            <span class="chip chip--neutral">{{ d.contacts.length.toLocaleString('fa-IR') }} مورد</span>
+          </div>
+          @if (d.contacts.length) {
+            @for (contact of d.contacts; track contact.id) {
+              <div class="info-contact">
+                <span class="info-contact__avatar">{{ contact.displayName.charAt(0) }}</span>
+                <div class="info-contact__text">
+                  <strong>{{ contact.displayName }}</strong>
+                  <small>{{ contact.kindLabel }} · {{ contact.nationalCode || contact.fidaCode || '-' }}</small>
+                </div>
+                <small class="info-contact__mobile" dir="ltr">{{ contact.mobile || '-' }}</small>
+              </div>
+            }
+          } @else {
+            <div class="empty-state">مخاطبی برای این درخواست ثبت نشده است.</div>
+          }
+        </div>
+      </section>
+    }
+    @if (tab() === 'history') {
+      <section class="preview-card">
+        @if (d.events.length) {
+          <div class="timeline">
+            @for (event of d.events; track event.id) {
+              <div class="timeline__item">
+                <span class="timeline__dot"></span>
+                <div class="timeline__body">
+                  <strong>{{ event.title }}</strong>
+                  @if (event.description) {
+                    <p>{{ event.description }}</p>
+                  }
+                  <small>{{ event.actor || 'سامانه' }} · {{ event.createdAt | jalaliLong }}</small>
+                </div>
+              </div>
+            }
+          </div>
+        } @else {
+          <div class="empty-state">رویدادی ثبت نشده است.</div>
+        }
+      </section>
+    }
+
+    @if (tab() === 'tickets') {
+      <section class="preview-card">
+        <div class="tickets-head">
+          <h3>تیکت‌های مرتبط</h3>
+          <button type="button" class="btn btn--soft btn--sm" (click)="newTicket()">
+            <app-icon name="plus" [size]="14" />
+            ثبت تیکت جدید
+          </button>
+        </div>
+        @if (tickets().length) {
+          <div class="ticket-list">
+            @for (ticket of tickets(); track ticket.id) {
+              <a class="ticket-row" [routerLink]="['/office/tickets', ticket.id]">
+                <div class="ticket-row__main">
+                  <strong>{{ ticket.subject }}</strong>
+                  <small>{{ ticket.category }} · {{ ticket.messagesCount.toLocaleString('fa-IR') }} پیام</small>
+                </div>
+                <span class="chip" [class]="ticketStatusClass(ticket.status)">{{ ticket.statusLabel }}</span>
+                <span class="ticket-row__date">{{ ticket.updatedAt | jalali }}</span>
+              </a>
+            }
+          </div>
+        } @else {
+          <div class="empty-state">تیکتی برای این درخواست ثبت نشده است.</div>
+        }
+      </section>
+    }
   }
 </div>
 
@@ -375,7 +306,7 @@
           } @else if (kind === 'reject') {
             رد درخواست
           } @else {
-            تأیید درخواست و ارسال برای امضا
+            تأیید درخواست و ارسال برای پرداخت هزینه دادرسی
           }
         </h3>
         <button type="button" class="icon-btn" (click)="closeModal()" aria-label="بستن">

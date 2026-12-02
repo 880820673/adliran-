@@ -12,6 +12,7 @@ export type RequestStatus =
   | 'NeedsRevision'
   | 'Revised'
   | 'PaymentConfirmed'
+  | 'AwaitingCourtFee'
   | 'Archived';
 
 export interface Option {
@@ -154,6 +155,7 @@ export interface RequestDetail {
   content?: string;
   amount: number;
   isPaid: boolean;
+  courtFee: number;
   applicantType: ApplicantType;
   applicantTypeLabel: string;
   officeCode?: string;

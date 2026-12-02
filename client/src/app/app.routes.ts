@@ -43,8 +43,7 @@ export const routes: Routes = [
       },
       {
         path: 'requests/:id',
-        loadComponent: () =>
-          import('./pages/request-detail/request-detail.component').then((m) => m.RequestDetailComponent),
+        redirectTo: 'requests/:id/wizard/4',
       },
       {
         path: 'contacts',
@@ -54,64 +53,6 @@ export const routes: Routes = [
         path: 'cartable',
         canActivate: [managerGuard],
         loadComponent: () => import('./pages/cartable/cartable.component').then((m) => m.CartableComponent),
-      },
-      {
-        path: 'office',
-        canActivate: [managerGuard],
-        loadComponent: () => import('./layout/office-shell.component').then((m) => m.OfficeShellComponent),
-        children: [
-          { path: '', pathMatch: 'full', redirectTo: 'pool' },
-          {
-            path: 'pool',
-            data: { scope: 'pool' },
-            loadComponent: () => import('./pages/office/office-list.component').then((m) => m.OfficeListComponent),
-          },
-          {
-            path: 'requests',
-            data: { scope: 'mine' },
-            loadComponent: () => import('./pages/office/office-list.component').then((m) => m.OfficeListComponent),
-          },
-          {
-            path: 'completed',
-            data: { scope: 'completed' },
-            loadComponent: () => import('./pages/office/office-list.component').then((m) => m.OfficeListComponent),
-          },
-          {
-            path: 'requests/:id',
-            loadComponent: () =>
-              import('./pages/office/office-request-detail.component').then((m) => m.OfficeRequestDetailComponent),
-          },
-          {
-            path: 'tickets',
-            loadComponent: () => import('./pages/office/office-tickets.component').then((m) => m.OfficeTicketsComponent),
-          },
-          {
-            path: 'tickets/new',
-            loadComponent: () => import('./pages/office/office-ticket-new.component').then((m) => m.OfficeTicketNewComponent),
-          },
-          {
-            path: 'tickets/:id',
-            loadComponent: () =>
-              import('./pages/office/office-ticket-detail.component').then((m) => m.OfficeTicketDetailComponent),
-          },
-          {
-            path: 'messages',
-            loadComponent: () => import('./pages/office/office-messages.component').then((m) => m.OfficeMessagesComponent),
-          },
-          {
-            path: 'reports',
-            loadComponent: () => import('./pages/office/office-reports.component').then((m) => m.OfficeReportsComponent),
-          },
-          {
-            path: 'performance',
-            loadComponent: () =>
-              import('./pages/office/office-performance.component').then((m) => m.OfficePerformanceComponent),
-          },
-          {
-            path: 'account',
-            loadComponent: () => import('./pages/office/office-account.component').then((m) => m.OfficeAccountComponent),
-          },
-        ],
       },
       {
         path: 'wallet',
@@ -124,6 +65,64 @@ export const routes: Routes = [
       {
         path: 'support',
         loadComponent: () => import('./pages/support/support.component').then((m) => m.SupportComponent),
+      },
+    ],
+  },
+  {
+    path: 'office',
+    canActivate: [managerGuard],
+    loadComponent: () => import('./layout/office-shell.component').then((m) => m.OfficeShellComponent),
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'pool' },
+      {
+        path: 'pool',
+        data: { scope: 'pool' },
+        loadComponent: () => import('./pages/office/office-list.component').then((m) => m.OfficeListComponent),
+      },
+      {
+        path: 'requests',
+        data: { scope: 'mine' },
+        loadComponent: () => import('./pages/office/office-list.component').then((m) => m.OfficeListComponent),
+      },
+      {
+        path: 'completed',
+        data: { scope: 'completed' },
+        loadComponent: () => import('./pages/office/office-list.component').then((m) => m.OfficeListComponent),
+      },
+      {
+        path: 'requests/:id',
+        loadComponent: () =>
+          import('./pages/office/office-request-detail.component').then((m) => m.OfficeRequestDetailComponent),
+      },
+      {
+        path: 'tickets',
+        loadComponent: () => import('./pages/office/office-tickets.component').then((m) => m.OfficeTicketsComponent),
+      },
+      {
+        path: 'tickets/new',
+        loadComponent: () => import('./pages/office/office-ticket-new.component').then((m) => m.OfficeTicketNewComponent),
+      },
+      {
+        path: 'tickets/:id',
+        loadComponent: () =>
+          import('./pages/office/office-ticket-detail.component').then((m) => m.OfficeTicketDetailComponent),
+      },
+      {
+        path: 'messages',
+        loadComponent: () => import('./pages/office/office-messages.component').then((m) => m.OfficeMessagesComponent),
+      },
+      {
+        path: 'reports',
+        loadComponent: () => import('./pages/office/office-reports.component').then((m) => m.OfficeReportsComponent),
+      },
+      {
+        path: 'performance',
+        loadComponent: () =>
+          import('./pages/office/office-performance.component').then((m) => m.OfficePerformanceComponent),
+      },
+      {
+        path: 'account',
+        loadComponent: () => import('./pages/office/office-account.component').then((m) => m.OfficeAccountComponent),
       },
     ],
   },

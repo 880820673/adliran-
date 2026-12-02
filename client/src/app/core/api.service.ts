@@ -1,5 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
+import { environment } from '../../environments/environment';
 import {
   Attachment,
   AuthResult,
@@ -19,8 +20,8 @@ import {
   User,
 } from './models';
 
-export const API_BASE = 'http://localhost:5080/api';
-export const FILE_BASE = 'http://localhost:5080';
+export const API_BASE = environment.apiBase;
+export const FILE_BASE = environment.fileBase;
 
 @Injectable({ providedIn: 'root' })
 export class ApiService {
@@ -96,6 +97,10 @@ export class ApiService {
 
   pay(requestId: string) {
     return this.http.post<RequestDetail>(`${API_BASE}/requests/${requestId}/pay`, {});
+  }
+
+  payCourtFee(requestId: string) {
+    return this.http.post<RequestDetail>(`${API_BASE}/requests/${requestId}/pay-court-fee`, {});
   }
 
   sign(requestId: string) {

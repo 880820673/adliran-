@@ -7,6 +7,12 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "server", "server", "{EB247A
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AdlIran.Api", "server\AdlIran.Api\AdlIran.Api.csproj", "{A8B00902-8ACA-48BA-98D0-140851CBF669}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AdlIran.Domain", "server\AdlIran.Domain\AdlIran.Domain.csproj", "{71DD9B05-8949-4DB4-AE37-1DE61EBC939B}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AdlIran.Application", "server\AdlIran.Application\AdlIran.Application.csproj", "{6D2DC77D-2A6E-422C-9C0B-BF6FCC2E6E30}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AdlIran.Infrastructure", "server\AdlIran.Infrastructure\AdlIran.Infrastructure.csproj", "{E9CDCFF0-806E-4E55-9E26-26DC629AA446}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -20,8 +26,23 @@ Global
 		{A8B00902-8ACA-48BA-98D0-140851CBF669}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{A8B00902-8ACA-48BA-98D0-140851CBF669}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{A8B00902-8ACA-48BA-98D0-140851CBF669}.Release|Any CPU.Build.0 = Release|Any CPU
+		{71DD9B05-8949-4DB4-AE37-1DE61EBC939B}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{71DD9B05-8949-4DB4-AE37-1DE61EBC939B}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{71DD9B05-8949-4DB4-AE37-1DE61EBC939B}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{71DD9B05-8949-4DB4-AE37-1DE61EBC939B}.Release|Any CPU.Build.0 = Release|Any CPU
+		{6D2DC77D-2A6E-422C-9C0B-BF6FCC2E6E30}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{6D2DC77D-2A6E-422C-9C0B-BF6FCC2E6E30}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{6D2DC77D-2A6E-422C-9C0B-BF6FCC2E6E30}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{6D2DC77D-2A6E-422C-9C0B-BF6FCC2E6E30}.Release|Any CPU.Build.0 = Release|Any CPU
+		{E9CDCFF0-806E-4E55-9E26-26DC629AA446}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{E9CDCFF0-806E-4E55-9E26-26DC629AA446}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{E9CDCFF0-806E-4E55-9E26-26DC629AA446}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{E9CDCFF0-806E-4E55-9E26-26DC629AA446}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{A8B00902-8ACA-48BA-98D0-140851CBF669} = {EB247A3B-89D5-43B7-8F40-B1DCB5C6E46D}
+		{71DD9B05-8949-4DB4-AE37-1DE61EBC939B} = {EB247A3B-89D5-43B7-8F40-B1DCB5C6E46D}
+		{6D2DC77D-2A6E-422C-9C0B-BF6FCC2E6E30} = {EB247A3B-89D5-43B7-8F40-B1DCB5C6E46D}
+		{E9CDCFF0-806E-4E55-9E26-26DC629AA446} = {EB247A3B-89D5-43B7-8F40-B1DCB5C6E46D}
 	EndGlobalSection
 EndGlobal

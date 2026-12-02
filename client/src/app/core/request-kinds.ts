@@ -69,6 +69,7 @@ export function statusClass(status: RequestStatus | string): string {
     case 'NeedsRevision':
     case 'Draft':
     case 'AwaitingPayment':
+    case 'AwaitingCourtFee':
       return 'chip--warning';
     case 'AwaitingOffice':
     case 'AcceptedByOffice':
@@ -82,17 +83,41 @@ export function statusClass(status: RequestStatus | string): string {
 }
 
 export function canContinue(status: RequestStatus | string): boolean {
-  return status === 'Draft' || status === 'AwaitingPayment' || status === 'NeedsRevision';
+  return (
+    status === 'Draft' ||
+    status === 'AwaitingPayment' ||
+    status === 'NeedsRevision' ||
+    status === 'AwaitingCourtFee' ||
+    status === 'AwaitingSignature' ||
+    status === 'PaymentConfirmed'
+  );
 }
 
 export function wizardPath(request: { id: string; status: string; currentStep: number }): string {
-  if (request.status === 'NeedsRevision') {
-    return `/requests/${request.id}/wizard/2`;
+  const base = `/requests/${request.id}/wizard`;
+  switch (request.status) {
+    case 'Draft':
+      if (request.currentStep >= 4) return `${base}/4`;
+      if (request.currentStep === 3) return `${base}/3`;
+      return `${base}/2`;
+    case 'NeedsRevision':
+      return `${base}/3`;
+    case 'AwaitingPayment':
+      return `${base}/5`;
+    case 'AwaitingOffice':
+    case 'AcceptedByOffice':
+    case 'Revised':
+    case 'Rejected':
+      return `${base}/6`;
+    case 'AwaitingCourtFee':
+      return `${base}/7`;
+    case 'PaymentConfirmed':
+    case 'AwaitingSignature':
+      return `${base}/8`;
+    case 'Completed':
+    case 'Archived':
+      return `${base}/9`;
+    default:
+      return `${base}/4`;
   }
-  if (request.status === 'Draft') {
-    if (request.currentStep >= 4) return `/requests/${request.id}`;
-    const step = request.currentStep === 3 ? 3 : 2;
-    return `/requests/${request.id}/wizard/${step}`;
-  }
-  return `/requests/${request.id}`;
 }

@@ -1,26 +1,29 @@
 <div class="choose content">
-  <header class="page-head">
-    <div>
-      <h1>ثبت درخواست جدید</h1>
-      <p>نوع درخواست را انتخاب کنید.</p>
-    </div>
-    <a routerLink="/dashboard" class="btn btn--ghost btn--sm">
-      <app-icon name="home" [size]="16" />
+  <header class="workbench__head choose__head">
+    <span class="workbench__eyebrow">درخواست جدید</span>
+    <h1>چه سندی می‌خواهید ثبت کنید؟</h1>
+    <p>نوع سند را انتخاب کنید تا فرم اختصاصی همان سند باز شود. در هر مرحله می‌توانید به عقب برگردید.</p>
+    <a routerLink="/dashboard" class="choose__back">
+      <app-icon name="chevron-right" [size]="14" />
       بازگشت به داشبورد
     </a>
   </header>
 
-  <div class="choose-grid">
-    @for (item of kinds; track item.kind) {
-      <a class="choose-card card" [routerLink]="['/requests/new', item.kind]">
-        <div class="choose-card__head">
-          <h2>{{ item.title }}</h2>
-          <span class="choose-card__icon" [class]="'choose-card__icon--' + item.tone">
-            <app-icon [name]="item.icon" [size]="21" />
-          </span>
-        </div>
-        <p>{{ item.description }}</p>
-        <span class="choose-card__cta">
+  <div class="service-list">
+    @for (item of kinds; track item.kind; let i = $index) {
+      <a class="service-row" [routerLink]="['/requests/new', item.kind]">
+        <span class="service-row__index">{{ ['۱', '۲', '۳', '۴'][i] }}</span>
+
+        <span class="service-row__icon" [class]="'service-row__icon--' + item.tone">
+          <app-icon [name]="item.icon" [size]="21" />
+        </span>
+
+        <span class="service-row__text">
+          <strong>{{ item.title }}</strong>
+          <small>{{ item.description }}</small>
+        </span>
+
+        <span class="service-row__cta">
           شروع ثبت
           <app-icon name="arrow-left" [size]="15" />
         </span>

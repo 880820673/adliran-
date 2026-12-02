@@ -4,7 +4,7 @@
 
 <aside class="sidebar" [class.sidebar--open]="mobileMenu()">
   <div class="sidebar__brand">
-    <app-logo />
+    <app-logo [light]="true" />
   </div>
 
   <a routerLink="/requests/new" class="btn btn--primary sidebar__cta" (click)="closeMenus()">

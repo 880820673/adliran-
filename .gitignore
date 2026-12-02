@@ -32,3 +32,7 @@ yarn-error.log*
 # ---------- OS / editor ----------
 Thumbs.db
 .DS_Store
+
+# ---------- Deployment artifacts ----------
+adliran-publish.zip
+**/Properties/PublishProfiles/

@@ -1,19 +1,21 @@
 using System.Text;
 using System.Text.Json.Serialization;
-using AdlIran.Api.Data;
 using AdlIran.Api.Endpoints;
-using AdlIran.Api.Infrastructure;
+using AdlIran.Api.Middleware;
+using AdlIran.Application;
+using AdlIran.Infrastructure;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlite(builder.Configuration.GetConnectionString("Default") ?? "Data Source=Data/adliran.db"));
+var webRoot = builder.Environment.WebRootPath ?? Path.Combine(builder.Environment.ContentRootPath, "wwwroot");
+var uploadsRoot = Path.Combine(webRoot, "uploads");
 
-builder.Services.AddSingleton<JwtService>();
+builder.Services.AddApplication();
+builder.Services.AddInfrastructure(builder.Configuration, uploadsRoot);
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("Client", policy => policy
@@ -82,14 +84,10 @@ builder.Services.AddSwaggerGen(options =>
 
 var app = builder.Build();
 
-using (var scope = app.Services.CreateScope())
-{
-    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    db.Database.EnsureCreated();
-    DbSeeder.Seed(db);
-}
+app.UseMiddleware<AppExceptionMiddleware>();
 
-Directory.CreateDirectory(Path.Combine(app.Environment.ContentRootPath, "wwwroot", "uploads"));
+app.Services.InitializeDatabase();
+Directory.CreateDirectory(uploadsRoot);
 
 if (app.Environment.IsDevelopment())
 {
@@ -102,6 +100,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseCors("Client");
+app.UseDefaultFiles();
 app.UseStaticFiles();
 app.UseAuthentication();
 app.UseAuthorization();
@@ -117,5 +116,7 @@ app.MapRequestEndpoints();
 app.MapCartableEndpoints();
 app.MapOfficeEndpoints();
 app.MapUploadEndpoints();
+
+app.MapFallbackToFile("index.html");
 
 app.Run();

@@ -54,6 +54,6 @@ export class DashboardComponent implements OnInit {
   statusClass = statusClass;
 
   stepLabel(request: RequestSummary) {
-    return `مرحله‌ی ${request.currentStep.toLocaleString('fa-IR')} از ۵`;
+    return `مرحله‌ی ${request.currentStep.toLocaleString('fa-IR')} از ۹`;
   }
 }

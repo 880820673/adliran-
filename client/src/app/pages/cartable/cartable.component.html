@@ -82,7 +82,7 @@
             <span class="date">{{ item.submittedAt || item.updatedAt | jalali }}</span>
             <span class="amount">{{ item.amount | toman }}</span>
             <span class="contacts-count">{{ item.contactsCount.toLocaleString('fa-IR') }} نفر</span>
-            <a class="btn btn--soft btn--sm" [routerLink]="['/requests', item.id]">بررسی</a>
+            <a class="btn btn--soft btn--sm" [routerLink]="['/office/requests', item.id]">بررسی</a>
           </div>
         }
       </div>

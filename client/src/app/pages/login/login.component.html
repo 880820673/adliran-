@@ -80,18 +80,18 @@
 
           <label class="checkbox auth__terms">
             <input type="checkbox" formControlName="agree" />
-            <span>قوانین و مقررات دادافزار را خوانده‌ام و می‌پذیرم.</span>
+            <span>قوانین و مقررات عدل‌ایران را خوانده‌ام و می‌پذیرم.</span>
           </label>
 
           @if (mode() === 'phone') {
-            <button type="submit" class="btn btn--primary btn--block auth__submit" [disabled]="loading()">
+            <button type="submit" class="btn btn--gold btn--block auth__submit" [disabled]="loading()">
               {{ loading() ? 'در حال ارسال...' : 'دریافت کد ورود' }}
             </button>
             <button type="button" class="auth__switch" (click)="setMode('password')">ورود با رمز عبور</button>
           }
 
           @if (mode() === 'code') {
-            <button type="submit" class="btn btn--primary btn--block auth__submit" [disabled]="loading()">
+            <button type="submit" class="btn btn--gold btn--block auth__submit" [disabled]="loading()">
               {{ loading() ? 'در حال بررسی...' : 'تأیید و ورود' }}
             </button>
             <div class="auth__row">
@@ -101,7 +101,7 @@
           }
 
           @if (mode() === 'password') {
-            <button type="submit" class="btn btn--primary btn--block auth__submit" [disabled]="loading()">
+            <button type="submit" class="btn btn--gold btn--block auth__submit" [disabled]="loading()">
               {{ loading() ? 'در حال ورود...' : 'ورود به حساب' }}
             </button>
             <button type="button" class="auth__switch" (click)="setMode('phone')">ورود با کد یکبار مصرف</button>
@@ -126,10 +126,10 @@
 
     <section class="hero-panel" aria-hidden="true">
       <div class="hero-panel__grid"></div>
-      <div class="hero-panel__brand"><app-logo /></div>
+      <div class="hero-panel__brand"><app-logo [light]="true" /></div>
 
       <div class="hero-panel__content">
-        <h2>خدمات قضایی، حالا<br />غیرحضوری و ساده</h2>
+        <h2>خدمات قضایی، حالا<br /><span class="accent">غیرحضوری و ساده</span></h2>
         <p>شفاف <span>·</span> چابک <span>·</span> همراه</p>
       </div>
 
@@ -139,8 +139,8 @@
             <strong>مسیر شما تا ثبت سند</strong>
             <span class="journey-card__chip">در حال بررسی</span>
           </div>
-          <p>اظهارنامه · مرحله‌ی ۲ از ۵ · بررسی دفتر</p>
-          <div class="progress"><span style="width: 42%"></span></div>
+          <p>اظهارنامه · مرحله‌ی ۶ از ۹ · بررسی دفتر</p>
+          <div class="progress"><span style="width: 60%"></span></div>
         </div>
         <div class="secure-card">
           <div class="secure-card__icon"><app-icon name="shield-check" [size]="22" /></div>

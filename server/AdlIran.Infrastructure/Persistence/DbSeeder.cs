@@ -1,8 +1,7 @@
-using AdlIran.Api.Data;
-using AdlIran.Api.Domain;
-using AdlIran.Api.Infrastructure;
+using AdlIran.Domain;
+using AdlIran.Infrastructure.Security;
 
-namespace AdlIran.Api.Data;
+namespace AdlIran.Infrastructure.Persistence;
 
 public static class DbSeeder
 {
@@ -33,7 +32,7 @@ public static class DbSeeder
         {
             Id = Guid.Parse("11111111-1111-1111-1111-111111111111"),
             Mobile = "09121234567",
-            PasswordHash = PasswordHasher.Hash("123456"),
+            PasswordHash = new PasswordHasher().Hash("123456"),
             FirstName = "حامد",
             LastName = "شریف زاده باجگیران",
             NationalCode = "0860132617",
@@ -53,7 +52,7 @@ public static class DbSeeder
         {
             Id = Guid.Parse("22222222-2222-2222-2222-222222222222"),
             Mobile = "09120000000",
-            PasswordHash = PasswordHasher.Hash("123456"),
+            PasswordHash = new PasswordHasher().Hash("123456"),
             FirstName = "مجتبی",
             LastName = "اسلامی نژاد",
             NationalCode = "0012345678",
@@ -409,3 +408,4 @@ public static class DbSeeder
         db.SaveChanges();
     }
 }
+

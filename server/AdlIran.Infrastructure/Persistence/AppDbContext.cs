@@ -1,9 +1,10 @@
-using AdlIran.Api.Domain;
+using AdlIran.Application.Abstractions;
+using AdlIran.Domain;
 using Microsoft.EntityFrameworkCore;
 
-namespace AdlIran.Api.Data;
+namespace AdlIran.Infrastructure.Persistence;
 
-public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
+public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options), IApplicationDbContext
 {
     public DbSet<User> Users => Set<User>();
     public DbSet<Province> Provinces => Set<Province>();

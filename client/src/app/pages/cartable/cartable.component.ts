@@ -37,7 +37,7 @@ export class CartableComponent implements OnInit {
     return {
       pending: this.pending().length,
       completed: all.filter((item) => item.status === 'Completed').length,
-      approved: all.filter((item) => item.status === 'AwaitingSignature').length,
+      approved: all.filter((item) => item.status === 'AwaitingCourtFee' || item.status === 'AwaitingSignature').length,
       total: all.length,
     };
   });

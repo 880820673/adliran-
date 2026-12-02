@@ -1,0 +1,87 @@
+using AdlIran.Application.Abstractions;
+using AdlIran.Application.Common;
+using AdlIran.Application.Contracts;
+using AdlIran.Domain;
+using Microsoft.EntityFrameworkCore;
+
+namespace AdlIran.Application.Services;
+
+public class CartableService(IApplicationDbContext db)
+{
+    public async Task<List<RequestSummaryDto>> GetCartableAsync(bool isManager, CancellationToken cancellationToken = default)
+    {
+        if (!isManager)
+        {
+            throw AppErrors.Forbidden();
+        }
+
+        var requests = await db.Requests
+            .Where(r => r.Status == RequestStatus.AwaitingOffice)
+            .Include(r => r.User)
+            .Include(r => r.Office)
+            .Include(r => r.RequestContacts).ThenInclude(rc => rc.Contact)
+            .Include(r => r.Attachments).ThenInclude(a => a.Attachment)
+            .Include(r => r.Tickets)
+            .OrderBy(r => r.SubmittedAt)
+            .ToListAsync(cancellationToken);
+
+        return requests.Select(r => r.ToSummary()).ToList();
+    }
+
+    public async Task<RequestDetailDto> ReviewAsync(Guid id, ReviewDto request, bool isManager, Guid officeId, string? actorName, CancellationToken cancellationToken = default)
+    {
+        if (!isManager)
+        {
+            throw AppErrors.Forbidden();
+        }
+
+        var entity = await db.Requests.FirstOrDefaultAsync(r => r.Id == id, cancellationToken);
+        if (entity is null)
+        {
+            throw AppErrors.NotFound();
+        }
+
+        if (entity.Status != RequestStatus.AwaitingOffice
+            && entity.Status != RequestStatus.AcceptedByOffice
+            && entity.Status != RequestStatus.Revised)
+        {
+            throw AppErrors.BadRequest("این درخواست در کارتابل بررسی قرار ندارد.");
+        }
+
+        entity.ReviewedAt = DateTime.UtcNow;
+        entity.UpdatedAt = DateTime.UtcNow;
+        entity.ReviewNote = request.Note;
+        entity.OfficeId ??= officeId;
+        entity.AcceptedAt ??= DateTime.UtcNow;
+        entity.DueAt ??= DateTime.UtcNow.AddHours(48);
+
+        if (request.Approve)
+        {
+            entity.Status = RequestStatus.AwaitingCourtFee;
+            entity.CurrentStep = 7;
+            db.RequestEvents.Add(new RequestEvent
+            {
+                RequestId = entity.Id,
+                Title = "تأیید در دفتر قضایی",
+                Description = string.IsNullOrWhiteSpace(request.Note) ? "درخواست توسط مدیر دفتر تأیید شد و برای پرداخت هزینه دادرسی آماده است." : request.Note,
+                Actor = actorName
+            });
+        }
+        else
+        {
+            entity.Status = RequestStatus.Rejected;
+            db.RequestEvents.Add(new RequestEvent
+            {
+                RequestId = entity.Id,
+                Title = "رد درخواست در دفتر قضایی",
+                Description = string.IsNullOrWhiteSpace(request.Note) ? "درخواست توسط مدیر دفتر رد شد." : request.Note,
+                Actor = actorName
+            });
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+
+        var detail = await db.LoadDetailAsync(id, cancellationToken);
+        return detail!.ToDetail();
+    }
+}

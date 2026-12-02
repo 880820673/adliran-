@@ -42,7 +42,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 8px 18px rgba(22, 72, 240, 0.22);
+  box-shadow: 0 8px 18px rgba(18, 52, 95, 0.22);
 }
 
 .profile-head__text {
@@ -158,10 +158,10 @@
   flex-direction: column;
   align-items: center;
   gap: 12px;
-  background: linear-gradient(135deg, #2f6bff, #1648f0);
+  background: linear-gradient(135deg, #1d4b8f, #12345f);
   border-radius: 14px;
   padding: 20px;
-  box-shadow: 0 12px 24px rgba(22, 72, 240, 0.2);
+  box-shadow: 0 12px 24px rgba(18, 52, 95, 0.2);
 }
 
 .qr-panel__code {
@@ -170,7 +170,7 @@
   background: #fff;
   border-radius: 10px;
   padding: 10px;
-  fill: #1648f0;
+  fill: #12345f;
 }
 
 .qr-panel__code-text {

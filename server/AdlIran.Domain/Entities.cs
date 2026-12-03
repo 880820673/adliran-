@@ -17,6 +17,8 @@ public class User
     public int? CityId { get; set; }
     public bool IsProfileComplete { get; set; }
     public UserRole Role { get; set; } = UserRole.Citizen;
+    public string? BaleChatId { get; set; }
+    public DateTime? BaleLinkedAt { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     public Province? Province { get; set; }
@@ -195,4 +197,29 @@ public class TicketMessageAttachment
 
     public TicketMessage? TicketMessage { get; set; }
     public Attachment? Attachment { get; set; }
+}
+
+public class BaleLinkCode
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid UserId { get; set; }
+    public string Code { get; set; } = string.Empty;
+    public DateTime ExpiresAt { get; set; }
+    public DateTime? UsedAt { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+    public User? User { get; set; }
+}
+
+public class BaleLoginCode
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid UserId { get; set; }
+    public string CodeHash { get; set; } = string.Empty;
+    public int Attempts { get; set; }
+    public DateTime ExpiresAt { get; set; }
+    public DateTime? UsedAt { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+    public User? User { get; set; }
 }

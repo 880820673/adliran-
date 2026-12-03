@@ -72,6 +72,29 @@ export interface AuthResult {
   requiresProfile: boolean;
 }
 
+export interface RequestCodeResult {
+  mobile: string;
+  exists: boolean;
+  devCode: string;
+  expiresIn: number;
+  message: string;
+  channel: 'bale' | 'demo';
+}
+
+export interface BaleStatus {
+  enabled: boolean;
+  linked: boolean;
+  linkedAt?: string;
+  botUsername?: string;
+}
+
+export interface BaleLinkCode {
+  code: string;
+  deepLink?: string;
+  botUsername?: string;
+  expiresIn: number;
+}
+
 export interface Contact {
   id: string;
   kind: ContactKind;

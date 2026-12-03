@@ -21,6 +21,8 @@ public interface IApplicationDbContext
     DbSet<TicketMessage> TicketMessages { get; }
     DbSet<TicketMessageAttachment> TicketMessageAttachments { get; }
     DbSet<AuditLog> AuditLogs { get; }
+    DbSet<BaleLinkCode> BaleLinkCodes { get; }
+    DbSet<BaleLoginCode> BaleLoginCodes { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

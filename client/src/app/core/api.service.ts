@@ -9,6 +9,8 @@ import {
   Attachment,
   AuditLog,
   AuthResult,
+  BaleLinkCode,
+  BaleStatus,
   Contact,
   Dashboard,
   Lookups,
@@ -20,6 +22,7 @@ import {
   OfficeTicketDetail,
   OfficeTicketSummary,
   PagedResult,
+  RequestCodeResult,
   RequestDetail,
   RequestSummary,
   SaveContact,
@@ -34,10 +37,19 @@ export class ApiService {
   private readonly http = inject(HttpClient);
 
   requestCode(mobile: string) {
-    return this.http.post<{ mobile: string; exists: boolean; devCode: string; expiresIn: number; message: string }>(
-      `${API_BASE}/auth/request-code`,
-      { mobile },
-    );
+    return this.http.post<RequestCodeResult>(`${API_BASE}/auth/request-code`, { mobile });
+  }
+
+  baleStatus() {
+    return this.http.get<BaleStatus>(`${API_BASE}/bale/status`);
+  }
+
+  baleLinkCode() {
+    return this.http.post<BaleLinkCode>(`${API_BASE}/bale/link-code`, {});
+  }
+
+  baleUnlink() {
+    return this.http.post<{ linked: boolean }>(`${API_BASE}/bale/unlink`, {});
   }
 
   verifyCode(mobile: string, code: string) {

@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AdlIran.Application.Services;
 
-public class OfficeService(IApplicationDbContext db)
+public class OfficeService(IApplicationDbContext db, BaleNotificationService notifications)
 {
     private const string OfficeCode = "4448";
 
@@ -166,6 +166,11 @@ public class OfficeService(IApplicationDbContext db)
         });
 
         await db.SaveChangesAsync(cancellationToken);
+        await notifications.NotifyCitizenRequestStatusAsync(
+            entity.Id,
+            Labels.Status(RequestStatus.AcceptedByOffice),
+            null,
+            cancellationToken);
         return await LoadDetailAsync(id, cancellationToken);
     }
 
@@ -224,6 +229,11 @@ public class OfficeService(IApplicationDbContext db)
         db.OfficeTickets.Add(ticket);
 
         await db.SaveChangesAsync(cancellationToken);
+        await notifications.NotifyCitizenRequestStatusAsync(
+            entity.Id,
+            Labels.Status(RequestStatus.NeedsRevision),
+            request.Note.Trim(),
+            cancellationToken);
         return await LoadDetailAsync(id, cancellationToken);
     }
 
@@ -249,6 +259,11 @@ public class OfficeService(IApplicationDbContext db)
         });
 
         await db.SaveChangesAsync(cancellationToken);
+        await notifications.NotifyCitizenRequestStatusAsync(
+            entity.Id,
+            Labels.Status(RequestStatus.Rejected),
+            request.Note,
+            cancellationToken);
         return await LoadDetailAsync(id, cancellationToken);
     }
 
@@ -279,6 +294,11 @@ public class OfficeService(IApplicationDbContext db)
         });
 
         await db.SaveChangesAsync(cancellationToken);
+        await notifications.NotifyCitizenRequestStatusAsync(
+            entity.Id,
+            Labels.Status(RequestStatus.AwaitingCourtFee),
+            null,
+            cancellationToken);
         return await LoadDetailAsync(id, cancellationToken);
     }
 
@@ -303,6 +323,11 @@ public class OfficeService(IApplicationDbContext db)
         });
 
         await db.SaveChangesAsync(cancellationToken);
+        await notifications.NotifyCitizenRequestStatusAsync(
+            entity.Id,
+            Labels.Status(RequestStatus.Archived),
+            null,
+            cancellationToken);
         return await LoadDetailAsync(id, cancellationToken);
     }
 
@@ -451,6 +476,7 @@ public class OfficeService(IApplicationDbContext db)
         });
 
         await db.SaveChangesAsync(cancellationToken);
+        await notifications.NotifyCitizenNewTicketAsync(ticket.Id, cancellationToken);
 
         return await LoadTicketAsync(ticket.Id, cancellationToken);
     }
@@ -487,6 +513,7 @@ public class OfficeService(IApplicationDbContext db)
 
         ticket.UpdatedAt = DateTime.UtcNow;
         await db.SaveChangesAsync(cancellationToken);
+        await notifications.NotifyCitizenTicketReplyAsync(ticket.Id, request.Body.Trim(), cancellationToken);
 
         return await LoadTicketAsync(id, cancellationToken);
     }

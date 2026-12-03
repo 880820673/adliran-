@@ -144,6 +144,61 @@
         </div>
       </div>
 
+      <section class="bale-card">
+        <div class="bale-card__head">
+          <span class="bale-card__icon"><app-icon name="send" [size]="18" /></span>
+          <div>
+            <h2>اتصال به بله</h2>
+            <p>دریافت کد ورود و اعلان تیکت‌ها و وضعیت درخواست از طریق بازوی بله.</p>
+          </div>
+          @if (bale()?.linked) {
+            <span class="bale-badge">متصل</span>
+          }
+        </div>
+
+        @if (bale(); as status) {
+          @if (!status.enabled) {
+            <p class="bale-card__hint">اتصال به بله هنوز توسط مدیر سامانه فعال نشده است.</p>
+          } @else if (status.linked) {
+            <p class="bale-card__text">
+              حساب شما به بله متصل است. از این پس کد ورود و اعلان‌های تیکت و وضعیت درخواست از طریق بله ارسال می‌شود.
+            </p>
+            <button type="button" class="btn btn--ghost btn--sm" [disabled]="baleBusy()" (click)="unlinkBale()">
+              {{ baleBusy() ? 'در حال انجام...' : 'قطع اتصال' }}
+            </button>
+          } @else {
+            <p class="bale-card__text">برای اتصال، کد اتصال بگیرید و آن را در بله برای بازوی عدل برتر ارسال کنید.</p>
+            <button type="button" class="btn btn--gold btn--sm" [disabled]="baleBusy()" (click)="requestBaleLink()">
+              <app-icon name="send" [size]="15" />
+              {{ baleBusy() ? 'در حال دریافت...' : 'دریافت کد اتصال' }}
+            </button>
+
+            @if (baleCode(); as link) {
+              <div class="bale-code">
+                <span>کد اتصال</span>
+                <strong dir="ltr">{{ link.code }}</strong>
+                <button type="button" class="link-btn" (click)="copyBaleCode()">کپی</button>
+              </div>
+              @if (link.deepLink) {
+                <a class="btn btn--ghost btn--sm" [href]="link.deepLink" target="_blank" rel="noopener">باز کردن بله</a>
+              }
+              <p class="bale-card__hint">
+                در بله به بازو پیام دهید:
+                <span dir="ltr">/start {{ link.code }}</span>
+              </p>
+              @if (link.botUsername) {
+                <p class="bale-card__hint">نام بازو: <span dir="ltr">@{{ link.botUsername }}</span></p>
+              }
+              <button type="button" class="link-btn" [disabled]="baleBusy()" (click)="refreshBale()">
+                اتصال را انجام دادم؛ بررسی وضعیت
+              </button>
+            }
+          }
+        } @else {
+          <p class="bale-card__hint">در حال بررسی وضعیت اتصال...</p>
+        }
+      </section>
+
       <div class="form-foot">
         <span class="form-foot__meta">
           <app-icon name="shield-check" [size]="14" />

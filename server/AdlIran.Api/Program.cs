@@ -155,6 +155,7 @@ app.MapCartableEndpoints();
 app.MapOfficeEndpoints();
 app.MapUploadEndpoints();
 app.MapAdminEndpoints();
+app.MapBaleEndpoints();
 
 app.MapFallbackToFile("index.html");
 

@@ -19,6 +19,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<TicketMessage> TicketMessages => Set<TicketMessage>();
     public DbSet<TicketMessageAttachment> TicketMessageAttachments => Set<TicketMessageAttachment>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+    public DbSet<BaleLinkCode> BaleLinkCodes => Set<BaleLinkCode>();
+    public DbSet<BaleLoginCode> BaleLoginCodes => Set<BaleLoginCode>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -37,6 +39,30 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         modelBuilder.Entity<User>()
             .HasIndex(u => u.Mobile)
             .IsUnique();
+
+        modelBuilder.Entity<User>()
+            .HasIndex(u => u.BaleChatId)
+            .IsUnique()
+            .HasFilter("[BaleChatId] IS NOT NULL");
+
+        modelBuilder.Entity<BaleLinkCode>(entity =>
+        {
+            entity.HasIndex(x => x.Code).IsUnique();
+            entity.HasIndex(x => x.ExpiresAt);
+            entity.HasOne(x => x.User)
+                .WithMany()
+                .HasForeignKey(x => x.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<BaleLoginCode>(entity =>
+        {
+            entity.HasIndex(x => new { x.UserId, x.CreatedAt });
+            entity.HasOne(x => x.User)
+                .WithMany()
+                .HasForeignKey(x => x.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
 
         modelBuilder.Entity<Province>()
             .HasMany(p => p.Cities)

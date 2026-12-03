@@ -43,7 +43,8 @@ public record RequestCodeResultDto(
     bool Exists,
     string DevCode,
     int ExpiresIn,
-    string Message);
+    string Message,
+    string Channel = "demo");
 
 public record AuthResultDto(string Token, UserDto User, bool RequiresProfile);
 

@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AdlIran.Application.Services;
 
-public class CartableService(IApplicationDbContext db)
+public class CartableService(IApplicationDbContext db, BaleNotificationService notifications)
 {
     public async Task<List<RequestSummaryDto>> GetCartableAsync(bool isManager, CancellationToken cancellationToken = default)
     {
@@ -80,6 +80,11 @@ public class CartableService(IApplicationDbContext db)
         }
 
         await db.SaveChangesAsync(cancellationToken);
+        await notifications.NotifyCitizenRequestStatusAsync(
+            entity.Id,
+            Labels.Status(entity.Status),
+            request.Note,
+            cancellationToken);
 
         var detail = await db.LoadDetailAsync(id, cancellationToken);
         return detail!.ToDetail();

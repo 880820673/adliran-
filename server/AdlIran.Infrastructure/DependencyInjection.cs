@@ -1,4 +1,5 @@
 using AdlIran.Application.Abstractions;
+using AdlIran.Infrastructure.Bale;
 using AdlIran.Infrastructure.Persistence;
 using AdlIran.Infrastructure.Security;
 using AdlIran.Infrastructure.Storage;
@@ -33,6 +34,9 @@ public static class DependencyInjection
 
         services.AddSingleton<IFileStorage>(new LocalFileStorage(uploadsRootPath));
 
+        services.AddHttpClient("bale", client => client.Timeout = TimeSpan.FromSeconds(5));
+        services.AddSingleton<IBaleMessenger, BaleMessenger>();
+
         return services;
     }
 
@@ -45,13 +49,14 @@ public static class DependencyInjection
 
         db.Database.EnsureCreated();
 
+        SchemaUpgrader.Ensure(db, logger);
+
         var seedDemoData = !bool.TryParse(configuration["Database:SeedDemoData"], out var seed) || seed;
         if (seedDemoData)
         {
             DbSeeder.Seed(db);
         }
 
-        SchemaUpgrader.Ensure(db, logger);
         AdminSeeder.EnsureAdmin(db, configuration, logger);
     }
 }

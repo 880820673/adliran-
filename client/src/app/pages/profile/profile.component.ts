@@ -3,7 +3,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
-import { Lookups } from '../../core/models';
+import { Lookups, BaleLinkCode, BaleStatus } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
 import { IconComponent } from '../../shared/icon.component';
 import { JalaliDateInputComponent } from '../../shared/jalali-date-input.component';
@@ -26,6 +26,9 @@ export class ProfileComponent implements OnInit {
   readonly loading = signal(false);
   readonly submitted = signal(false);
   readonly selectedProvince = signal<number | null>(null);
+  readonly bale = signal<BaleStatus | null>(null);
+  readonly baleCode = signal<BaleLinkCode | null>(null);
+  readonly baleBusy = signal(false);
   readonly cities = computed(
     () => this.lookups()?.provinces.find((p) => p.id === this.selectedProvince())?.cities ?? [],
   );
@@ -44,6 +47,8 @@ export class ProfileComponent implements OnInit {
   });
 
   ngOnInit() {
+    this.loadBaleStatus();
+
     const user = this.auth.user();
     if (user) {
       this.form.patchValue({
@@ -136,5 +141,76 @@ export class ProfileComponent implements OnInit {
 
   cancel() {
     void this.router.navigate([this.auth.user()?.isProfileComplete ? '/dashboard' : '/login']);
+  }
+
+  loadBaleStatus() {
+    if (!this.auth.token()) return;
+    this.api.baleStatus().subscribe({
+      next: (status) => this.bale.set(status),
+      error: () => undefined,
+    });
+  }
+
+  requestBaleLink() {
+    this.baleBusy.set(true);
+    this.api.baleLinkCode().subscribe({
+      next: (code) => {
+        this.baleBusy.set(false);
+        this.baleCode.set(code);
+      },
+      error: (error) => {
+        this.baleBusy.set(false);
+        this.toast.error(error?.error?.message ?? 'دریافت کد اتصال انجام نشد.');
+      },
+    });
+  }
+
+  refreshBale() {
+    this.baleBusy.set(true);
+    this.api.baleStatus().subscribe({
+      next: (status) => {
+        this.baleBusy.set(false);
+        this.bale.set(status);
+        if (status.linked) {
+          this.baleCode.set(null);
+          this.toast.success('حساب بله شما با موفقیت متصل شد.');
+        } else {
+          this.toast.info('هنوز اتصالی ثبت نشده است. کد را در بله برای بازو ارسال کنید.');
+        }
+      },
+      error: (error) => {
+        this.baleBusy.set(false);
+        this.toast.error(error?.error?.message ?? 'بررسی وضعیت اتصال انجام نشد.');
+      },
+    });
+  }
+
+  unlinkBale() {
+    this.baleBusy.set(true);
+    this.api.baleUnlink().subscribe({
+      next: () => {
+        this.baleBusy.set(false);
+        this.baleCode.set(null);
+        this.bale.update((status) => (status ? { ...status, linked: false, linkedAt: undefined } : status));
+        this.toast.success('اتصال حساب از بله قطع شد.');
+      },
+      error: (error) => {
+        this.baleBusy.set(false);
+        this.toast.error(error?.error?.message ?? 'قطع اتصال انجام نشد.');
+      },
+    });
+  }
+
+  copyBaleCode() {
+    const code = this.baleCode()?.code;
+    if (!code) return;
+    if (!navigator.clipboard) {
+      this.toast.error('مرورگر از کپی خودکار پشتیبانی نمی‌کند. کد را دستی یادداشت کنید.');
+      return;
+    }
+    navigator.clipboard
+      .writeText(code)
+      .then(() => this.toast.success('کد اتصال کپی شد.'))
+      .catch(() => this.toast.error('کپی کد انجام نشد. کد را دستی یادداشت کنید.'));
   }
 }

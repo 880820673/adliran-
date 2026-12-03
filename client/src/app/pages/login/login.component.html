@@ -32,7 +32,11 @@
 
           @if (mode() === 'code') {
             <div class="auth__sent">
-              کد تأیید به شماره <strong dir="ltr">{{ mobile.value }}</strong> ارسال شد.
+              @if (sentChannel() === 'bale') {
+                کد ورود به حساب بله شما ارسال شد. اگر پیام را نمی‌بینید، گفتگوی بازوی عدل برتر را در بله باز کنید.
+              } @else {
+                کد تأیید به شماره <strong dir="ltr">{{ mobile.value }}</strong> ارسال شد.
+              }
               <button type="button" class="link-btn" (click)="changeNumber()">ویرایش شماره</button>
             </div>
             <div class="field" [class.field--error]="submitted() && code.invalid">
@@ -51,7 +55,7 @@
               @if (submitted() && code.invalid) {
                 <span class="field__error">کد تأیید را وارد کنید</span>
               }
-              @if (!isProduction) {
+              @if (!isProduction && sentChannel() !== 'bale') {
                 <span class="field__hint">کد آزمایشی این نسخه: 123456</span>
               }
             </div>

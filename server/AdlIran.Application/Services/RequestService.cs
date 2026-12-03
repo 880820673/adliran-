@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AdlIran.Application.Services;
 
-public class RequestService(IApplicationDbContext db)
+public class RequestService(IApplicationDbContext db, BaleNotificationService notifications)
 {
     public async Task<List<RequestSummaryDto>> GetRequestsAsync(Guid userId, bool isManager, CancellationToken cancellationToken = default)
     {
@@ -222,6 +222,11 @@ public class RequestService(IApplicationDbContext db)
         });
 
         await db.SaveChangesAsync(cancellationToken);
+        await notifications.NotifyCitizenRequestStatusAsync(
+            entity.Id,
+            Labels.Status(RequestStatus.AwaitingOffice),
+            null,
+            cancellationToken);
         return await LoadDetailAsync(entity.Id, cancellationToken);
     }
 
@@ -252,6 +257,11 @@ public class RequestService(IApplicationDbContext db)
         });
 
         await db.SaveChangesAsync(cancellationToken);
+        await notifications.NotifyCitizenRequestStatusAsync(
+            entity.Id,
+            Labels.Status(RequestStatus.AwaitingSignature),
+            null,
+            cancellationToken);
         return await LoadDetailAsync(entity.Id, cancellationToken);
     }
 
@@ -280,6 +290,11 @@ public class RequestService(IApplicationDbContext db)
         });
 
         await db.SaveChangesAsync(cancellationToken);
+        await notifications.NotifyCitizenRequestStatusAsync(
+            entity.Id,
+            Labels.Status(RequestStatus.Completed),
+            null,
+            cancellationToken);
         return await LoadDetailAsync(entity.Id, cancellationToken);
     }
 
@@ -313,6 +328,11 @@ public class RequestService(IApplicationDbContext db)
         });
 
         await db.SaveChangesAsync(cancellationToken);
+        await notifications.NotifyCitizenRequestStatusAsync(
+            entity.Id,
+            Labels.Status(RequestStatus.Revised),
+            null,
+            cancellationToken);
         return await LoadDetailAsync(entity.Id, cancellationToken);
     }
 
@@ -399,6 +419,7 @@ public class RequestService(IApplicationDbContext db)
         ticket.UpdatedAt = DateTime.UtcNow;
 
         await db.SaveChangesAsync(cancellationToken);
+        await notifications.NotifyOfficeTicketReplyAsync(ticket.Id, body, cancellationToken);
         return await LoadDetailAsync(requestId, cancellationToken);
     }
 

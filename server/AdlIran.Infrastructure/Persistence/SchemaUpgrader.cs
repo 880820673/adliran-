@@ -40,6 +40,55 @@ BEGIN
     );
 
     CREATE INDEX [IX_TicketMessageAttachments_AttachmentId] ON [TicketMessageAttachments] ([AttachmentId]);
+END
+
+IF COL_LENGTH(N'Users', N'BaleChatId') IS NULL
+BEGIN
+    EXEC(N'ALTER TABLE [Users] ADD [BaleChatId] nvarchar(64) NULL');
+END
+
+IF COL_LENGTH(N'Users', N'BaleLinkedAt') IS NULL
+BEGIN
+    EXEC(N'ALTER TABLE [Users] ADD [BaleLinkedAt] datetime2 NULL');
+END
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE [name] = N'IX_Users_BaleChatId' AND [object_id] = OBJECT_ID(N'[Users]'))
+BEGIN
+    EXEC(N'CREATE UNIQUE INDEX [IX_Users_BaleChatId] ON [Users] ([BaleChatId]) WHERE [BaleChatId] IS NOT NULL');
+END
+
+IF OBJECT_ID(N'[BaleLinkCodes]', N'U') IS NULL
+BEGIN
+    CREATE TABLE [BaleLinkCodes] (
+        [Id] uniqueidentifier NOT NULL,
+        [UserId] uniqueidentifier NOT NULL,
+        [Code] nvarchar(32) NOT NULL,
+        [ExpiresAt] datetime2 NOT NULL,
+        [UsedAt] datetime2 NULL,
+        [CreatedAt] datetime2 NOT NULL,
+        CONSTRAINT [PK_BaleLinkCodes] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_BaleLinkCodes_Users] FOREIGN KEY ([UserId]) REFERENCES [Users] ([Id]) ON DELETE CASCADE
+    );
+
+    CREATE UNIQUE INDEX [IX_BaleLinkCodes_Code] ON [BaleLinkCodes] ([Code]);
+    CREATE INDEX [IX_BaleLinkCodes_ExpiresAt] ON [BaleLinkCodes] ([ExpiresAt]);
+END
+
+IF OBJECT_ID(N'[BaleLoginCodes]', N'U') IS NULL
+BEGIN
+    CREATE TABLE [BaleLoginCodes] (
+        [Id] uniqueidentifier NOT NULL,
+        [UserId] uniqueidentifier NOT NULL,
+        [CodeHash] nvarchar(512) NOT NULL,
+        [Attempts] int NOT NULL,
+        [ExpiresAt] datetime2 NOT NULL,
+        [UsedAt] datetime2 NULL,
+        [CreatedAt] datetime2 NOT NULL,
+        CONSTRAINT [PK_BaleLoginCodes] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_BaleLoginCodes_Users] FOREIGN KEY ([UserId]) REFERENCES [Users] ([Id]) ON DELETE CASCADE
+    );
+
+    CREATE INDEX [IX_BaleLoginCodes_UserId_CreatedAt] ON [BaleLoginCodes] ([UserId], [CreatedAt]);
 END");
 
         logger.LogInformation("Database schema is ready.");

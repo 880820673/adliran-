@@ -25,6 +25,7 @@ export class LoginComponent {
   readonly loading = signal(false);
   readonly submitted = signal(false);
   readonly sent = signal(false);
+  readonly sentChannel = signal<'bale' | 'demo' | null>(null);
   readonly showPassword = signal(false);
   readonly isProduction = environment.production;
   readonly form = this.fb.nonNullable.group({
@@ -60,9 +61,14 @@ export class LoginComponent {
       next: (response) => {
         this.loading.set(false);
         this.sent.set(true);
+        this.sentChannel.set(response.channel);
         this.mode.set('code');
         this.submitted.set(false);
-        this.toast.success('کد تأیید ارسال شد. کد آزمایشی: ۱۲۳۴۵۶');
+        this.toast.success(
+          response.channel === 'bale'
+            ? 'کد ورود از طریق بله ارسال شد.'
+            : 'کد تأیید ارسال شد. کد آزمایشی: ۱۲۳۴۵۶',
+        );
       },
       error: (error) => {
         this.loading.set(false);
@@ -143,12 +149,14 @@ export class LoginComponent {
   changeNumber() {
     this.mode.set('phone');
     this.submitted.set(false);
+    this.sentChannel.set(null);
     this.form.controls.code.reset('');
   }
 
   setMode(mode: Mode) {
     this.mode.set(mode);
     this.submitted.set(false);
+    this.sentChannel.set(null);
   }
 
   togglePassword() {

@@ -8,7 +8,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AdlIran.Application.Services;
 
-public class AdminService(IApplicationDbContext db, IPasswordHasher passwordHasher)
+public class AdminService(
+    IApplicationDbContext db,
+    IPasswordHasher passwordHasher,
+    BaleNotificationService notifications)
 {
     private static readonly Regex MobileRegex = new("^09\\d{9}$", RegexOptions.Compiled);
 
@@ -404,6 +407,11 @@ public class AdminService(IApplicationDbContext db, IPasswordHasher passwordHash
             $"وضعیت درخواست {request.TrackingCode} به «{Labels.Status(status)}» تغییر کرد.{(note is null ? string.Empty : $" توضیح: {note}")}");
 
         await db.SaveChangesAsync(cancellationToken);
+        await notifications.NotifyCitizenRequestStatusAsync(
+            request.Id,
+            Labels.Status(status),
+            note,
+            cancellationToken);
 
         var detail = await db.LoadDetailAsync(id, cancellationToken);
         return detail!.ToDetail();

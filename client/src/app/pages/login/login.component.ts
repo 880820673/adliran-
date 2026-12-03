@@ -86,7 +86,7 @@ export class LoginComponent {
       return;
     }
 
-    const deepLink = 'https://ble.ir/adlbartar_bot';
+    const deepLink = 'https://ble.ir/adlbartar_bot?start=login';
     this.baleStart.set({
       mode: 'contact',
       deepLink,

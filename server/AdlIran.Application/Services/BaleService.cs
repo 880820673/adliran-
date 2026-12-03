@@ -148,7 +148,8 @@ public class BaleService(
 
     private async Task HandleStartAsync(string chatId, string code, CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(code))
+        if (string.IsNullOrWhiteSpace(code)
+            || string.Equals(code, "login", StringComparison.OrdinalIgnoreCase))
         {
             var linked = await db.Users.AnyAsync(u => u.BaleChatId == chatId, cancellationToken);
             var miniAppUrl = "https://www.atrakmarket.ir/bale-login.html";

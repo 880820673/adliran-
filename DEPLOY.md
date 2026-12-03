@@ -1,4 +1,4 @@
-# راهنمای انتشار عدل‌ایران روی Plesk
+﻿# راهنمای انتشار عدل‌ایران روی Plesk
 
 ## ساختار بسته‌ی انتشار
 
@@ -10,14 +10,14 @@ publish/
 ├── AdlIran.Api.dll
 ├── coreclr.dll              ← runtime همراه بسته
 ├── web.config               ← تنظیمات IIS (AspNetCoreModuleV2)
-├── appsettings.json         ← JWT + مسیر SQLite
+├── appsettings.json         ← JWT + تنظیمات عمومی (اتصال SQL Server در appsettings.Production.json)
 ├── wwwroot/
 │   ├── index.html           ← خروجی Angular
 │   ├── main-*.js + chunk-*.js
 │   ├── fonts/               ← فونت وزیرمتن (RTL)
 │   ├── favicon.svg          ← آیکون برند
 │   └── uploads/             ← فایل‌های آپلودی کاربران
-├── Data/                    ← دیتابیس SQLite (در اولین اجرا ساخته و seed می‌شود)
+├── appsettings.Production.json ← رشتهٔ اتصال و تنظیمات SQL Server (خارج از گیت)
 └── logs/                    ← لاگ‌های IIS (در صورت فعال‌سازی)
 ```
 
@@ -43,7 +43,7 @@ Compress-Archive publish/* adliran-publish.zip -Force
 
 1. فایل `adliran-publish.zip` را از **Files → File Manager** آپلود کنید.
 2. داخل File Manager، روی زیپ **Extract** بزنید (مقصد: `httpdocs`).
-3. اگر فایل‌های نسخه‌ی قبلی وجود دارند (`index.html`، `web.config`، پوشه‌های `wwwroot` و `Data`)، ابتدا آن‌ها را پاک کنید تا فایل‌های قدیمی باقی نمانند.
+3. اگر فایل‌های نسخه‌ی قبلی وجود دارند (`index.html`، `web.config`، پوشه‌ی `wwwroot`)، ابتدا آن‌ها را پاک کنید (پوشه‌ی `uploads` را نگه دارید).
 4. از بخش **.NET** در Plesk مطمئن شوید Application Pool روی **No Managed Code** است.
 5. سایت را ری‌استارت کنید و آدرس را باز کنید.
 
@@ -52,7 +52,7 @@ Compress-Archive publish/* adliran-publish.zip -Force
 ## نکات فنی
 
 - مسیرهای SPA با `MapFallbackToFile("index.html")` پشتیبانی می‌شوند؛ باز کردن مستقیم آدرس‌هایی مثل `/office/pool` هم درست کار می‌کند.
-- دیتابیس SQLite در اولین اجرا در `Data/adliran.db` ساخته و با داده‌های نمونه پر می‌شود. برای شروع از صفر، پوشه‌ی `Data` را حذف کنید.
+- پایگاه‌داده SQL Server است. جدول‌ها در اولین اجرا به‌صورت خودکار ایجاد و در صورت SeedDemoData=true داده‌های نمونه درج می‌شوند.
 - کلید JWT در `appsettings.json` مقدار پیش‌فرض نمایشی دارد؛ قبل از استفاده‌ی واقعی آن را عوض کنید.
 - حساب‌های نمونه:
   - شهروند: `09121234567` / `123456`

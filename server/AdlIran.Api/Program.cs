@@ -116,7 +116,7 @@ app.MapGet("/api/health", () => Results.Ok(new { status = "ok", service = "AdlIr
 
 app.MapGet("/api/health/db", async (AppDbContext db, IConfiguration configuration) =>
 {
-    var provider = configuration["Database:Provider"] ?? "Sqlite";
+    var provider = configuration["Database:Provider"] ?? "SqlServer";
     try
     {
         if (!await db.Database.CanConnectAsync())

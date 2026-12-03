@@ -15,9 +15,6 @@
 *.tsbuildinfo
 
 # ---------- Runtime data ----------
-server/AdlIran.Api/Data/*.db
-server/AdlIran.Api/Data/*.db-shm
-server/AdlIran.Api/Data/*.db-wal
 server/AdlIran.Api/wwwroot/uploads/*
 !server/AdlIran.Api/wwwroot/uploads/.gitkeep
 !server/AdlIran.Api/wwwroot/uploads/.gitignore

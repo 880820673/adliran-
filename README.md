@@ -16,7 +16,7 @@
 ```
 AdlIran/
 ├─ server/
-│  └─ AdlIran.Api/          # ASP.NET Core 8 Web API (Minimal APIs + EF Core + SQLite + JWT)
+│  └─ AdlIran.Api/          # ASP.NET Core 8 Web API (Minimal APIs + EF Core + SQL Server + JWT)
 ├─ client/                  # Angular 22 (standalone components، SCSS اختصاصی)
 ├─ _design/                 # تصاویر مرجع طراحی
 └─ AdlIran.sln
@@ -36,8 +36,10 @@ dotnet run --launch-profile http
 - مستندات Swagger (فقط در Development): `http://localhost:5080/swagger`
 - بررسی سلامت: `http://localhost:5080/api/health`
 
-در اولین اجرا پایگاه‌دادهٔ SQLite به‌صورت خودکار ساخته و با دادهٔ نمایشی پر می‌شود:
-`server/AdlIran.Api/Data/adliran.db`
+پایگاه‌داده روی **SQL Server** است و رشتهٔ اتصال از `ConnectionStrings:Default` خوانده می‌شود.
+جدول‌ها در اولین اجرا خودکار ساخته و در صورت `Database:SeedDemoData=true` دادهٔ نمایشی درج می‌شود.
+برای اجرای محلی، دیتابیس `atrakmar_adliran` را روی نمونهٔ SQL Server بسازید (به‌صورت پیش‌فرض با
+`Integrated Security=True`، بدون ذخیرهٔ رمز در مخزن). تنظیمات تولید در `appsettings.Production.json` قرار دارد.
 
 ### ۲) فرانت‌اند
 
@@ -117,10 +119,11 @@ npm start
 
 ## بازنشانی داده‌ها
 
-برای شروع از دادهٔ اولیه، سرور را متوقف کنید و فایل پایگاه‌داده و پوشهٔ بارگذاری‌ها را حذف کنید:
+برای شروع از دادهٔ اولیه، سرور را متوقف کنید، محتوای دیتابیس SQL Server را پاک کنید و پوشهٔ بارگذاری‌ها را خالی کنید:
 
 ```powershell
-Remove-Item server/AdlIran.Api/Data/adliran.db -Force
+sqlcmd -S localhost -E -Q "ALTER DATABASE atrakmar_adliran SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE atrakmar_adliran;"
+sqlcmd -S localhost -E -Q "CREATE DATABASE atrakmar_adliran;"
 Remove-Item server/AdlIran.Api/wwwroot/uploads/* -Recurse -Force
 ```
 

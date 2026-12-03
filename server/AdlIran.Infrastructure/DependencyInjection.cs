@@ -16,22 +16,11 @@ public static class DependencyInjection
         IConfiguration configuration,
         string uploadsRootPath)
     {
-        var provider = configuration["Database:Provider"] ?? "Sqlite";
         var connectionString = configuration.GetConnectionString("Default")
-                               ?? "Data Source=Data/adliran.db";
+                               ?? throw new InvalidOperationException("ConnectionStrings:Default is required.");
 
         services.AddDbContext<AppDbContext>(options =>
-        {
-            if (string.Equals(provider, "SqlServer", StringComparison.OrdinalIgnoreCase))
-            {
-                options.UseSqlServer(connectionString, sql =>
-                    sql.EnableRetryOnFailure(3));
-            }
-            else
-            {
-                options.UseSqlite(connectionString);
-            }
-        });
+            options.UseSqlServer(connectionString, sql => sql.EnableRetryOnFailure(3)));
 
         services.AddScoped<IApplicationDbContext>(provider =>
             provider.GetRequiredService<AppDbContext>());
@@ -54,30 +43,7 @@ public static class DependencyInjection
         var configuration = scope.ServiceProvider.GetRequiredService<IConfiguration>();
         var logger = scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger("Database");
 
-        var provider = configuration["Database:Provider"] ?? "Sqlite";
-        var isSqlServer = string.Equals(provider, "SqlServer", StringComparison.OrdinalIgnoreCase);
-
-        if (!isSqlServer)
-        {
-            var dataSource = db.Database.GetDbConnection().DataSource;
-            if (!string.IsNullOrWhiteSpace(dataSource))
-            {
-                var directory = Path.GetDirectoryName(Path.GetFullPath(dataSource));
-                if (!string.IsNullOrWhiteSpace(directory))
-                {
-                    Directory.CreateDirectory(directory);
-                }
-            }
-        }
-
         db.Database.EnsureCreated();
-
-        var migrateFromSqlite = bool.TryParse(configuration["Database:MigrateFromSqlite"], out var migrate) && migrate;
-        if (isSqlServer && migrateFromSqlite)
-        {
-            var legacyPath = configuration["Database:LegacySqlitePath"] ?? "Data/adliran.db";
-            SqliteToSqlServerMigrator.Migrate(db, legacyPath, logger);
-        }
 
         var seedDemoData = !bool.TryParse(configuration["Database:SeedDemoData"], out var seed) || seed;
         if (seedDemoData)
@@ -85,7 +51,7 @@ public static class DependencyInjection
             DbSeeder.Seed(db);
         }
 
-        SchemaUpgrader.Ensure(db, isSqlServer, logger);
+        SchemaUpgrader.Ensure(db, logger);
         AdminSeeder.EnsureAdmin(db, configuration, logger);
     }
 }

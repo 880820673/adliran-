@@ -3,7 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
-import { RequestDetail } from '../../core/models';
+import { RequestDetail, TicketStatus, CitizenTicket, Attachment } from '../../core/models';
 import { statusClass } from '../../core/request-kinds';
 import { ToastService } from '../../core/toast.service';
 import { IconComponent } from '../../shared/icon.component';
@@ -34,8 +34,15 @@ export class RequestDetailComponent implements OnInit {
   readonly tab = signal<Tab>('content');
   readonly submitting = signal(false);
   readonly reviewNote = signal('');
+  readonly activeTicket = signal<string | null>(null);
+  readonly replyBody = signal('');
+  readonly replyFiles = signal<Attachment[]>([]);
+  readonly replyUploading = signal(false);
+  readonly replySending = signal(false);
 
   readonly isManager = computed(() => this.auth.user()?.role === 'OfficeManager');
+  readonly tickets = computed(() => this.request()?.tickets ?? []);
+  readonly newOfficeReplies = computed(() => this.tickets().filter((ticket) => ticket.hasNewOfficeReply).length);
   readonly steps = [
     'درخواست‌کننده',
     'طرف‌های سند',
@@ -91,6 +98,82 @@ export class RequestDetailComponent implements OnInit {
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
       const id = params.get('id');
       if (id) this.load(id);
+    });
+  }
+
+  ticketStatusClass(status: TicketStatus) {
+    switch (status) {
+      case 'Answered':
+        return 'chip--success';
+      case 'InProgress':
+        return 'chip--info';
+      case 'Open':
+        return 'chip--warning';
+      default:
+        return 'chip--neutral';
+    }
+  }
+
+  startReply(ticket: CitizenTicket) {
+    if (ticket.status === 'Closed') return;
+    this.activeTicket.set(ticket.id);
+    this.replyBody.set('');
+    this.replyFiles.set([]);
+  }
+
+  cancelReply() {
+    this.activeTicket.set(null);
+    this.replyBody.set('');
+    this.replyFiles.set([]);
+  }
+
+  onReplyFileSelected(event: Event) {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+
+    this.replyUploading.set(true);
+    this.api.upload(file).subscribe({
+      next: (attachment) => {
+        this.replyUploading.set(false);
+        this.replyFiles.update((files) => [...files, attachment]);
+      },
+      error: (error) => {
+        this.replyUploading.set(false);
+        this.toast.error(error?.error?.message ?? 'بارگذاری فایل انجام نشد.');
+      },
+    });
+  }
+
+  removeReplyFile(id: string) {
+    this.replyFiles.update((files) => files.filter((file) => file.id !== id));
+  }
+
+  sendReply(ticket: CitizenTicket) {
+    const request = this.request();
+    if (!request || this.replySending()) return;
+
+    const body = this.replyBody().trim();
+    const files = this.replyFiles();
+    if (!body && !files.length) {
+      this.toast.error('متن پاسخ یا حداقل یک فایل را وارد کنید.');
+      return;
+    }
+
+    this.replySending.set(true);
+    this.api.replyToTicket(request.id, ticket.id, body, files.map((file) => file.id)).subscribe({
+      next: (updated) => {
+        this.request.set(updated);
+        this.replySending.set(false);
+        this.cancelReply();
+        this.changed.emit(updated);
+        this.toast.success('پاسخ شما ثبت و برای دفتر قضایی ارسال شد.');
+      },
+      error: (error) => {
+        this.replySending.set(false);
+        this.toast.error(error?.error?.message ?? 'ارسال پاسخ انجام نشد.');
+      },
     });
   }
 

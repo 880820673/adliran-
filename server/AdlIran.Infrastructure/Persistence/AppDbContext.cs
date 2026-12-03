@@ -17,6 +17,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<RequestEvent> RequestEvents => Set<RequestEvent>();
     public DbSet<OfficeTicket> OfficeTickets => Set<OfficeTicket>();
     public DbSet<TicketMessage> TicketMessages => Set<TicketMessage>();
+    public DbSet<TicketMessageAttachment> TicketMessageAttachments => Set<TicketMessageAttachment>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -113,6 +114,20 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             .WithMany(t => t.Messages)
             .HasForeignKey(m => m.TicketId)
             .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<TicketMessageAttachment>()
+            .HasKey(a => new { a.TicketMessageId, a.AttachmentId });
+
+        modelBuilder.Entity<TicketMessageAttachment>()
+            .HasOne(a => a.TicketMessage)
+            .WithMany(m => m.Attachments)
+            .HasForeignKey(a => a.TicketMessageId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<TicketMessageAttachment>()
+            .HasOne(a => a.Attachment)
+            .WithMany()
+            .HasForeignKey(a => a.AttachmentId);
 
         modelBuilder.Entity<Contact>()
             .HasOne(c => c.Province)

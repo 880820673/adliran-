@@ -553,3 +553,33 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ---------- citizen reply attachments ---------- */
+.chat__files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.chat__file {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  font-size: 10px;
+  color: var(--primary);
+  text-decoration: none;
+}
+
+.chat__file:hover {
+  border-color: var(--primary-100);
+  background: var(--primary-50);
+}
+
+.chat__file small {
+  color: #9aa3b2;
+}

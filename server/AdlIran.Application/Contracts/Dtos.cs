@@ -135,7 +135,25 @@ public record RequestDetailDto(
     DateTime? AcceptedAt,
     string? RevisionNote,
     bool IsClaimed,
-    string? OfficeName);
+    string? OfficeName,
+    List<CitizenTicketDto> Tickets);
+
+public record CitizenTicketDto(
+    Guid Id,
+    string Code,
+    string Category,
+    string Subject,
+    string Description,
+    string Status,
+    string StatusLabel,
+    string? CloseReason,
+    DateTime CreatedAt,
+    DateTime UpdatedAt,
+    DateTime? ClosedAt,
+    DateTime? DueAt,
+    string OfficeName,
+    bool HasNewOfficeReply,
+    List<TicketMessageDto> Messages);
 
 public record DashboardDto(
     UserDto User,
@@ -182,7 +200,8 @@ public record TicketMessageDto(
     string AuthorLabel,
     string AuthorName,
     string Body,
-    DateTime CreatedAt);
+    DateTime CreatedAt,
+    List<AttachmentDto> Attachments);
 
 public record OfficeTicketSummaryDto(
     Guid Id,
@@ -278,6 +297,8 @@ public record OfficeAccountDto(
 public record CreateTicketDto(Guid RequestId, string Category, string Subject, string Description);
 
 public record TicketMessageInputDto(string Body);
+
+public record CitizenTicketMessageDto(string? Body, List<Guid>? AttachmentIds);
 
 public record CloseTicketDto(string? Reason);
 

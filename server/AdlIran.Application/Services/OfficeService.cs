@@ -379,6 +379,7 @@ public class OfficeService(IApplicationDbContext db)
             .Include(t => t.Citizen)
             .Include(t => t.Office)
             .Include(t => t.Messages)
+            .Include(t => t.Messages).ThenInclude(m => m.Attachments).ThenInclude(a => a.Attachment)
             .FirstOrDefaultAsync(cancellationToken);
 
         if (ticket is null)

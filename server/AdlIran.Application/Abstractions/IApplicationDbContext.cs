@@ -19,6 +19,7 @@ public interface IApplicationDbContext
     DbSet<RequestEvent> RequestEvents { get; }
     DbSet<OfficeTicket> OfficeTickets { get; }
     DbSet<TicketMessage> TicketMessages { get; }
+    DbSet<TicketMessageAttachment> TicketMessageAttachments { get; }
     DbSet<AuditLog> AuditLogs { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);

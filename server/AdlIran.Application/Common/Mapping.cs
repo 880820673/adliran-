@@ -117,6 +117,48 @@ public static class Mapping
             .Select(e => new RequestEventDto(e.Id, e.Title, e.Description, e.Actor, e.CreatedAt))
             .ToList();
 
+        var tickets = request.Tickets
+            .OrderByDescending(t => t.UpdatedAt)
+            .Select(t =>
+            {
+                var messages = t.Messages
+                    .OrderBy(m => m.CreatedAt)
+                    .Select(m => new TicketMessageDto(
+                        m.Id,
+                        m.Author.ToString(),
+                        Labels.TicketAuthorLabel(m.Author),
+                        string.IsNullOrWhiteSpace(m.AuthorName) ? Labels.TicketAuthorLabel(m.Author) : m.AuthorName,
+                        m.Body,
+                        m.CreatedAt,
+                        m.Attachments
+                            .Select(a => a.Attachment)
+                            .Where(a => a is not null)
+                            .Select(a => a!.ToDto())
+                            .ToList()))
+                    .ToList();
+
+                var officeName = $"{t.Office?.FirstName} {t.Office?.LastName}".Trim();
+                var lastMessage = messages.LastOrDefault();
+
+                return new CitizenTicketDto(
+                    t.Id,
+                    t.Code,
+                    t.Category,
+                    t.Subject,
+                    t.Description,
+                    t.Status.ToString(),
+                    Labels.TicketStatusLabel(t.Status),
+                    t.CloseReason,
+                    t.CreatedAt,
+                    t.UpdatedAt,
+                    t.ClosedAt,
+                    t.DueAt,
+                    string.IsNullOrWhiteSpace(officeName) ? "دفتر قضایی" : $"دفتر {officeName}",
+                    t.Status != TicketStatus.Closed && lastMessage?.Author == nameof(TicketAuthor.Office),
+                    messages);
+            })
+            .ToList();
+
         return new RequestDetailDto(
             request.Id,
             request.TrackingCode,
@@ -153,7 +195,8 @@ public static class Mapping
             request.AcceptedAt,
             request.RevisionNote,
             request.OfficeId != null,
-            request.Office is null ? null : $"{request.Office.FirstName} {request.Office.LastName}".Trim());
+            request.Office is null ? null : $"{request.Office.FirstName} {request.Office.LastName}".Trim(),
+            tickets);
     }
 
     public static OfficeTicketSummaryDto ToSummary(this OfficeTicket ticket) => new(
@@ -203,5 +246,10 @@ public static class Mapping
             Labels.TicketAuthorLabel(m.Author),
             m.AuthorName,
             m.Body,
-            m.CreatedAt)).ToList());
+            m.CreatedAt,
+            m.Attachments
+                .Select(a => a.Attachment)
+                .Where(a => a is not null)
+                .Select(a => a!.ToDto())
+                .ToList())).ToList());
 }

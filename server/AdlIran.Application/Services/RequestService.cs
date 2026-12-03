@@ -322,6 +322,86 @@ public class RequestService(IApplicationDbContext db)
         return detail!.ToDetail();
     }
 
+    public async Task<RequestDetailDto> AddTicketMessageAsync(
+        Guid requestId,
+        Guid ticketId,
+        CitizenTicketMessageDto input,
+        Guid userId,
+        string? actorName,
+        CancellationToken cancellationToken = default)
+    {
+        var request = await db.Requests.FirstOrDefaultAsync(r => r.Id == requestId, cancellationToken);
+        if (request is null)
+        {
+            throw AppErrors.NotFound();
+        }
+
+        if (request.UserId != userId)
+        {
+            throw AppErrors.Forbidden();
+        }
+
+        var ticket = await db.OfficeTickets
+            .FirstOrDefaultAsync(t => t.Id == ticketId && t.RequestId == requestId, cancellationToken);
+        if (ticket is null)
+        {
+            throw AppErrors.NotFound();
+        }
+
+        if (ticket.Status == TicketStatus.Closed)
+        {
+            throw AppErrors.BadRequest("این تیکت بسته شده است و امکان ارسال پیام ندارد.");
+        }
+
+        var body = input.Body?.Trim() ?? string.Empty;
+        var attachmentIds = input.AttachmentIds?.Distinct().ToList() ?? [];
+        if (body.Length == 0 && attachmentIds.Count == 0)
+        {
+            throw AppErrors.BadRequest("متن پیام یا حداقل یک فایل را وارد کنید.");
+        }
+
+        var attachments = attachmentIds.Count == 0
+            ? new List<Attachment>()
+            : await db.Attachments
+                .Where(a => a.UserId == userId && attachmentIds.Contains(a.Id))
+                .ToListAsync(cancellationToken);
+
+        if (attachments.Count != attachmentIds.Count)
+        {
+            throw AppErrors.BadRequest("برخی از فایل‌های انتخاب‌شده معتبر نیستند.");
+        }
+
+        var message = new TicketMessage
+        {
+            TicketId = ticket.Id,
+            Author = TicketAuthor.Citizen,
+            AuthorId = userId,
+            AuthorName = actorName ?? "درخواست‌دهنده",
+            Body = body,
+            CreatedAt = DateTime.UtcNow
+        };
+
+        db.TicketMessages.Add(message);
+        foreach (var attachment in attachments)
+        {
+            db.TicketMessageAttachments.Add(new TicketMessageAttachment
+            {
+                TicketMessageId = message.Id,
+                AttachmentId = attachment.Id
+            });
+        }
+
+        if (ticket.Status == TicketStatus.Answered)
+        {
+            ticket.Status = TicketStatus.InProgress;
+        }
+
+        ticket.UpdatedAt = DateTime.UtcNow;
+
+        await db.SaveChangesAsync(cancellationToken);
+        return await LoadDetailAsync(requestId, cancellationToken);
+    }
+
     private static long AmountFor(RequestKind kind) => kind switch
     {
         RequestKind.Ekharnameh => 400_000,

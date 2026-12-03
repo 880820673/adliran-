@@ -176,6 +176,7 @@ export interface RequestDetail {
   revisionNote?: string;
   isClaimed: boolean;
   officeName?: string;
+  tickets: CitizenTicket[];
 }
 
 export interface Dashboard {
@@ -233,6 +234,7 @@ export interface TicketMessage {
   authorName: string;
   body: string;
   createdAt: string;
+  attachments: Attachment[];
 }
 
 export interface OfficeTicketSummary {
@@ -259,6 +261,24 @@ export interface OfficeTicketSummary {
 
 export interface OfficeTicketDetail extends OfficeTicketSummary {
   description: string;
+  messages: TicketMessage[];
+}
+
+export interface CitizenTicket {
+  id: string;
+  code: string;
+  category: string;
+  subject: string;
+  description: string;
+  status: TicketStatus;
+  statusLabel: string;
+  closeReason?: string;
+  createdAt: string;
+  updatedAt: string;
+  closedAt?: string;
+  dueAt?: string;
+  officeName: string;
+  hasNewOfficeReply: boolean;
   messages: TicketMessage[];
 }
 

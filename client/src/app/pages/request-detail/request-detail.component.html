@@ -223,6 +223,12 @@
       <button type="button" class="tabs__item" [class.tabs__item--active]="tab() === 'tickets'" (click)="setTab('tickets')">
         <app-icon name="message" [size]="15" />
         تیکت‌ها
+        @if (tickets().length) {
+          <span class="tabs__badge">{{ tickets().length.toLocaleString('fa-IR') }}</span>
+        }
+        @if (newOfficeReplies()) {
+          <span class="tabs__dot" aria-label="پاسخ جدید دفتر"></span>
+        }
       </button>
     </nav>
 
@@ -329,11 +335,163 @@
     }
 
     @if (tab() === 'tickets') {
-      <section class="preview-card">
-        <div class="empty-state">
-          <span class="empty-state__icon"><app-icon name="message" [size]="24" /></span>
-          <p>تیکتی برای این درخواست ثبت نشده است.</p>
-        </div>
+      <section class="preview-card tickets-panel">
+        @if (!tickets().length) {
+          <div class="empty-state">
+            <span class="empty-state__icon"><app-icon name="message" [size]="24" /></span>
+            <p>تیکتی برای این درخواست ثبت نشده است.</p>
+          </div>
+        } @else {
+          @if (newOfficeReplies()) {
+            <div class="ticket-alert">
+              <app-icon name="bell" [size]="16" />
+              <span>{{ newOfficeReplies().toLocaleString('fa-IR') }} تیکت پاسخ جدید از طرف دفتر قضایی دارید.</span>
+            </div>
+          }
+
+          @for (ticket of tickets(); track ticket.id) {
+            <article class="ticket-card" [class.ticket-card--new]="ticket.hasNewOfficeReply">
+              <header class="ticket-card__head">
+                <div class="ticket-card__title">
+                  <span class="chip" [class]="ticketStatusClass(ticket.status)">{{ ticket.statusLabel }}</span>
+                  @if (ticket.hasNewOfficeReply) {
+                    <span class="chip chip--gold">پاسخ جدید دفتر</span>
+                  }
+                  <strong>{{ ticket.subject }}</strong>
+                </div>
+                <span class="ticket-card__code" dir="ltr">{{ ticket.code }}</span>
+              </header>
+
+              <div class="ticket-card__meta">
+                <span class="ticket-source">
+                  <app-icon name="building" [size]="14" />
+                  {{ ticket.officeName }}
+                </span>
+                <span>{{ ticket.category }}</span>
+                <span>ثبت: {{ ticket.createdAt | jalali }}</span>
+                @if (ticket.dueAt) {
+                  <span>مهلت: {{ ticket.dueAt | jalali }}</span>
+                }
+              </div>
+
+              <p class="ticket-card__desc">{{ ticket.description }}</p>
+
+              @if (ticket.closeReason) {
+                <div class="ticket-card__close">
+                  <app-icon name="info" [size]="14" />
+                  <span>علت بسته‌شدن: {{ ticket.closeReason }}</span>
+                </div>
+              }
+
+              <div class="ticket-thread">
+                @for (message of ticket.messages; track message.id) {
+                  <div class="ticket-message" [class.ticket-message--office]="message.author === 'Office'">
+                    <div class="ticket-message__author">
+                      <app-icon [name]="message.author === 'Office' ? 'building' : 'user'" [size]="13" />
+                      <strong>{{ message.author === 'Office' ? ticket.officeName : 'شما' }}</strong>
+                      <small>{{ message.createdAt | jalaliLong }}</small>
+                    </div>
+                    @if (message.body) {
+                      <p>{{ message.body }}</p>
+                    }
+                    @if (message.attachments?.length) {
+                      <div class="ticket-message__files">
+                        @for (file of message.attachments; track file.id) {
+                          <a
+                            class="ticket-file"
+                            [href]="api.fileUrl(file.url)"
+                            target="_blank"
+                            rel="noopener"
+                          >
+                            <app-icon name="paperclip" [size]="12" />
+                            <span>{{ file.fileName }}</span>
+                            <small>{{ fileSize(file.size) }}</small>
+                          </a>
+                        }
+                      </div>
+                    }
+                  </div>
+                }
+                @if (!ticket.messages.length) {
+                  <p class="ticket-thread__empty">هنوز پیامی در این تیکت ثبت نشده است.</p>
+                }
+              </div>
+
+              @if (!isManager()) {
+                @if (ticket.status === 'Closed') {
+                  <p class="ticket-reply__closed">
+                    <app-icon name="lock" [size]="13" />
+                    این تیکت بسته شده و امکان ارسال پاسخ ندارد.
+                  </p>
+                } @else if (activeTicket() === ticket.id) {
+                  <div class="ticket-reply">
+                    <textarea
+                      class="textarea"
+                      rows="3"
+                      [value]="replyBody()"
+                      (input)="replyBody.set($any($event.target).value)"
+                      placeholder="پاسخ خود را برای دفتر قضایی بنویسید..."
+                    ></textarea>
+
+                    @if (replyFiles().length) {
+                      <div class="ticket-reply__files">
+                        @for (file of replyFiles(); track file.id) {
+                          <span class="ticket-chip">
+                            <app-icon name="paperclip" [size]="12" />
+                            {{ file.fileName }}
+                            <button type="button" class="ticket-chip__remove" (click)="removeReplyFile(file.id)" aria-label="حذف فایل">
+                              <app-icon name="x" [size]="11" />
+                            </button>
+                          </span>
+                        }
+                      </div>
+                    }
+
+                    <div class="ticket-reply__foot">
+                      <label class="ticket-reply__upload" [class.ticket-reply__upload--busy]="replyUploading()">
+                        <input
+                          type="file"
+                          accept=".jpg,.jpeg,.png,.pdf"
+                          hidden
+                          (change)="onReplyFileSelected($event)"
+                        />
+                        @if (replyUploading()) {
+                          <app-icon name="upload" [size]="14" />
+                          در حال بارگذاری...
+                        } @else {
+                          <app-icon name="paperclip" [size]="14" />
+                          پیوست فایل (JPG، PNG، PDF)
+                        }
+                      </label>
+
+                      <div class="ticket-reply__actions">
+                        <button type="button" class="btn btn--ghost btn--sm" (click)="cancelReply()">انصراف</button>
+                        <button
+                          type="button"
+                          class="btn btn--gold btn--sm"
+                          [disabled]="replySending() || replyUploading()"
+                          (click)="sendReply(ticket)"
+                        >
+                          @if (replySending()) {
+                            در حال ارسال...
+                          } @else {
+                            <app-icon name="send" [size]="14" />
+                            ارسال پاسخ
+                          }
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                } @else {
+                  <button type="button" class="ticket-reply__start" (click)="startReply(ticket)">
+                    <app-icon name="message" [size]="14" />
+                    پاسخ به این تیکت
+                  </button>
+                }
+              }
+            </article>
+          }
+        }
       </section>
     }
   </div>

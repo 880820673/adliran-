@@ -15,7 +15,7 @@ type Tab = 'info' | 'messages';
   styleUrl: './office-ticket-detail.component.scss',
 })
 export class OfficeTicketDetailComponent implements OnInit {
-  private readonly api = inject(ApiService);
+  readonly api = inject(ApiService);
   private readonly route = inject(ActivatedRoute);
   private readonly toast = inject(ToastService);
 
@@ -137,5 +137,11 @@ export class OfficeTicketDetailComponent implements OnInit {
         this.toast.error(error?.error?.message ?? 'بستن تیکت انجام نشد.');
       },
     });
+  }
+
+  fileSize(size: number) {
+    if (size < 1024) return `${size} بایت`;
+    if (size < 1024 * 1024) return `${(size / 1024).toFixed(0)} کیلوبایت`;
+    return `${(size / (1024 * 1024)).toFixed(1)} مگابایت`;
   }
 }

@@ -185,4 +185,14 @@ public class TicketMessage
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     public OfficeTicket? Ticket { get; set; }
+    public List<TicketMessageAttachment> Attachments { get; set; } = new();
+}
+
+public class TicketMessageAttachment
+{
+    public Guid TicketMessageId { get; set; }
+    public Guid AttachmentId { get; set; }
+
+    public TicketMessage? TicketMessage { get; set; }
+    public Attachment? Attachment { get; set; }
 }

@@ -36,5 +36,8 @@ public static class RequestEndpoints
 
         group.MapPost("/{id:guid}/resubmit", async (Guid id, HttpContext context, RequestService requests, CancellationToken cancellationToken) =>
             Results.Ok(await requests.ResubmitAsync(id, context.User.GetUserId(), context.User.Identity?.Name, cancellationToken)));
+
+        group.MapPost("/{id:guid}/tickets/{ticketId:guid}/messages", async (Guid id, Guid ticketId, CitizenTicketMessageDto request, HttpContext context, RequestService requests, CancellationToken cancellationToken) =>
+            Results.Ok(await requests.AddTicketMessageAsync(id, ticketId, request, context.User.GetUserId(), context.User.Identity?.Name, cancellationToken)));
     }
 }

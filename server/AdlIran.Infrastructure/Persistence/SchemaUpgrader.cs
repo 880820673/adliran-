@@ -29,6 +29,19 @@ BEGIN
     );
 
     CREATE INDEX [IX_AuditLogs_CreatedAt] ON [AuditLogs] ([CreatedAt]);
+END
+
+IF OBJECT_ID(N'[TicketMessageAttachments]', N'U') IS NULL
+BEGIN
+    CREATE TABLE [TicketMessageAttachments] (
+        [TicketMessageId] uniqueidentifier NOT NULL,
+        [AttachmentId] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_TicketMessageAttachments] PRIMARY KEY ([TicketMessageId], [AttachmentId]),
+        CONSTRAINT [FK_TicketMessageAttachments_TicketMessages] FOREIGN KEY ([TicketMessageId]) REFERENCES [TicketMessages] ([Id]) ON DELETE CASCADE,
+        CONSTRAINT [FK_TicketMessageAttachments_Attachments] FOREIGN KEY ([AttachmentId]) REFERENCES [Attachments] ([Id])
+    );
+
+    CREATE INDEX [IX_TicketMessageAttachments_AttachmentId] ON [TicketMessageAttachments] ([AttachmentId]);
 END");
         }
         else
@@ -45,7 +58,17 @@ CREATE TABLE IF NOT EXISTS ""AuditLogs"" (
     ""CreatedAt"" TEXT NOT NULL
 );
 
-CREATE INDEX IF NOT EXISTS ""IX_AuditLogs_CreatedAt"" ON ""AuditLogs"" (""CreatedAt"");");
+CREATE INDEX IF NOT EXISTS ""IX_AuditLogs_CreatedAt"" ON ""AuditLogs"" (""CreatedAt"");
+
+CREATE TABLE IF NOT EXISTS ""TicketMessageAttachments"" (
+    ""TicketMessageId"" TEXT NOT NULL,
+    ""AttachmentId"" TEXT NOT NULL,
+    CONSTRAINT ""PK_TicketMessageAttachments"" PRIMARY KEY (""TicketMessageId"", ""AttachmentId""),
+    CONSTRAINT ""FK_TicketMessageAttachments_TicketMessages"" FOREIGN KEY (""TicketMessageId"") REFERENCES ""TicketMessages"" (""Id"") ON DELETE CASCADE,
+    CONSTRAINT ""FK_TicketMessageAttachments_Attachments"" FOREIGN KEY (""AttachmentId"") REFERENCES ""Attachments"" (""Id"")
+);
+
+CREATE INDEX IF NOT EXISTS ""IX_TicketMessageAttachments_AttachmentId"" ON ""TicketMessageAttachments"" (""AttachmentId"");");
         }
 
         logger.LogInformation("Admin audit schema is ready.");

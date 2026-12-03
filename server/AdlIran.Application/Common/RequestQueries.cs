@@ -15,7 +15,8 @@ public static class RequestQueries
             .Include(r => r.RequestContacts).ThenInclude(rc => rc.Contact).ThenInclude(c => c!.City)
             .Include(r => r.Attachments).ThenInclude(a => a.Attachment)
             .Include(r => r.Events)
-            .Include(r => r.Tickets);
+            .Include(r => r.Tickets).ThenInclude(t => t.Messages).ThenInclude(m => m.Attachments).ThenInclude(a => a.Attachment)
+            .Include(r => r.Tickets).ThenInclude(t => t.Office);
 
     public static Task<Request?> LoadDetailAsync(this IApplicationDbContext db, Guid id, CancellationToken cancellationToken = default) =>
         db.WithDetails().FirstOrDefaultAsync(r => r.Id == id, cancellationToken);

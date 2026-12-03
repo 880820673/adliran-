@@ -147,6 +147,13 @@ export class ApiService {
     return this.http.post<RequestDetail>(`${API_BASE}/requests/${requestId}/resubmit`, {});
   }
 
+  replyToTicket(requestId: string, ticketId: string, body: string, attachmentIds: string[] = []) {
+    return this.http.post<RequestDetail>(`${API_BASE}/requests/${requestId}/tickets/${ticketId}/messages`, {
+      body,
+      attachmentIds,
+    });
+  }
+
   officeSummary() {
     return this.http.get<OfficeSummary>(`${API_BASE}/office/summary`);
   }

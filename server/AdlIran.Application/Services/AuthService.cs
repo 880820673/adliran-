@@ -162,33 +162,6 @@ public class AuthService(
         return sent;
     }
 
-    public async Task<AuthResultDto> LoginWithBaleWebAppAsync(string? initData, CancellationToken cancellationToken = default)
-    {
-        if (!bale.TryValidateWebAppData(initData ?? string.Empty, out var baleUserId))
-        {
-            throw AppErrors.BadRequest("اطلاعات ورود بله معتبر نیست. لطفاً از داخل بله دوباره تلاش کنید.");
-        }
-
-        var chatId = baleUserId.ToString(CultureInfo.InvariantCulture);
-        var user = await db.Users
-            .Include(u => u.Province)
-            .Include(u => u.City)
-            .FirstOrDefaultAsync(u => u.BaleChatId == chatId, cancellationToken);
-
-        if (user is null)
-        {
-            throw AppErrors.BadRequest("حساب شما هنوز به بله متصل نیست. یک بار شمارهٔ خود را با دکمهٔ «ارسال شمارهٔ من» بفرستید.");
-        }
-
-        if (user.Role == UserRole.Admin)
-        {
-            throw AppErrors.BadRequest("ورود مدیر سامانه فقط با رمز عبور امکان‌پذیر است.");
-        }
-
-        var token = jwt.CreateToken(user);
-        return new AuthResultDto(token, user.ToDto(), !user.IsProfileComplete);
-    }
-
     public async Task<AuthResultDto> VerifyCodeAsync(string? mobileValue, string code, CancellationToken cancellationToken = default)
     {
         var mobile = NormalizeMobile(mobileValue);

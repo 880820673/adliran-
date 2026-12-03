@@ -12,37 +12,35 @@
         </p>
 
         <form [formGroup]="form" (ngSubmit)="mode() === 'phone' ? submitPhone() : mode() === 'code' ? submitCode() : submitPassword()" novalidate>
-          @if (mode() !== 'code' || baleStart()?.mode !== 'contact') {
-            <div class="field" [class.field--error]="submitted() && mobile.invalid">
-              <label class="field__label" for="mobile">شماره همراه <span class="req">*</span></label>
-              <input
-                id="mobile"
-                type="tel"
-                class="input auth__mobile"
-                formControlName="mobile"
-                placeholder="09121234567"
-                inputmode="numeric"
-                maxlength="11"
-                dir="ltr"
-                autocomplete="tel"
-              />
-              @if (submitted() && mobile.invalid) {
-                <span class="field__error">{{ invalidMobileMessage() }}</span>
-              }
-            </div>
-          }
+          <div class="field" [class.field--error]="submitted() && mobile.invalid">
+            <label class="field__label" for="mobile">شماره همراه <span class="req">*</span></label>
+            <input
+              id="mobile"
+              type="tel"
+              class="input auth__mobile"
+              formControlName="mobile"
+              placeholder="09121234567"
+              inputmode="numeric"
+              maxlength="11"
+              dir="ltr"
+              autocomplete="tel"
+            />
+            @if (submitted() && mobile.invalid) {
+              <span class="field__error">{{ invalidMobileMessage() }}</span>
+            }
+          </div>
 
           @if (mode() === 'code') {
             @if (baleStart()?.mode === 'contact') {
               <div class="auth__bale-box">
-                <p>در بله دکمهٔ <strong>«ورود به عدل برتر»</strong> را بزنید. اگر حساب شما قبلاً متصل باشد، همان لحظه وارد می‌شوید؛ در غیر این صورت یک بار دکمهٔ «ارسال شمارهٔ من» را بزنید.</p>
+                <p>برای ورود، در بله دکمهٔ <strong>«ارسال شمارهٔ من»</strong> را بزنید. کد ورود همان‌جا ارسال می‌شود.</p>
                 @if (baleStart()?.deepLink) {
                   <a class="btn btn--ghost btn--sm auth__bale-open" [href]="baleStart()?.deepLink" target="_blank" rel="noopener">
                     باز کردن بله
                   </a>
                 }
                 <p class="auth__bale-hint">
-                  بعد از ورود، در همان تب بله به داشبورد عدل برتر می‌روید. برای ورود با کد، شماره را وارد کنید و «دریافت کد ورود» را بزنید.
+                  بعد از تأیید شماره، کد ۶ رقمی را همین‌جا وارد کنید. این مرحله فقط برای اولین اتصال لازم است.
                 </p>
               </div>
             } @else {
@@ -55,28 +53,26 @@
                 <button type="button" class="link-btn" (click)="changeNumber()">ویرایش شماره</button>
               </div>
             }
-            @if (baleStart()?.mode !== 'contact') {
-              <div class="field" [class.field--error]="submitted() && code.invalid">
-                <label class="field__label" for="code">کد تأیید <span class="req">*</span></label>
-                <input
-                  id="code"
-                  type="text"
-                  class="input auth__code"
-                  formControlName="code"
-                  placeholder="۱۲۳۴۵۶"
-                  inputmode="numeric"
-                  maxlength="6"
-                  dir="ltr"
-                  autocomplete="one-time-code"
-                />
-                @if (submitted() && code.invalid) {
-                  <span class="field__error">کد تأیید را وارد کنید</span>
-                }
-                @if (!isProduction && sentChannel() !== 'bale' && !baleStart()) {
-                  <span class="field__hint">کد آزمایشی این نسخه: 123456</span>
-                }
-              </div>
-            }
+            <div class="field" [class.field--error]="submitted() && code.invalid">
+              <label class="field__label" for="code">کد تأیید <span class="req">*</span></label>
+              <input
+                id="code"
+                type="text"
+                class="input auth__code"
+                formControlName="code"
+                placeholder="۱۲۳۴۵۶"
+                inputmode="numeric"
+                maxlength="6"
+                dir="ltr"
+                autocomplete="one-time-code"
+              />
+              @if (submitted() && code.invalid) {
+                <span class="field__error">کد تأیید را وارد کنید</span>
+              }
+              @if (!isProduction && sentChannel() !== 'bale' && !baleStart()) {
+                <span class="field__hint">کد آزمایشی این نسخه: 123456</span>
+              }
+            </div>
           }
 
           @if (mode() === 'password') {
@@ -121,19 +117,13 @@
           }
 
           @if (mode() === 'code') {
-            @if (baleStart()?.mode === 'contact') {
-              <button type="button" class="btn btn--gold btn--block auth__submit" (click)="changeNumber()">
-                بازگشت
-              </button>
-            } @else {
-              <button type="submit" class="btn btn--gold btn--block auth__submit" [disabled]="loading()">
-                {{ loading() ? 'در حال بررسی...' : 'تأیید و ورود' }}
-              </button>
-              <div class="auth__row">
-                <button type="button" class="auth__switch" (click)="resendCode()">ارسال مجدد کد</button>
-                <button type="button" class="auth__switch" (click)="setMode('password')">ورود با رمز عبور</button>
-              </div>
-            }
+            <button type="submit" class="btn btn--gold btn--block auth__submit" [disabled]="loading()">
+              {{ loading() ? 'در حال بررسی...' : 'تأیید و ورود' }}
+            </button>
+            <div class="auth__row">
+              <button type="button" class="auth__switch" (click)="resendCode()">ارسال مجدد کد</button>
+              <button type="button" class="auth__switch" (click)="setMode('password')">ورود با رمز عبور</button>
+            </div>
           }
 
           @if (mode() === 'password') {

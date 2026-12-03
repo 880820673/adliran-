@@ -2,6 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { environment } from '../../../environments/environment';
+import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
 import { BaleStartResult } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
@@ -19,8 +20,11 @@ type Mode = 'phone' | 'code' | 'password';
 export class LoginComponent {
   private readonly fb = inject(FormBuilder);
   private readonly auth = inject(AuthService);
+  private readonly api = inject(ApiService);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
+
+  private static readonly MobileKey = 'adliran.mobile';
 
   readonly mode = signal<Mode>('phone');
   readonly loading = signal(false);
@@ -31,11 +35,27 @@ export class LoginComponent {
   readonly showPassword = signal(false);
   readonly isProduction = environment.production;
   readonly form = this.fb.nonNullable.group({
-    mobile: ['', [Validators.required, Validators.pattern(/^09\d{9}$/)]],
+    mobile: [this.savedMobile(), [Validators.required, Validators.pattern(/^09\d{9}$/)]],
     code: ['', [Validators.required, Validators.minLength(4)]],
     password: ['', [Validators.required, Validators.minLength(4)]],
     agree: [true, [Validators.requiredTrue]],
   });
+
+  private savedMobile(): string {
+    try {
+      return localStorage.getItem(LoginComponent.MobileKey) ?? '';
+    } catch {
+      return '';
+    }
+  }
+
+  private rememberMobile(mobile: string) {
+    try {
+      localStorage.setItem(LoginComponent.MobileKey, mobile);
+    } catch {
+      // Storage may be unavailable in private mode.
+    }
+  }
 
   get mobile() {
     return this.form.controls.mobile;
@@ -62,6 +82,7 @@ export class LoginComponent {
     this.auth.requestCode(this.form.controls.mobile.value).subscribe({
       next: (response) => {
         this.loading.set(false);
+        this.rememberMobile(this.form.controls.mobile.value);
         this.baleStart.set(null);
         this.sent.set(true);
         this.sentChannel.set(response.channel);
@@ -81,25 +102,42 @@ export class LoginComponent {
   }
 
   startBaleLogin() {
+    this.submitted.set(true);
+
+    const mobile = this.form.controls.mobile.value || this.savedMobile();
+    if (!/^09\d{9}$/.test(mobile)) {
+      this.toast.error('شماره همراه را وارد کنید.');
+      return;
+    }
+
+    this.form.controls.mobile.setValue(mobile);
+
     if (!this.form.controls.agree.value) {
       this.toast.error('برای ادامه، پذیرش قوانین و مقررات عدل برتر الزامی است.');
       return;
     }
 
-    const deepLink = 'https://ble.ir/adlbartar_bot?start=login';
-    this.baleStart.set({
-      mode: 'contact',
-      deepLink,
-      expiresIn: 0,
-      message: 'در بله دکمهٔ «ورود به عدل برتر» را بزنید.',
-      botUsername: 'adlbartar_bot',
+    this.loading.set(true);
+    this.api.baleLoginStart(mobile).subscribe({
+      next: (result) => {
+        this.loading.set(false);
+        this.rememberMobile(mobile);
+        this.baleStart.set(result);
+        this.sent.set(true);
+        this.sentChannel.set(result.mode === 'otp' ? 'bale' : null);
+        this.mode.set('code');
+        this.submitted.set(false);
+        this.toast.success(result.message);
+
+        if (result.mode === 'contact' && result.deepLink) {
+          window.open(result.deepLink, '_blank', 'noopener');
+        }
+      },
+      error: (error) => {
+        this.loading.set(false);
+        this.toast.error(error?.error?.message ?? 'ورود با بله انجام نشد.');
+      },
     });
-    this.sent.set(true);
-    this.sentChannel.set(null);
-    this.mode.set('code');
-    this.submitted.set(false);
-    window.open(deepLink, '_blank', 'noopener');
-    this.toast.success('در بله دکمهٔ «ورود به عدل برتر» را بزنید.');
   }
 
   resendCode() {

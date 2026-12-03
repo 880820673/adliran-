@@ -22,9 +22,6 @@ public static class AuthEndpoints
         group.MapPost("/bale/start", async (MobileRequest request, AuthService auth, CancellationToken cancellationToken) =>
             Results.Ok(await auth.StartBaleLoginAsync(request.Mobile, cancellationToken)));
 
-        group.MapPost("/bale/webapp", async (BaleWebAppRequest request, AuthService auth, CancellationToken cancellationToken) =>
-            Results.Ok(await auth.LoginWithBaleWebAppAsync(request.InitData, cancellationToken)));
-
         group.MapGet("/me", async (HttpContext context, AuthService auth, CancellationToken cancellationToken) =>
                 Results.Ok(await auth.GetCurrentUserAsync(context.User.GetUserId(), cancellationToken)))
             .RequireAuthorization();
@@ -37,5 +34,4 @@ public static class AuthEndpoints
     public record MobileRequest(string Mobile);
     public record VerifyCodeRequest(string Mobile, string Code);
     public record PasswordLoginRequest(string Mobile, string Password);
-    public record BaleWebAppRequest(string InitData);
 }

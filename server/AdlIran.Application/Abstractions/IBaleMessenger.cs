@@ -15,13 +15,4 @@ public interface IBaleMessenger
         string? replyMarkupJson = null);
 
     Task<bool> SendContactRequestAsync(string chatId, string text, CancellationToken cancellationToken = default);
-
-    Task<bool> SendWebAppButtonAsync(
-        string chatId,
-        string text,
-        string buttonText,
-        string url,
-        CancellationToken cancellationToken = default);
-
-    bool TryValidateWebAppData(string initData, out long baleUserId);
 }

@@ -2,7 +2,6 @@ import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { environment } from '../../../environments/environment';
-import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
 import { BaleStartResult } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
@@ -20,7 +19,6 @@ type Mode = 'phone' | 'code' | 'password';
 export class LoginComponent {
   private readonly fb = inject(FormBuilder);
   private readonly auth = inject(AuthService);
-  private readonly api = inject(ApiService);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
 
@@ -30,7 +28,6 @@ export class LoginComponent {
   readonly sent = signal(false);
   readonly sentChannel = signal<'bale' | 'demo' | null>(null);
   readonly baleStart = signal<BaleStartResult | null>(null);
-  readonly baleBusy = signal(false);
   readonly showPassword = signal(false);
   readonly isProduction = environment.production;
   readonly form = this.fb.nonNullable.group({
@@ -84,30 +81,25 @@ export class LoginComponent {
   }
 
   startBaleLogin() {
-    this.submitted.set(true);
-    if (this.form.controls.mobile.invalid) return;
-
     if (!this.form.controls.agree.value) {
       this.toast.error('برای ادامه، پذیرش قوانین و مقررات عدل برتر الزامی است.');
       return;
     }
 
-    this.baleBusy.set(true);
-    this.api.baleLoginStart(this.form.controls.mobile.value).subscribe({
-      next: (result) => {
-        this.baleBusy.set(false);
-        this.baleStart.set(result);
-        this.sent.set(true);
-        this.sentChannel.set(result.mode === 'otp' ? 'bale' : null);
-        this.mode.set('code');
-        this.submitted.set(false);
-        this.toast.success(result.message);
-      },
-      error: (error) => {
-        this.baleBusy.set(false);
-        this.toast.error(error?.error?.message ?? 'ورود با بله انجام نشد.');
-      },
+    const deepLink = 'https://ble.ir/adlbartar_bot';
+    this.baleStart.set({
+      mode: 'contact',
+      deepLink,
+      expiresIn: 0,
+      message: 'در بله دکمهٔ «ورود به عدل برتر» را بزنید.',
+      botUsername: 'adlbartar_bot',
     });
+    this.sent.set(true);
+    this.sentChannel.set(null);
+    this.mode.set('code');
+    this.submitted.set(false);
+    window.open(deepLink, '_blank', 'noopener');
+    this.toast.success('در بله دکمهٔ «ورود به عدل برتر» را بزنید.');
   }
 
   resendCode() {

@@ -12,7 +12,6 @@ namespace AdlIran.Application.Services;
 public class BaleService(
     IApplicationDbContext db,
     IBaleMessenger messenger,
-    AuthService auth,
     ILogger<BaleService> logger)
 {
     private const string CodeAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -151,9 +150,30 @@ public class BaleService(
     {
         if (string.IsNullOrWhiteSpace(code))
         {
+            var linked = await db.Users.AnyAsync(u => u.BaleChatId == chatId, cancellationToken);
+            var miniAppUrl = "https://www.atrakmarket.ir/bale-login.html";
+
+            if (linked)
+            {
+                await messenger.SendWebAppButtonAsync(
+                    chatId,
+                    "برای ورود به عدل برتر، دکمهٔ زیر را بزنید:",
+                    "ورود به عدل برتر",
+                    miniAppUrl,
+                    cancellationToken);
+                return;
+            }
+
             await messenger.SendContactRequestAsync(
                 chatId,
-                "سلام 👋\nبه بازوی عدل برتر خوش آمدید.\n\nبرای ورود یا اتصال حساب، دکمهٔ «ارسال شمارهٔ من» را بزنید تا کد ورود برایتان ارسال شود.\nاگر از پروندهٔ کاربری کد اتصال گرفته‌اید، آن را به شکل /start CODE بفرستید.",
+                "سلام 👋\nبه بازوی عدل برتر خوش آمدید.\n\nبرای اتصال حساب، دکمهٔ «ارسال شمارهٔ من» را بزنید.",
+                cancellationToken);
+
+            await messenger.SendWebAppButtonAsync(
+                chatId,
+                "پس از تأیید شماره، از دکمهٔ زیر وارد سامانه شوید:",
+                "ورود به عدل برتر",
+                miniAppUrl,
                 cancellationToken);
             return;
         }
@@ -257,21 +277,16 @@ public class BaleService(
 
         await messenger.SendMessageAsync(
             chatId,
-            "✅ شمارهٔ شما تأیید شد. کد ورود در پیام بعدی ارسال می‌شود.",
+            "✅ شمارهٔ شما تأیید شد.",
             cancellationToken,
             "{\"remove_keyboard\":true}");
 
-        var sent = await auth.SendBaleLoginCodeAsync(user.Id, cancellationToken);
-        if (!sent)
-        {
-            logger.LogWarning(
-                "Could not send Bale login code after phone verification for user {UserId}.",
-                user.Id);
-            await ReplyAsync(
-                chatId,
-                "ارسال کد ورود ناموفق بود. لطفاً دوباره دکمهٔ «ارسال شمارهٔ من» را بزنید.",
-                cancellationToken);
-        }
+        await messenger.SendWebAppButtonAsync(
+            chatId,
+            "برای ورود به عدل برتر، دکمهٔ زیر را بزنید:",
+            "ورود به عدل برتر",
+            "https://www.atrakmarket.ir/bale-login.html",
+            cancellationToken);
     }
 
     private async Task HandleUnlinkAsync(string chatId, CancellationToken cancellationToken)

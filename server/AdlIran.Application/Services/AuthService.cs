@@ -110,44 +110,15 @@ public class AuthService(
                 bale.BotUsername);
         }
 
-        var now = DateTime.UtcNow;
-        var recentCount = await db.BaleLoginRequests
-            .CountAsync(r => r.Mobile == mobile && r.CreatedAt > now.AddMinutes(-10), cancellationToken);
-
-        if (recentCount >= 5)
-        {
-            throw AppErrors.BadRequest("تعداد درخواست‌های ورود بیش از حد مجاز است. کمی بعد دوباره تلاش کنید.");
-        }
-
-        var previous = await db.BaleLoginRequests
-            .Where(r => r.Mobile == mobile && r.UsedAt == null && r.ExpiresAt > now)
-            .ToListAsync(cancellationToken);
-
-        foreach (var item in previous)
-        {
-            item.UsedAt = now;
-        }
-
-        var code = GenerateCode();
-        db.BaleLoginRequests.Add(new BaleLoginRequest
-        {
-            Mobile = mobile,
-            Code = code,
-            ExpiresAt = now.AddMinutes(10),
-            CreatedAt = now
-        });
-
-        await db.SaveChangesAsync(cancellationToken);
-
         var username = bale.BotUsername;
-        var deepLink = username is null ? null : $"https://ble.ir/{username}?start={code}";
+        var deepLink = username is null ? null : $"https://ble.ir/{username}";
 
         return new BaleStartResultDto(
-            "link",
-            code,
+            "contact",
+            null,
             deepLink,
-            600,
-            "برای ورود، کد را در بله برای بازو ارسال کنید.",
+            0,
+            "در بله بازو را باز کنید و شمارهٔ خود را با دکمهٔ «ارسال شمارهٔ من» بفرستید.",
             username);
     }
 
@@ -180,7 +151,7 @@ public class AuthService(
 
         var sent = await bale.SendMessageAsync(
             user.BaleChatId!,
-            $"کد ورود شما به عدل برتر:\n{code}\n\nاین کد ۲ دقیقه اعتبار دارد و نباید در اختیار دیگران قرار گیرد.",
+            $"کد ورود شما به عدل برتر این است:\n{code}\n\nاین کد ۲ دقیقه اعتبار دارد و نباید در اختیار دیگران قرار گیرد.",
             cancellationToken);
 
         if (!sent)
@@ -369,18 +340,6 @@ public class AuthService(
         }
 
         await db.SaveChangesAsync(cancellationToken);
-    }
-
-    private static string GenerateCode()
-    {
-        const string alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-        Span<char> buffer = stackalloc char[8];
-        for (var i = 0; i < buffer.Length; i++)
-        {
-            buffer[i] = alphabet[RandomNumberGenerator.GetInt32(alphabet.Length)];
-        }
-
-        return new string(buffer);
     }
 
     private static string NormalizeMobile(string? value) =>

@@ -31,17 +31,17 @@
           </div>
 
           @if (mode() === 'code') {
-            @if (baleStart()?.mode === 'link') {
+            @if (baleStart()?.mode === 'contact') {
               <div class="auth__bale-box">
-                <p>برای ورود با بله، در بله به بازوی عدل برتر پیام دهید:</p>
-                <div class="auth__bale-code" dir="ltr">/start {{ baleStart()?.code }}</div>
+                <p>برای ورود با بله، بازو را باز کنید و دکمهٔ «ارسال شمارهٔ من» را بزنید:</p>
                 @if (baleStart()?.deepLink) {
                   <a class="btn btn--ghost btn--sm auth__bale-open" [href]="baleStart()?.deepLink" target="_blank" rel="noopener">
                     باز کردن بله
                   </a>
                 }
                 <p class="auth__bale-hint">
-                  سپس دکمهٔ «ارسال شمارهٔ من» را بزنید. کد ۶ رقمی در بله می‌آید و آن را اینجا وارد کنید.
+                  کد ۶ رقمی که در بله می‌آید را همین‌جا وارد کنید. شماره‌ای که در بله می‌فرستید باید
+                  <strong dir="ltr">{{ mobile.value }}</strong> باشد.
                 </p>
               </div>
             } @else {

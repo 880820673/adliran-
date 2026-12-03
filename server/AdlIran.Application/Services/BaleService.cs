@@ -151,9 +151,9 @@ public class BaleService(
     {
         if (string.IsNullOrWhiteSpace(code))
         {
-            await ReplyAsync(
+            await messenger.SendContactRequestAsync(
                 chatId,
-                "سلام 👋\nبه بازوی عدل برتر خوش آمدید.\n\nبرای اتصال حساب، وارد سامانه عدل برتر شوید، در صفحه «پرونده کاربری» بخش «اتصال به بله» را باز کنید و کد اتصال را بگیرید. سپس همان کد را به شکل زیر ارسال کنید:\n/start CODE",
+                "سلام 👋\nبه بازوی عدل برتر خوش آمدید.\n\nبرای ورود یا اتصال حساب، دکمهٔ «ارسال شمارهٔ من» را بزنید تا کد ورود برایتان ارسال شود.\nاگر از پروندهٔ کاربری کد اتصال گرفته‌اید، آن را به شکل /start CODE بفرستید.",
                 cancellationToken);
             return;
         }
@@ -167,23 +167,6 @@ public class BaleService(
 
         if (link?.User is null)
         {
-            var loginRequest = await db.BaleLoginRequests.FirstOrDefaultAsync(
-                r => r.Code == code.ToUpperInvariant() && r.UsedAt == null && r.ExpiresAt > now,
-                cancellationToken);
-
-            if (loginRequest is not null)
-            {
-                loginRequest.ChatId = chatId;
-                loginRequest.Attempts = 0;
-                await db.SaveChangesAsync(cancellationToken);
-
-                await messenger.SendContactRequestAsync(
-                    chatId,
-                    "برای ورود امن به عدل برتر، لطفاً شمارهٔ همراه خود را با دکمهٔ زیر ارسال کنید.",
-                    cancellationToken);
-                return;
-            }
-
             await ReplyAsync(
                 chatId,
                 "کد اتصال معتبر نیست یا منقضی شده است. لطفاً از سامانه عدل برتر کد جدید بگیرید.",
@@ -216,21 +199,6 @@ public class BaleService(
 
     private async Task HandleContactAsync(BaleMessageDto message, string chatId, CancellationToken cancellationToken)
     {
-        var now = DateTime.UtcNow;
-        var request = await db.BaleLoginRequests
-            .Where(r => r.ChatId == chatId && r.UsedAt == null && r.ExpiresAt > now)
-            .OrderByDescending(r => r.CreatedAt)
-            .FirstOrDefaultAsync(cancellationToken);
-
-        if (request is null)
-        {
-            await ReplyAsync(
-                chatId,
-                "درخواست ورود فعالی برای این گفتگو پیدا نشد. لطفاً از سایت دوباره «ورود با بله» را بزنید.",
-                cancellationToken);
-            return;
-        }
-
         var contact = message.Contact!;
         if (contact.UserId is not null
             && message.From is not null
@@ -244,29 +212,35 @@ public class BaleService(
         }
 
         var phone = NormalizePhone(contact.PhoneNumber);
-        if (!string.Equals(phone, request.Mobile, StringComparison.Ordinal))
+        if (phone.Length != 11 || !phone.StartsWith("09", StringComparison.Ordinal))
         {
-            request.Attempts++;
-            if (request.Attempts >= 5)
-            {
-                request.UsedAt = now;
-            }
-
-            await db.SaveChangesAsync(cancellationToken);
             await ReplyAsync(
                 chatId,
-                "شمارهٔ ارسال‌شده با شماره‌ای که در سایت وارد کرده‌اید یکسان نیست. لطفاً همان شماره را ارسال کنید.",
+                "شمارهٔ ارسال‌شده معتبر نیست. لطفاً دوباره دکمهٔ «ارسال شمارهٔ من» را بزنید.",
                 cancellationToken);
             return;
         }
 
-        var user = await db.Users.FirstOrDefaultAsync(u => u.Mobile == request.Mobile, cancellationToken);
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Mobile == phone, cancellationToken);
         if (user is null)
         {
-            await ReplyAsync(chatId, "حسابی با این شماره یافت نشد.", cancellationToken);
+            await ReplyAsync(
+                chatId,
+                "حسابی با این شماره در عدل برتر پیدا نشد. ابتدا در سایت با همین شماره ثبت‌نام کنید.",
+                cancellationToken);
             return;
         }
 
+        if (user.Role == UserRole.Admin)
+        {
+            await ReplyAsync(
+                chatId,
+                "ورود مدیر سامانه فقط با رمز عبور امکان‌پذیر است.",
+                cancellationToken);
+            return;
+        }
+
+        var now = DateTime.UtcNow;
         var otherAccounts = await db.Users
             .Where(u => u.BaleChatId == chatId && u.Id != user.Id)
             .ToListAsync(cancellationToken);
@@ -279,12 +253,11 @@ public class BaleService(
 
         user.BaleChatId = chatId;
         user.BaleLinkedAt = now;
-        request.UsedAt = now;
         await db.SaveChangesAsync(cancellationToken);
 
         await messenger.SendMessageAsync(
             chatId,
-            "✅ شمارهٔ شما تأیید شد. کد ورود ۶ رقمی در پیام بعدی ارسال می‌شود.",
+            "✅ شمارهٔ شما تأیید شد. کد ورود در پیام بعدی ارسال می‌شود.",
             cancellationToken,
             "{\"remove_keyboard\":true}");
 
@@ -294,6 +267,10 @@ public class BaleService(
             logger.LogWarning(
                 "Could not send Bale login code after phone verification for user {UserId}.",
                 user.Id);
+            await ReplyAsync(
+                chatId,
+                "ارسال کد ورود ناموفق بود. لطفاً دوباره دکمهٔ «ارسال شمارهٔ من» را بزنید.",
+                cancellationToken);
         }
     }
 

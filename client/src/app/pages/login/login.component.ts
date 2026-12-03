@@ -111,7 +111,7 @@ export class LoginComponent {
   }
 
   resendCode() {
-    if (this.baleStart()?.mode === 'link') {
+    if (this.baleStart()) {
       this.startBaleLogin();
       return;
     }

@@ -21,7 +21,6 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<BaleLinkCode> BaleLinkCodes => Set<BaleLinkCode>();
     public DbSet<BaleLoginCode> BaleLoginCodes => Set<BaleLoginCode>();
-    public DbSet<BaleLoginRequest> BaleLoginRequests => Set<BaleLoginRequest>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -63,13 +62,6 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
                 .WithMany()
                 .HasForeignKey(x => x.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
-        });
-
-        modelBuilder.Entity<BaleLoginRequest>(entity =>
-        {
-            entity.HasIndex(x => x.Code).IsUnique();
-            entity.HasIndex(x => new { x.Mobile, x.CreatedAt });
-            entity.HasIndex(x => x.ChatId);
         });
 
         modelBuilder.Entity<Province>()

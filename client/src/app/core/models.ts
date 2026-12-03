@@ -96,7 +96,7 @@ export interface BaleLinkCode {
 }
 
 export interface BaleStartResult {
-  mode: 'otp' | 'link';
+  mode: 'otp' | 'contact';
   code?: string;
   deepLink?: string;
   expiresIn: number;

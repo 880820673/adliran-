@@ -223,15 +223,3 @@ public class BaleLoginCode
 
     public User? User { get; set; }
 }
-
-public class BaleLoginRequest
-{
-    public Guid Id { get; set; } = Guid.NewGuid();
-    public string Mobile { get; set; } = string.Empty;
-    public string Code { get; set; } = string.Empty;
-    public string? ChatId { get; set; }
-    public int Attempts { get; set; }
-    public DateTime ExpiresAt { get; set; }
-    public DateTime? UsedAt { get; set; }
-    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
-}

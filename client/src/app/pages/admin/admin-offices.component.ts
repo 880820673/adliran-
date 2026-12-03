@@ -9,6 +9,7 @@ interface OfficeForm {
   firstName: string;
   lastName: string;
   mobile: string;
+  password: string;
   nationalCode: string;
   address: string;
 }
@@ -28,9 +29,18 @@ export class AdminOfficesComponent implements OnInit {
   readonly search = signal('');
 
   readonly selected = signal<AdminOffice | null>(null);
-  readonly form = signal<OfficeForm>({ firstName: '', lastName: '', mobile: '', nationalCode: '', address: '' });
+  readonly form = signal<OfficeForm>({
+    firstName: '',
+    lastName: '',
+    mobile: '',
+    password: '',
+    nationalCode: '',
+    address: '',
+  });
   readonly busy = signal(false);
   readonly editing = signal(false);
+  readonly creating = signal(false);
+  readonly showPassword = signal(false);
 
   readonly totals = computed(() => {
     const items = this.items();
@@ -75,14 +85,25 @@ export class AdminOfficesComponent implements OnInit {
       firstName: firstName ?? '',
       lastName: rest.join(' ') || firstName || '',
       mobile: office.mobile,
+      password: '',
       nationalCode: office.nationalCode ?? '',
       address: office.address ?? '',
     });
+    this.creating.set(false);
     this.editing.set(true);
+  }
+
+  openCreate() {
+    this.selected.set(null);
+    this.form.set({ firstName: '', lastName: '', mobile: '', password: '', nationalCode: '', address: '' });
+    this.creating.set(true);
+    this.editing.set(true);
+    this.showPassword.set(false);
   }
 
   closeModal() {
     this.editing.set(false);
+    this.creating.set(false);
     this.selected.set(null);
     this.busy.set(false);
   }
@@ -92,13 +113,49 @@ export class AdminOfficesComponent implements OnInit {
   }
 
   save() {
-    const office = this.selected();
-    if (!office) return;
     const form = this.form();
     if (!form.firstName.trim() || !form.lastName.trim()) {
       this.toast.error('نام و نام خانوادگی مدیر دفتر را وارد کنید.');
       return;
     }
+
+    if (this.creating()) {
+      if (!form.mobile.trim()) {
+        this.toast.error('شماره همراه مدیر دفتر را وارد کنید.');
+        return;
+      }
+      if (form.password.length < 6) {
+        this.toast.error('رمز عبور باید حداقل ۶ کاراکتر باشد.');
+        return;
+      }
+
+      this.busy.set(true);
+      this.api
+        .adminCreateOffice({
+          firstName: form.firstName.trim(),
+          lastName: form.lastName.trim(),
+          mobile: form.mobile.trim(),
+          password: form.password,
+          nationalCode: form.nationalCode.trim() || undefined,
+          address: form.address.trim() || undefined,
+        })
+        .subscribe({
+          next: (created) => {
+            this.busy.set(false);
+            this.items.update((items) => [...items, created]);
+            this.toast.success('مدیر دفتر جدید با موفقیت اضافه شد.');
+            this.closeModal();
+          },
+          error: (error) => {
+            this.busy.set(false);
+            this.toast.error(error?.error?.message ?? 'افزودن مدیر دفتر انجام نشد.');
+          },
+        });
+      return;
+    }
+
+    const office = this.selected();
+    if (!office) return;
 
     this.busy.set(true);
     this.api

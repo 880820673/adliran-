@@ -4,10 +4,16 @@
       <h1>دفاتر قضایی</h1>
       <p>مدیریت مدیران دفاتر و مشاهده عملکرد و بار کاری هر دفتر</p>
     </div>
-    <button type="button" class="btn btn--ghost btn--sm" (click)="load()">
-      <app-icon name="refresh" [size]="16" />
-      بروزرسانی
-    </button>
+    <div class="head-actions">
+      <button type="button" class="btn btn--primary btn--sm" (click)="openCreate()">
+        <app-icon name="plus" [size]="16" />
+        افزودن مدیر دفتر
+      </button>
+      <button type="button" class="btn btn--ghost btn--sm" (click)="load()">
+        <app-icon name="refresh" [size]="16" />
+        بروزرسانی
+      </button>
+    </div>
   </header>
 
   <section class="office-summary">
@@ -136,13 +142,17 @@
   </div>
 </div>
 
-@if (editing() && selected(); as office) {
+@if (editing()) {
   <div class="modal-backdrop" (click)="closeModal()">
     <div class="modal card" (click)="$event.stopPropagation()">
       <div class="modal__head">
         <div>
-          <h3 class="modal__title">ویرایش دفتر قضایی</h3>
-          <p class="modal__subtitle">تاریخ عضویت: {{ office.createdAt | jalali }}</p>
+          <h3 class="modal__title">{{ creating() ? 'افزودن مدیر دفتر' : 'ویرایش دفتر قضایی' }}</h3>
+          @if (creating()) {
+            <p class="modal__subtitle">حساب مدیر دفتر با شماره همراه و رمز عبور ساخته می‌شود.</p>
+          } @else if (selected(); as office) {
+            <p class="modal__subtitle">تاریخ عضویت: {{ office.createdAt | jalali }}</p>
+          }
         </div>
         <button type="button" class="modal__close" (click)="closeModal()" aria-label="بستن">
           <app-icon name="x" [size]="18" />
@@ -192,6 +202,33 @@
             placeholder="۱۰ رقم"
           />
         </div>
+
+        @if (creating()) {
+          <div class="field field--full">
+            <label class="field__label">رمز عبور <span class="req">*</span></label>
+            <div class="password-field">
+              <input
+                class="input"
+                dir="ltr"
+                [type]="showPassword() ? 'text' : 'password'"
+                [value]="form().password"
+                (input)="patch('password', $any($event.target).value)"
+                placeholder="حداقل ۶ کاراکتر"
+                autocomplete="new-password"
+              />
+              <button
+                type="button"
+                class="password-field__toggle"
+                (click)="showPassword.set(!showPassword())"
+                [attr.aria-label]="showPassword() ? 'پنهان کردن رمز' : 'نمایش رمز'"
+              >
+                <app-icon [name]="showPassword() ? 'eye-off' : 'eye'" [size]="16" />
+              </button>
+            </div>
+            <span class="field__hint">مدیر دفتر با همین شماره همراه و رمز وارد می‌شود.</span>
+          </div>
+        }
+
         <div class="field field--full">
           <label class="field__label">نشانی دفتر</label>
           <textarea
@@ -207,7 +244,7 @@
       <div class="modal__actions">
         <button type="button" class="btn btn--ghost btn--sm" (click)="closeModal()">انصراف</button>
         <button type="button" class="btn btn--primary btn--sm" [disabled]="busy()" (click)="save()">
-          {{ busy() ? 'در حال ذخیره...' : 'ذخیره اطلاعات' }}
+          {{ busy() ? 'در حال ذخیره...' : (creating() ? 'افزودن مدیر دفتر' : 'ذخیره اطلاعات') }}
         </button>
       </div>
     </div>

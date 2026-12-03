@@ -306,6 +306,17 @@ export class ApiService {
     return this.http.put<AdminOffice>(`${API_BASE}/admin/offices/${id}`, payload);
   }
 
+  adminCreateOffice(payload: {
+    firstName: string;
+    lastName: string;
+    mobile: string;
+    password: string;
+    nationalCode?: string;
+    address?: string;
+  }) {
+    return this.http.post<AdminOffice>(`${API_BASE}/admin/offices`, payload);
+  }
+
   adminAudit(params: { search?: string; page?: number; pageSize?: number } = {}) {
     const query = new URLSearchParams(
       this.clean({

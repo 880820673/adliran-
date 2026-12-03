@@ -93,6 +93,17 @@ public static class AdminEndpoints
             string? search = null) =>
             Results.Ok(await admin.GetOfficesAsync(search, cancellationToken)));
 
+        group.MapPost("/offices", async (
+            AdminCreateOfficeDto request,
+            HttpContext context,
+            AdminService admin,
+            CancellationToken cancellationToken) =>
+            Results.Ok(await admin.CreateOfficeAsync(
+                context.User.GetUserId(),
+                context.User.Identity?.Name,
+                request,
+                cancellationToken)));
+
         group.MapPut("/offices/{id:guid}", async (
             Guid id,
             AdminUpdateOfficeDto request,

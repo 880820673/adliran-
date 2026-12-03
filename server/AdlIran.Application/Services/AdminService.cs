@@ -479,6 +479,62 @@ public class AdminService(IApplicationDbContext db, IPasswordHasher passwordHash
             .ToList();
     }
 
+    public async Task<AdminOfficeDto> CreateOfficeAsync(
+        Guid actorId,
+        string? actorName,
+        AdminCreateOfficeDto input,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(input.FirstName) || string.IsNullOrWhiteSpace(input.LastName))
+        {
+            throw AppErrors.BadRequest("نام و نام خانوادگی مدیر دفتر الزامی است.");
+        }
+
+        var mobile = NormalizeDigits(input.Mobile).Trim();
+        if (!MobileRegex.IsMatch(mobile))
+        {
+            throw AppErrors.BadRequest("شماره همراه معتبر نیست. نمونه صحیح: 09120000000");
+        }
+
+        if (string.IsNullOrWhiteSpace(input.Password) || input.Password.Length < 6)
+        {
+            throw AppErrors.BadRequest("رمز عبور باید حداقل ۶ کاراکتر باشد.");
+        }
+
+        if (await db.Users.AnyAsync(u => u.Mobile == mobile, cancellationToken))
+        {
+            throw AppErrors.BadRequest("این شماره همراه قبلاً برای کاربر دیگری ثبت شده است.");
+        }
+
+        var office = new User
+        {
+            Mobile = mobile,
+            FirstName = input.FirstName.Trim(),
+            LastName = input.LastName.Trim(),
+            PasswordHash = passwordHasher.Hash(input.Password),
+            NationalCode = string.IsNullOrWhiteSpace(input.NationalCode) ? null : input.NationalCode.Trim(),
+            Address = string.IsNullOrWhiteSpace(input.Address) ? null : input.Address.Trim(),
+            Role = UserRole.OfficeManager,
+            IsProfileComplete = true,
+            CreatedAt = DateTime.UtcNow
+        };
+
+        db.Users.Add(office);
+
+        AddAudit(
+            actorId,
+            actorName,
+            "افزودن دفتر",
+            nameof(User),
+            office.Id.ToString(),
+            $"مدیر دفتر {office.FirstName} {office.LastName} با شماره {office.Mobile} افزوده شد.");
+
+        await db.SaveChangesAsync(cancellationToken);
+
+        var offices = await GetOfficesAsync(null, cancellationToken);
+        return offices.First(item => item.Id == office.Id);
+    }
+
     public async Task<AdminOfficeDto> UpdateOfficeAsync(
         Guid actorId,
         string? actorName,

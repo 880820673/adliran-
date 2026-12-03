@@ -61,6 +61,14 @@ public record AdminUpdateOfficeDto(
     string? NationalCode,
     string? Address);
 
+public record AdminCreateOfficeDto(
+    string FirstName,
+    string LastName,
+    string Mobile,
+    string Password,
+    string? NationalCode,
+    string? Address);
+
 public record AdminSetStatusDto(string Status, string? Note);
 
 public record AuditLogDto(

@@ -6,12 +6,12 @@ import { AuthService } from '../../core/auth.service';
 import { Lookups } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
 import { IconComponent } from '../../shared/icon.component';
+import { JalaliDateInputComponent } from '../../shared/jalali-date-input.component';
 import { LogoComponent } from '../../shared/logo.component';
-import { JalaliPipe } from '../../shared/pipes';
 
 @Component({
   selector: 'app-profile',
-  imports: [ReactiveFormsModule, IconComponent, LogoComponent, JalaliPipe],
+  imports: [ReactiveFormsModule, IconComponent, LogoComponent, JalaliDateInputComponent],
   templateUrl: './profile.component.html',
   styleUrl: './profile.component.scss',
 })
@@ -136,10 +136,5 @@ export class ProfileComponent implements OnInit {
 
   cancel() {
     void this.router.navigate([this.auth.user()?.isProfileComplete ? '/dashboard' : '/login']);
-  }
-
-  get birthDateLabel() {
-    const value = this.form.controls.birthDate.value;
-    return value ? null : '';
   }
 }

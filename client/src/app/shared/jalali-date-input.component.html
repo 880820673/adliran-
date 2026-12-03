@@ -1,0 +1,72 @@
+<div class="jalali" [class.jalali--open]="open()">
+  <button
+    type="button"
+    class="input jalali__trigger"
+    [disabled]="disabled()"
+    (click)="toggle()"
+    [attr.aria-expanded]="open()"
+  >
+    <app-icon name="calendar" [size]="16" />
+    <span class="jalali__value" [class.jalali__value--empty]="!label()">{{ label() || placeholder() }}</span>
+    @if (allowClear() && label()) {
+      <span class="jalali__clear" role="button" title="پاک کردن" (click)="clear(); $event.stopPropagation()">
+        <app-icon name="x" [size]="13" />
+      </span>
+    }
+  </button>
+
+  @if (open()) {
+    <div class="jalali__panel" dir="rtl">
+      <div class="jalali__head">
+        <button type="button" class="jalali__nav" (click)="changeYear(-1)" aria-label="سال قبل">
+          <app-icon name="chevron-right" [size]="15" />
+        </button>
+        <strong>{{ dayLabel(viewYear()) }}</strong>
+        <button type="button" class="jalali__nav" (click)="changeYear(1)" aria-label="سال بعد">
+          <app-icon name="chevron-left" [size]="15" />
+        </button>
+      </div>
+
+      <div class="jalali__head jalali__head--month">
+        <button type="button" class="jalali__nav" (click)="changeMonth(-1)" aria-label="ماه قبل">
+          <app-icon name="chevron-right" [size]="15" />
+        </button>
+        <strong>{{ monthName() }}</strong>
+        <button type="button" class="jalali__nav" (click)="changeMonth(1)" aria-label="ماه بعد">
+          <app-icon name="chevron-left" [size]="15" />
+        </button>
+      </div>
+
+      <div class="jalali__weekdays">
+        @for (weekday of weekdays; track weekday) {
+          <span>{{ weekday }}</span>
+        }
+      </div>
+
+      <div class="jalali__grid">
+        @for (day of days(); track $index) {
+          @if (day) {
+            <button
+              type="button"
+              class="jalali__day"
+              [class.jalali__day--today]="isToday(day)"
+              [class.jalali__day--selected]="isSelected(day)"
+              (click)="selectDay(day)"
+            >
+              {{ dayLabel(day) }}
+            </button>
+          } @else {
+            <span class="jalali__day jalali__day--empty"></span>
+          }
+        }
+      </div>
+
+      <div class="jalali__foot">
+        <button type="button" class="jalali__action" (click)="goToday()">امروز</button>
+        @if (allowClear()) {
+          <button type="button" class="jalali__action" (click)="clear()">پاک کردن</button>
+        }
+      </div>
+    </div>
+  }
+</div>

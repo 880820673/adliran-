@@ -89,10 +89,7 @@
         <div class="form-row">
           <label class="form-row__label" for="birthDate">تاریخ تولد</label>
           <div class="form-row__control">
-            <input id="birthDate" type="date" class="input" formControlName="birthDate" dir="ltr" />
-            @if (form.controls.birthDate.value) {
-              <span class="form-row__hint">معادل شمسی: {{ form.controls.birthDate.value | jalali }}</span>
-            }
+            <app-jalali-date-input id="birthDate" formControlName="birthDate" placeholder="انتخاب تاریخ تولد" />
           </div>
         </div>
 

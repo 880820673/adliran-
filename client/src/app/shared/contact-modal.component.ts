@@ -4,10 +4,11 @@ import { ApiService } from '../core/api.service';
 import { Contact, ContactKind, Lookups, SaveContact } from '../core/models';
 import { ToastService } from '../core/toast.service';
 import { IconComponent } from './icon.component';
+import { JalaliDateInputComponent } from './jalali-date-input.component';
 
 @Component({
   selector: 'app-contact-modal',
-  imports: [ReactiveFormsModule, IconComponent],
+  imports: [ReactiveFormsModule, IconComponent, JalaliDateInputComponent],
   templateUrl: './contact-modal.component.html',
   styleUrl: './contact-modal.component.scss',
 })

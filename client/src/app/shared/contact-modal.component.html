@@ -37,7 +37,11 @@
           </div>
           <div class="field">
             <label class="field__label" for="registrationDate">تاریخ ثبت</label>
-            <input id="registrationDate" type="date" class="input" formControlName="registrationDate" dir="ltr" />
+            <app-jalali-date-input
+              id="registrationDate"
+              formControlName="registrationDate"
+              placeholder="انتخاب تاریخ ثبت"
+            />
           </div>
         } @else {
           <div class="field" [class.field--error]="submitted() && !form.controls.firstName.value">
@@ -72,7 +76,7 @@
           </div>
           <div class="field">
             <label class="field__label" for="birthDate">تاریخ تولد</label>
-            <input id="birthDate" type="date" class="input" formControlName="birthDate" dir="ltr" />
+            <app-jalali-date-input id="birthDate" formControlName="birthDate" placeholder="انتخاب تاریخ تولد" />
           </div>
           <div class="field">
             <label class="field__label" for="fatherName">نام پدر</label>

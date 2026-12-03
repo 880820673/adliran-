@@ -8,5 +8,11 @@ public interface IBaleMessenger
 
     string? BotUsername { get; }
 
-    Task<bool> SendMessageAsync(string chatId, string text, CancellationToken cancellationToken = default);
+    Task<bool> SendMessageAsync(
+        string chatId,
+        string text,
+        CancellationToken cancellationToken = default,
+        string? replyMarkupJson = null);
+
+    Task<bool> SendContactRequestAsync(string chatId, string text, CancellationToken cancellationToken = default);
 }

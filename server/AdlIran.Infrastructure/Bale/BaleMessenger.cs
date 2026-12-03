@@ -29,7 +29,11 @@ public class BaleMessenger(
         }
     }
 
-    public async Task<bool> SendMessageAsync(string chatId, string text, CancellationToken cancellationToken = default)
+    public async Task<bool> SendMessageAsync(
+        string chatId,
+        string text,
+        CancellationToken cancellationToken = default,
+        string? replyMarkupJson = null)
     {
         if (!IsEnabled || string.IsNullOrWhiteSpace(chatId) || string.IsNullOrWhiteSpace(text))
         {
@@ -40,10 +44,20 @@ public class BaleMessenger(
         {
             var client = httpClientFactory.CreateClient("bale");
             var url = $"{_apiBase}/bot{_token}/sendMessage";
-            using var response = await client.PostAsJsonAsync(
-                url,
-                new { chat_id = chatId, text },
-                cancellationToken);
+
+            var payload = new Dictionary<string, object?>
+            {
+                ["chat_id"] = chatId,
+                ["text"] = text
+            };
+
+            if (!string.IsNullOrWhiteSpace(replyMarkupJson))
+            {
+                using var markup = JsonDocument.Parse(replyMarkupJson);
+                payload["reply_markup"] = markup.RootElement.Clone();
+            }
+
+            using var response = await client.PostAsJsonAsync(url, payload, cancellationToken);
 
             var body = await response.Content.ReadAsStringAsync(cancellationToken);
             if (!response.IsSuccessStatusCode)
@@ -71,5 +85,13 @@ public class BaleMessenger(
             logger.LogWarning(exception, "Bale sendMessage threw an exception.");
             return false;
         }
+    }
+
+    public Task<bool> SendContactRequestAsync(string chatId, string text, CancellationToken cancellationToken = default)
+    {
+        const string markup =
+            "{\"keyboard\":[[{\"text\":\"ارسال شمارهٔ من\",\"request_contact\":true}]],\"resize_keyboard\":true,\"one_time_keyboard\":true}";
+
+        return SendMessageAsync(chatId, text, cancellationToken, markup);
     }
 }

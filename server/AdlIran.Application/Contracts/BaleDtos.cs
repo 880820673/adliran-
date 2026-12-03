@@ -14,6 +14,14 @@ public record BaleLinkCodeDto(
     string? BotUsername,
     int ExpiresIn);
 
+public record BaleStartResultDto(
+    string Mode,
+    string? Code,
+    string? DeepLink,
+    int ExpiresIn,
+    string Message,
+    string? BotUsername);
+
 public sealed class BaleUpdateDto
 {
     [JsonPropertyName("update_id")]
@@ -33,6 +41,21 @@ public sealed class BaleMessageDto
 
     [JsonPropertyName("from")]
     public BaleUserDto? From { get; set; }
+
+    [JsonPropertyName("contact")]
+    public BaleContactDto? Contact { get; set; }
+}
+
+public sealed class BaleContactDto
+{
+    [JsonPropertyName("phone_number")]
+    public string? PhoneNumber { get; set; }
+
+    [JsonPropertyName("user_id")]
+    public long? UserId { get; set; }
+
+    [JsonPropertyName("first_name")]
+    public string? FirstName { get; set; }
 }
 
 public sealed class BaleChatDto
@@ -46,6 +69,9 @@ public sealed class BaleChatDto
 
 public sealed class BaleUserDto
 {
+    [JsonPropertyName("id")]
+    public long Id { get; set; }
+
     [JsonPropertyName("first_name")]
     public string? FirstName { get; set; }
 

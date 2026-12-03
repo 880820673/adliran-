@@ -90,6 +90,51 @@
   font-weight: 700;
 }
 
+.auth__bale {
+  margin-top: 10px;
+  height: 46px;
+  border-radius: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-size: 13px;
+}
+
+.auth__bale-box {
+  background: #f0fbf7;
+  border: 1px solid #cdeee2;
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin: -8px 0 16px;
+  font-size: 11.5px;
+  color: #365148;
+  line-height: 1.9;
+}
+
+.auth__bale-code {
+  margin: 8px 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #fff;
+  border: 1px dashed #9fd6c3;
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: 0.12em;
+  color: #0f6b4f;
+  text-align: center;
+}
+
+.auth__bale-open {
+  margin-top: 2px;
+}
+
+.auth__bale-hint {
+  margin-top: 8px;
+  color: #5d756d;
+  font-size: 11px;
+}
+
 .link-btn {
   border: 0;
   background: transparent;

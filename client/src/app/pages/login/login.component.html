@@ -31,14 +31,29 @@
           </div>
 
           @if (mode() === 'code') {
-            <div class="auth__sent">
-              @if (sentChannel() === 'bale') {
-                کد ورود به حساب بله شما ارسال شد. اگر پیام را نمی‌بینید، گفتگوی بازوی عدل برتر را در بله باز کنید.
-              } @else {
-                کد تأیید به شماره <strong dir="ltr">{{ mobile.value }}</strong> ارسال شد.
-              }
-              <button type="button" class="link-btn" (click)="changeNumber()">ویرایش شماره</button>
-            </div>
+            @if (baleStart()?.mode === 'link') {
+              <div class="auth__bale-box">
+                <p>برای ورود با بله، در بله به بازوی عدل برتر پیام دهید:</p>
+                <div class="auth__bale-code" dir="ltr">/start {{ baleStart()?.code }}</div>
+                @if (baleStart()?.deepLink) {
+                  <a class="btn btn--ghost btn--sm auth__bale-open" [href]="baleStart()?.deepLink" target="_blank" rel="noopener">
+                    باز کردن بله
+                  </a>
+                }
+                <p class="auth__bale-hint">
+                  سپس دکمهٔ «ارسال شمارهٔ من» را بزنید. کد ۶ رقمی در بله می‌آید و آن را اینجا وارد کنید.
+                </p>
+              </div>
+            } @else {
+              <div class="auth__sent">
+                @if (sentChannel() === 'bale') {
+                  کد ورود به حساب بله شما ارسال شد. اگر پیام را نمی‌بینید، گفتگوی بازوی عدل برتر را در بله باز کنید.
+                } @else {
+                  کد تأیید به شماره <strong dir="ltr">{{ mobile.value }}</strong> ارسال شد.
+                }
+                <button type="button" class="link-btn" (click)="changeNumber()">ویرایش شماره</button>
+              </div>
+            }
             <div class="field" [class.field--error]="submitted() && code.invalid">
               <label class="field__label" for="code">کد تأیید <span class="req">*</span></label>
               <input
@@ -55,7 +70,7 @@
               @if (submitted() && code.invalid) {
                 <span class="field__error">کد تأیید را وارد کنید</span>
               }
-              @if (!isProduction && sentChannel() !== 'bale') {
+              @if (!isProduction && sentChannel() !== 'bale' && !baleStart()) {
                 <span class="field__hint">کد آزمایشی این نسخه: 123456</span>
               }
             </div>
@@ -92,8 +107,12 @@
           </label>
 
           @if (mode() === 'phone') {
-            <button type="submit" class="btn btn--gold btn--block auth__submit" [disabled]="loading()">
+            <button type="submit" class="btn btn--gold btn--block auth__submit" [disabled]="loading() || baleBusy()">
               {{ loading() ? 'در حال ارسال...' : 'دریافت کد ورود' }}
+            </button>
+            <button type="button" class="btn btn--ghost btn--block auth__bale" [disabled]="loading() || baleBusy()" (click)="startBaleLogin()">
+              <app-icon name="send" [size]="16" />
+              {{ baleBusy() ? 'در حال آماده‌سازی...' : 'ورود با بله' }}
             </button>
             <button type="button" class="auth__switch" (click)="setMode('password')">ورود با رمز عبور</button>
           }
@@ -103,7 +122,7 @@
               {{ loading() ? 'در حال بررسی...' : 'تأیید و ورود' }}
             </button>
             <div class="auth__row">
-              <button type="button" class="auth__switch" (click)="submitPhone()">ارسال مجدد کد</button>
+              <button type="button" class="auth__switch" (click)="resendCode()">ارسال مجدد کد</button>
               <button type="button" class="auth__switch" (click)="setMode('password')">ورود با رمز عبور</button>
             </div>
           }

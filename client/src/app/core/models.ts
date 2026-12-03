@@ -95,6 +95,15 @@ export interface BaleLinkCode {
   expiresIn: number;
 }
 
+export interface BaleStartResult {
+  mode: 'otp' | 'link';
+  code?: string;
+  deepLink?: string;
+  expiresIn: number;
+  message: string;
+  botUsername?: string;
+}
+
 export interface Contact {
   id: string;
   kind: ContactKind;

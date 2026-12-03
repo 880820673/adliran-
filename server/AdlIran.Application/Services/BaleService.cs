@@ -12,6 +12,7 @@ namespace AdlIran.Application.Services;
 public class BaleService(
     IApplicationDbContext db,
     IBaleMessenger messenger,
+    AuthService auth,
     ILogger<BaleService> logger)
 {
     private const string CodeAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -115,6 +116,13 @@ public class BaleService(
         }
 
         var text = (message.Text ?? string.Empty).Trim();
+
+        if (message.Contact is not null)
+        {
+            await HandleContactAsync(message, chatId, cancellationToken);
+            return;
+        }
+
         var firstSpace = text.IndexOf(' ');
         var command = (firstSpace < 0 ? text : text[..firstSpace]).ToLowerInvariant();
         var argument = firstSpace < 0
@@ -159,6 +167,23 @@ public class BaleService(
 
         if (link?.User is null)
         {
+            var loginRequest = await db.BaleLoginRequests.FirstOrDefaultAsync(
+                r => r.Code == code.ToUpperInvariant() && r.UsedAt == null && r.ExpiresAt > now,
+                cancellationToken);
+
+            if (loginRequest is not null)
+            {
+                loginRequest.ChatId = chatId;
+                loginRequest.Attempts = 0;
+                await db.SaveChangesAsync(cancellationToken);
+
+                await messenger.SendContactRequestAsync(
+                    chatId,
+                    "برای ورود امن به عدل برتر، لطفاً شمارهٔ همراه خود را با دکمهٔ زیر ارسال کنید.",
+                    cancellationToken);
+                return;
+            }
+
             await ReplyAsync(
                 chatId,
                 "کد اتصال معتبر نیست یا منقضی شده است. لطفاً از سامانه عدل برتر کد جدید بگیرید.",
@@ -187,6 +212,89 @@ public class BaleService(
             chatId,
             $"✅ حساب {(string.IsNullOrWhiteSpace(name) ? "شما" : name)} با موفقیت به بله متصل شد.\nاز این پس کد ورود و اعلان‌های تیکت و وضعیت درخواست‌ها از همین‌جا ارسال می‌شود.",
             cancellationToken);
+    }
+
+    private async Task HandleContactAsync(BaleMessageDto message, string chatId, CancellationToken cancellationToken)
+    {
+        var now = DateTime.UtcNow;
+        var request = await db.BaleLoginRequests
+            .Where(r => r.ChatId == chatId && r.UsedAt == null && r.ExpiresAt > now)
+            .OrderByDescending(r => r.CreatedAt)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (request is null)
+        {
+            await ReplyAsync(
+                chatId,
+                "درخواست ورود فعالی برای این گفتگو پیدا نشد. لطفاً از سایت دوباره «ورود با بله» را بزنید.",
+                cancellationToken);
+            return;
+        }
+
+        var contact = message.Contact!;
+        if (contact.UserId is not null
+            && message.From is not null
+            && contact.UserId != message.From.Id)
+        {
+            await ReplyAsync(
+                chatId,
+                "برای ورود، فقط شمارهٔ خودتان را با دکمهٔ «ارسال شمارهٔ من» بفرستید.",
+                cancellationToken);
+            return;
+        }
+
+        var phone = NormalizePhone(contact.PhoneNumber);
+        if (!string.Equals(phone, request.Mobile, StringComparison.Ordinal))
+        {
+            request.Attempts++;
+            if (request.Attempts >= 5)
+            {
+                request.UsedAt = now;
+            }
+
+            await db.SaveChangesAsync(cancellationToken);
+            await ReplyAsync(
+                chatId,
+                "شمارهٔ ارسال‌شده با شماره‌ای که در سایت وارد کرده‌اید یکسان نیست. لطفاً همان شماره را ارسال کنید.",
+                cancellationToken);
+            return;
+        }
+
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Mobile == request.Mobile, cancellationToken);
+        if (user is null)
+        {
+            await ReplyAsync(chatId, "حسابی با این شماره یافت نشد.", cancellationToken);
+            return;
+        }
+
+        var otherAccounts = await db.Users
+            .Where(u => u.BaleChatId == chatId && u.Id != user.Id)
+            .ToListAsync(cancellationToken);
+
+        foreach (var other in otherAccounts)
+        {
+            other.BaleChatId = null;
+            other.BaleLinkedAt = null;
+        }
+
+        user.BaleChatId = chatId;
+        user.BaleLinkedAt = now;
+        request.UsedAt = now;
+        await db.SaveChangesAsync(cancellationToken);
+
+        await messenger.SendMessageAsync(
+            chatId,
+            "✅ شمارهٔ شما تأیید شد. کد ورود ۶ رقمی در پیام بعدی ارسال می‌شود.",
+            cancellationToken,
+            "{\"remove_keyboard\":true}");
+
+        var sent = await auth.SendBaleLoginCodeAsync(user.Id, cancellationToken);
+        if (!sent)
+        {
+            logger.LogWarning(
+                "Could not send Bale login code after phone verification for user {UserId}.",
+                user.Id);
+        }
     }
 
     private async Task HandleUnlinkAsync(string chatId, CancellationToken cancellationToken)
@@ -241,6 +349,39 @@ public class BaleService(
         }
 
         return new string(buffer);
+    }
+
+    private static string NormalizePhone(string? value)
+    {
+        var normalized = (value ?? string.Empty)
+            .Replace("۰", "0").Replace("۱", "1").Replace("۲", "2").Replace("۳", "3").Replace("۴", "4")
+            .Replace("۵", "5").Replace("۶", "6").Replace("۷", "7").Replace("۸", "8").Replace("۹", "9")
+            .Replace("٠", "0").Replace("١", "1").Replace("٢", "2").Replace("٣", "3").Replace("٤", "4")
+            .Replace("٥", "5").Replace("٦", "6").Replace("٧", "7").Replace("٨", "8").Replace("٩", "9");
+
+        var digits = new string(normalized.Where(char.IsAsciiDigit).ToArray());
+
+        if (digits.StartsWith("0098") && digits.Length >= 14)
+        {
+            return "0" + digits[^10..];
+        }
+
+        if (digits.StartsWith("98") && digits.Length == 12)
+        {
+            return "0" + digits[2..];
+        }
+
+        if (digits.StartsWith('9') && digits.Length == 10)
+        {
+            return "0" + digits;
+        }
+
+        if (digits.StartsWith('0') && digits.Length == 11)
+        {
+            return digits;
+        }
+
+        return digits;
     }
 
     private static string MaskMobile(string mobile) =>

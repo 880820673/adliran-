@@ -10,6 +10,7 @@ import {
   AuditLog,
   AuthResult,
   BaleLinkCode,
+  BaleStartResult,
   BaleStatus,
   Contact,
   Dashboard,
@@ -38,6 +39,10 @@ export class ApiService {
 
   requestCode(mobile: string) {
     return this.http.post<RequestCodeResult>(`${API_BASE}/auth/request-code`, { mobile });
+  }
+
+  baleLoginStart(mobile: string) {
+    return this.http.post<BaleStartResult>(`${API_BASE}/auth/bale/start`, { mobile });
   }
 
   baleStatus() {

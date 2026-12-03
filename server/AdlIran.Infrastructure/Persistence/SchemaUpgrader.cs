@@ -89,6 +89,25 @@ BEGIN
     );
 
     CREATE INDEX [IX_BaleLoginCodes_UserId_CreatedAt] ON [BaleLoginCodes] ([UserId], [CreatedAt]);
+END
+
+IF OBJECT_ID(N'[BaleLoginRequests]', N'U') IS NULL
+BEGIN
+    CREATE TABLE [BaleLoginRequests] (
+        [Id] uniqueidentifier NOT NULL,
+        [Mobile] nvarchar(16) NOT NULL,
+        [Code] nvarchar(32) NOT NULL,
+        [ChatId] nvarchar(64) NULL,
+        [Attempts] int NOT NULL,
+        [ExpiresAt] datetime2 NOT NULL,
+        [UsedAt] datetime2 NULL,
+        [CreatedAt] datetime2 NOT NULL,
+        CONSTRAINT [PK_BaleLoginRequests] PRIMARY KEY ([Id])
+    );
+
+    CREATE UNIQUE INDEX [IX_BaleLoginRequests_Code] ON [BaleLoginRequests] ([Code]);
+    CREATE INDEX [IX_BaleLoginRequests_Mobile_CreatedAt] ON [BaleLoginRequests] ([Mobile], [CreatedAt]);
+    CREATE INDEX [IX_BaleLoginRequests_ChatId] ON [BaleLoginRequests] ([ChatId]);
 END");
 
         logger.LogInformation("Database schema is ready.");

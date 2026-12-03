@@ -23,6 +23,7 @@ public interface IApplicationDbContext
     DbSet<AuditLog> AuditLogs { get; }
     DbSet<BaleLinkCode> BaleLinkCodes { get; }
     DbSet<BaleLoginCode> BaleLoginCodes { get; }
+    DbSet<BaleLoginRequest> BaleLoginRequests { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

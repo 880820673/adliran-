@@ -19,6 +19,9 @@ public static class AuthEndpoints
         group.MapPost("/password", async (PasswordLoginRequest request, AuthService auth, CancellationToken cancellationToken) =>
             Results.Ok(await auth.LoginWithPasswordAsync(request.Mobile, request.Password, cancellationToken)));
 
+        group.MapPost("/bale/start", async (MobileRequest request, AuthService auth, CancellationToken cancellationToken) =>
+            Results.Ok(await auth.StartBaleLoginAsync(request.Mobile, cancellationToken)));
+
         group.MapGet("/me", async (HttpContext context, AuthService auth, CancellationToken cancellationToken) =>
                 Results.Ok(await auth.GetCurrentUserAsync(context.User.GetUserId(), cancellationToken)))
             .RequireAuthorization();

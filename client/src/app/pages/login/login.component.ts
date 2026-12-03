@@ -2,7 +2,9 @@ import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { environment } from '../../../environments/environment';
+import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
+import { BaleStartResult } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
 import { IconComponent } from '../../shared/icon.component';
 import { LogoComponent } from '../../shared/logo.component';
@@ -18,6 +20,7 @@ type Mode = 'phone' | 'code' | 'password';
 export class LoginComponent {
   private readonly fb = inject(FormBuilder);
   private readonly auth = inject(AuthService);
+  private readonly api = inject(ApiService);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
 
@@ -26,6 +29,8 @@ export class LoginComponent {
   readonly submitted = signal(false);
   readonly sent = signal(false);
   readonly sentChannel = signal<'bale' | 'demo' | null>(null);
+  readonly baleStart = signal<BaleStartResult | null>(null);
+  readonly baleBusy = signal(false);
   readonly showPassword = signal(false);
   readonly isProduction = environment.production;
   readonly form = this.fb.nonNullable.group({
@@ -60,6 +65,7 @@ export class LoginComponent {
     this.auth.requestCode(this.form.controls.mobile.value).subscribe({
       next: (response) => {
         this.loading.set(false);
+        this.baleStart.set(null);
         this.sent.set(true);
         this.sentChannel.set(response.channel);
         this.mode.set('code');
@@ -75,6 +81,42 @@ export class LoginComponent {
         this.toast.error(error?.error?.message ?? 'ارسال کد با خطا مواجه شد.');
       },
     });
+  }
+
+  startBaleLogin() {
+    this.submitted.set(true);
+    if (this.form.controls.mobile.invalid) return;
+
+    if (!this.form.controls.agree.value) {
+      this.toast.error('برای ادامه، پذیرش قوانین و مقررات عدل برتر الزامی است.');
+      return;
+    }
+
+    this.baleBusy.set(true);
+    this.api.baleLoginStart(this.form.controls.mobile.value).subscribe({
+      next: (result) => {
+        this.baleBusy.set(false);
+        this.baleStart.set(result);
+        this.sent.set(true);
+        this.sentChannel.set(result.mode === 'otp' ? 'bale' : null);
+        this.mode.set('code');
+        this.submitted.set(false);
+        this.toast.success(result.message);
+      },
+      error: (error) => {
+        this.baleBusy.set(false);
+        this.toast.error(error?.error?.message ?? 'ورود با بله انجام نشد.');
+      },
+    });
+  }
+
+  resendCode() {
+    if (this.baleStart()?.mode === 'link') {
+      this.startBaleLogin();
+      return;
+    }
+
+    void this.submitPhone();
   }
 
   submitCode() {
@@ -150,6 +192,7 @@ export class LoginComponent {
     this.mode.set('phone');
     this.submitted.set(false);
     this.sentChannel.set(null);
+    this.baleStart.set(null);
     this.form.controls.code.reset('');
   }
 
@@ -157,6 +200,7 @@ export class LoginComponent {
     this.mode.set(mode);
     this.submitted.set(false);
     this.sentChannel.set(null);
+    this.baleStart.set(null);
   }
 
   togglePassword() {

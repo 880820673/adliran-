@@ -15,7 +15,7 @@ import { Component, input } from '@angular/core';
         </svg>
       </span>
       <span class="brand__text">
-        <strong>عدل‌ایران</strong>
+        <strong>عدل برتر</strong>
         <small>سامانه خدمات قضایی</small>
       </span>
     </span>

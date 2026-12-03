@@ -303,7 +303,7 @@ export class RequestDetailComponent implements OnInit {
       `هزینه دادرسی: ${request.courtFee.toLocaleString('fa-IR')} تومان`,
       `تاریخ ثبت: ${new Date(request.createdAt).toLocaleDateString('fa-IR')}`,
       '',
-      'این سند از سامانه عدل‌ایران صادر شده است.',
+      'این سند از سامانه عدل برتر صادر شده است.',
     ].join('\n');
 
     const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });

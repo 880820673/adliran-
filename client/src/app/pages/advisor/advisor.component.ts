@@ -18,7 +18,7 @@ interface ChatMessage {
           <h1>مشاور حقوقی هوشمند</h1>
           <p>بر اساس قوانین و آرای قضایی راهنمایی اولیه دریافت کنید.</p>
         </div>
-        <span class="chip chip--info"><app-icon name="sparkles" [size]="14" /> دستیار هوشمند عدل‌ایران</span>
+        <span class="chip chip--info"><app-icon name="sparkles" [size]="14" /> دستیار هوشمند عدل برتر</span>
       </header>
 
       <div class="chat card">
@@ -58,7 +58,7 @@ export class AdvisorComponent {
   readonly messages = signal<ChatMessage[]>([
     {
       from: 'bot',
-      text: 'سلام 👋 من دستیار حقوقی عدل‌ایران هستم. موضوع حقوقی خود را بنویسید تا بر اساس اطلاعات اولیه، مسیر مناسب (اظهارنامه، دادخواست، شکواییه یا لایحه) را پیشنهاد کنم.',
+      text: 'سلام 👋 من دستیار حقوقی عدل برتر هستم. موضوع حقوقی خود را بنویسید تا بر اساس اطلاعات اولیه، مسیر مناسب (اظهارنامه، دادخواست، شکواییه یا لایحه) را پیشنهاد کنم.',
     },
   ]);
   draft = '';

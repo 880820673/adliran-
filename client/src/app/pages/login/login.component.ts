@@ -51,7 +51,7 @@ export class LoginComponent {
     if (this.form.controls.mobile.invalid) return;
 
     if (!this.form.controls.agree.value) {
-      this.toast.error('برای ادامه، پذیرش قوانین و مقررات عدل‌ایران الزامی است.');
+      this.toast.error('برای ادامه، پذیرش قوانین و مقررات عدل برتر الزامی است.');
       return;
     }
 
@@ -75,7 +75,7 @@ export class LoginComponent {
     this.submitted.set(true);
     if (this.form.controls.code.invalid) return;
     if (!this.form.controls.agree.value) {
-      this.toast.error('پذیرش قوانین و مقررات عدل‌ایران الزامی است.');
+      this.toast.error('پذیرش قوانین و مقررات عدل برتر الزامی است.');
       return;
     }
 

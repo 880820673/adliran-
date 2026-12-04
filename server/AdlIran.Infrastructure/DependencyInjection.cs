@@ -20,8 +20,18 @@ public static class DependencyInjection
         var connectionString = configuration.GetConnectionString("Default")
                                ?? throw new InvalidOperationException("ConnectionStrings:Default is required.");
 
+        // سطح سازگاری اختیاری برای SQL Server های قدیمی‌تر (مثلاً 2014 = 120) که OPENJSON ندارند
+        var compatibilityLevel = configuration.GetValue<int?>("Database:CompatibilityLevel");
+
         services.AddDbContext<AppDbContext>(options =>
-            options.UseSqlServer(connectionString, sql => sql.EnableRetryOnFailure(3)));
+            options.UseSqlServer(connectionString, sql =>
+            {
+                sql.EnableRetryOnFailure(3);
+                if (compatibilityLevel is > 0)
+                {
+                    sql.UseCompatibilityLevel(compatibilityLevel.Value);
+                }
+            }));
 
         services.AddScoped<IApplicationDbContext>(provider =>
             provider.GetRequiredService<AppDbContext>());

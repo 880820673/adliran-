@@ -209,6 +209,85 @@ export interface RequestDetail {
   isClaimed: boolean;
   officeName?: string;
   tickets: CitizenTicket[];
+  caseInfo?: RequestCaseInfo;
+  parties: RequestParty[];
+  claims: RequestClaim[];
+  complaintSubjects: RequestComplaintSubject[];
+}
+
+export type RequestPartyRoleKind = 'Defendant' | 'Witness';
+
+export type RequestPartyTypeKind = 'NaturalIranian' | 'NaturalForeign' | 'LegalIranian';
+
+export interface RequestParty {
+  id: string;
+  role: string;
+  roleLabel: string;
+  type: RequestPartyTypeKind;
+  typeLabel: string;
+  displayName: string;
+  firstName?: string;
+  lastName?: string;
+  companyName?: string;
+  nationalCode?: string;
+  legalId?: string;
+  registrationNumber?: string;
+  registrationDate?: string;
+  gender?: string;
+  birthDate?: string;
+  fatherName?: string;
+  mobile?: string;
+  provinceId?: number;
+  provinceName?: string;
+  cityId?: number;
+  cityName?: string;
+  address?: string;
+  repFirstName?: string;
+  repLastName?: string;
+  repNationalCode?: string;
+  repGender?: string;
+  repBirthDate?: string;
+  repFatherName?: string;
+  repMobile?: string;
+  repAddress?: string;
+}
+
+export interface RequestClaim {
+  id: string;
+  subject: string;
+  description?: string;
+  costTypeLabel: string;
+  amount?: number;
+}
+
+export interface RequestComplaintSubject {
+  id: string;
+  subject: string;
+  crimeDate?: string;
+  provinceId?: number;
+  provinceName?: string;
+  cityId?: number;
+  cityName?: string;
+  place?: string;
+  financialLoss?: number;
+}
+
+export interface RequestCaseInfo {
+  lookupModeLabel?: string;
+  caseNumber?: string;
+  caseSubRow?: string;
+  archiveNumber?: string;
+  categoryLabel?: string;
+  provinceId?: number;
+  provinceName?: string;
+  cityId?: number;
+  cityName?: string;
+  courtName?: string;
+  policeProvinceId?: number;
+  policeProvinceName?: string;
+  policeCityId?: number;
+  policeCityName?: string;
+  policeStation?: string;
 }
 
 export interface Dashboard {
@@ -433,4 +512,68 @@ export interface AdminBadges {
   openTickets: number;
   offices: number;
   users: number;
+}
+
+export interface SaveCaseInfo {
+  lookupMode?: string | null;
+  caseNumber?: string | null;
+  caseSubRow?: string | null;
+  archiveNumber?: string | null;
+  category?: string | null;
+  provinceId?: number | null;
+  cityId?: number | null;
+  courtName?: string | null;
+  policeProvinceId?: number | null;
+  policeCityId?: number | null;
+  policeStation?: string | null;
+}
+
+export interface SaveParty {
+  role: string;
+  type: string;
+  firstName?: string | null;
+  lastName?: string | null;
+  companyName?: string | null;
+  nationalCode?: string | null;
+  legalId?: string | null;
+  registrationNumber?: string | null;
+  registrationDate?: string | null;
+  gender?: string | null;
+  birthDate?: string | null;
+  fatherName?: string | null;
+  mobile?: string | null;
+  provinceId?: number | null;
+  cityId?: number | null;
+  address?: string | null;
+  repFirstName?: string | null;
+  repLastName?: string | null;
+  repNationalCode?: string | null;
+  repGender?: string | null;
+  repBirthDate?: string | null;
+  repFatherName?: string | null;
+  repMobile?: string | null;
+  repAddress?: string | null;
+}
+
+export interface SaveClaim {
+  subject: string;
+  description?: string | null;
+  costType: string;
+  amount?: number | null;
+}
+
+export interface SaveComplaintSubject {
+  subject: string;
+  crimeDate?: string | null;
+  provinceId?: number | null;
+  cityId?: number | null;
+  place?: string | null;
+  financialLoss?: number | null;
+}
+
+export interface SaveRequestDetails {
+  caseInfo?: SaveCaseInfo | null;
+  parties?: SaveParty[] | null;
+  claims?: SaveClaim[] | null;
+  complaintSubjects?: SaveComplaintSubject[] | null;
 }

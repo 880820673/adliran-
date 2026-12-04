@@ -538,7 +538,7 @@
   padding: 16px 18px;
   background:
     radial-gradient(260px 120px at 100% 0%, rgba(193, 154, 63, 0.22), transparent 70%),
-    linear-gradient(160deg, #143a68, #091e36);
+    linear-gradient(160deg, #0d4a45, #062422);
   border-bottom: 3px solid var(--gold);
 }
 
@@ -1698,3 +1698,174 @@
   font-size: 10.5px;
   color: var(--muted-2);
 }
+
+/* ==========================================================================
+   لایهٔ بازطراحی — هم‌راستا با سیستم طراحی «کاغذ و فیروزه»
+   ========================================================================== */
+
+.detail {
+  padding: 28px 34px 48px;
+}
+
+.detail-head__title h1 {
+  font-size: 26px;
+  letter-spacing: -0.6px;
+}
+
+.detail-eyebrow {
+  color: var(--primary-700);
+  background: var(--primary-50);
+  border-color: #d5ebe5;
+}
+
+.code-copy:hover {
+  color: var(--primary);
+}
+
+.track {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  overflow: hidden;
+  margin-bottom: 18px;
+}
+
+.track__seg {
+  background: transparent;
+  padding: 14px 16px;
+}
+
+.track__num {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+}
+
+.track__seg--done .track__num {
+  background: var(--primary-50);
+  border-color: #bfe3db;
+  color: var(--primary-700);
+}
+
+.track__seg--current {
+  background: linear-gradient(180deg, var(--primary-50), rgba(255, 255, 255, 0.4));
+  border-bottom-color: var(--primary);
+}
+
+.track__seg--current .track__num {
+  color: #fff;
+}
+
+.tabs {
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid #e6e2d9;
+  border-radius: 14px;
+  background: #efece5;
+  margin-bottom: 18px;
+}
+
+.tabs__item {
+  border-bottom: 0;
+  border-radius: 10px;
+  padding: 8px 14px;
+  margin-bottom: 0;
+}
+
+.tabs__item--active {
+  background: var(--surface);
+  color: var(--primary-700);
+  box-shadow: 0 4px 12px -8px rgba(22, 32, 42, 0.5);
+}
+
+.tabs--compact {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+}
+
+.tabs--compact .tabs__item {
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+
+.tabs--compact .tabs__item--active {
+  border-bottom-color: var(--primary);
+  box-shadow: none;
+}
+
+.preview-strip {
+  border-radius: 18px;
+  padding: 10px 6px;
+  margin-bottom: 14px;
+}
+
+.preview-strip__icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  background: var(--primary-50);
+  border-color: #d5ebe5;
+  color: var(--primary);
+}
+
+.preview-strip__item small {
+  font-size: 9.5px;
+}
+
+.preview-strip__item strong {
+  font-size: 11.5px;
+}
+
+.summary__icon {
+  border-radius: 12px;
+}
+
+.detail-main .form-block,
+.side-card,
+.preview-card,
+.action-panel {
+  border-radius: 20px;
+}
+
+.action-panel__head {
+  border-bottom-color: var(--accent);
+}
+
+.action-panel__eyebrow {
+  color: #f3b45f;
+}
+
+.info-grid,
+.info-contacts {
+  border-radius: 18px;
+}
+
+.stage-action {
+  border-radius: 18px;
+  padding: 16px 18px;
+  margin-bottom: 14px;
+}
+
+.stage-action__eyebrow {
+  font-size: 9.5px;
+  color: var(--accent-700);
+}
+
+.stage-action__text h2 {
+  font-size: 14.5px;
+}
+
+.stage-action__text p {
+  font-size: 11px;
+}
+
+.stage-action--manager {
+  border-right-color: var(--primary);
+}
+

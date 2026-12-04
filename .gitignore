@@ -38,3 +38,6 @@ adliran-publish.zip
 # ---------- Local/server backups ----------
 backups/
 
+
+# ---------- Deployment source snapshots ----------
+backup/

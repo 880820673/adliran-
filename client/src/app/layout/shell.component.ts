@@ -1,4 +1,13 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import {
+  Component,
+  HostListener,
+  OnDestroy,
+  OnInit,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../core/auth.service';
 import { IconComponent } from '../shared/icon.component';
@@ -10,24 +19,63 @@ import { LogoComponent } from '../shared/logo.component';
   templateUrl: './shell.component.html',
   styleUrl: './shell.component.scss',
 })
-export class ShellComponent implements OnInit {
+export class ShellComponent implements OnInit, OnDestroy {
+  private static readonly sidebarPrefKey = 'adliran.sidebar';
+  private readonly compactQuery = window.matchMedia('(max-width: 900px)');
+
   readonly auth = inject(AuthService);
   private readonly router = inject(Router);
 
-  readonly mobileMenu = signal(false);
+  readonly compact = signal(this.compactQuery.matches);
+  readonly sidebarOpen = signal(this.storedOpen());
   readonly userMenu = signal(false);
+
+  readonly contentFull = computed(() => this.compact() || !this.sidebarOpen());
+
+  private readonly onCompactChange = (event: MediaQueryListEvent) => {
+    this.compact.set(event.matches);
+    this.sidebarOpen.set(event.matches ? false : this.storedOpen());
+  };
+
+  constructor() {
+    effect(() => {
+      const lockScroll = this.compact() && this.sidebarOpen();
+      document.body.style.overflow = lockScroll ? 'hidden' : '';
+    });
+  }
 
   ngOnInit() {
     this.auth.loadMe().subscribe({ error: () => undefined });
+    this.compactQuery.addEventListener('change', this.onCompactChange);
+  }
+
+  ngOnDestroy() {
+    this.compactQuery.removeEventListener('change', this.onCompactChange);
+    document.body.style.overflow = '';
+  }
+
+  toggleSidebar() {
+    this.setSidebarOpen(!this.sidebarOpen());
+  }
+
+  collapseSidebar() {
+    this.setSidebarOpen(false);
   }
 
   toggleMenu() {
     this.userMenu.update((value) => !value);
   }
 
+  @HostListener('document:keydown.escape')
+  onEscape() {
+    this.closeMenus();
+  }
+
   closeMenus() {
-    this.mobileMenu.set(false);
     this.userMenu.set(false);
+    if (this.compact()) {
+      this.sidebarOpen.set(false);
+    }
   }
 
   logout() {
@@ -42,5 +90,19 @@ export class ShellComponent implements OnInit {
     const user = this.auth.user();
     const name = user?.firstName?.trim() || user?.fullName?.trim() || 'ک';
     return name.charAt(0);
+  }
+
+  private setSidebarOpen(open: boolean) {
+    this.sidebarOpen.set(open);
+    if (!this.compact()) {
+      localStorage.setItem(ShellComponent.sidebarPrefKey, open ? 'open' : 'collapsed');
+    }
+  }
+
+  private storedOpen(): boolean {
+    if (this.compactQuery.matches) {
+      return false;
+    }
+    return localStorage.getItem(ShellComponent.sidebarPrefKey) !== 'collapsed';
   }
 }

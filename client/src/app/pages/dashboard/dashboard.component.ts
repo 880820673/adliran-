@@ -23,6 +23,10 @@ export class DashboardComponent implements OnInit {
   readonly dashboard = signal<Dashboard | null>(null);
   readonly loading = signal(true);
   readonly kinds = REQUEST_KINDS;
+  readonly firstName = computed(() => {
+    const name = this.auth.user()?.fullName?.trim();
+    return name ? name.split(/\s+/)[0] : '';
+  });
   readonly otherRequests = computed(() => {
     const data = this.dashboard();
     if (!data) return [];

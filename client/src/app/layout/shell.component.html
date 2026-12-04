@@ -1,10 +1,18 @@
-@if (mobileMenu()) {
-  <div class="sidebar-overlay" (click)="mobileMenu.set(false)"></div>
+@if (sidebarOpen() && compact()) {
+  <div class="sidebar-scrim" (click)="collapseSidebar()"></div>
 }
 
-<aside class="sidebar" [class.sidebar--open]="mobileMenu()">
+<aside
+  class="sidebar"
+  [class.sidebar--open]="sidebarOpen()"
+  [attr.inert]="sidebarOpen() ? null : ''"
+  [attr.aria-hidden]="sidebarOpen() ? null : 'true'"
+>
   <div class="sidebar__brand">
     <app-logo [light]="true" />
+    <button type="button" class="sidebar__close" (click)="collapseSidebar()" aria-label="بستن منو">
+      <app-icon name="x" [size]="20" />
+    </button>
   </div>
 
   <a routerLink="/requests/new" class="btn btn--primary sidebar__cta" (click)="closeMenus()">
@@ -94,7 +102,7 @@
   </div>
 </aside>
 
-<header class="topbar">
+<header class="topbar" [class.topbar--full]="contentFull()">
   <div class="topbar__user">
     @if (auth.user(); as user) {
       @if (user.isProfileComplete) {
@@ -130,7 +138,14 @@
   </div>
 
   <div class="topbar__start">
-    <button type="button" class="icon-btn topbar__burger" (click)="mobileMenu.set(true)" aria-label="منو">
+    <button
+      type="button"
+      class="icon-btn topbar__burger"
+      (click)="toggleSidebar()"
+      [attr.aria-expanded]="sidebarOpen()"
+      [attr.aria-label]="sidebarOpen() ? 'جمع کردن منو' : 'باز کردن منو'"
+      [attr.title]="sidebarOpen() ? 'جمع کردن منو' : 'باز کردن منو'"
+    >
       <app-icon name="menu" [size]="22" />
     </button>
     <button type="button" class="icon-btn topbar__refresh" (click)="refresh()" aria-label="بروزرسانی">
@@ -139,6 +154,6 @@
   </div>
 </header>
 
-<main class="page">
+<main class="page" [class.page--full]="contentFull()">
   <router-outlet />
 </main>

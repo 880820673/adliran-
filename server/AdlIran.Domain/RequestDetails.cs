@@ -1,0 +1,153 @@
+namespace AdlIran.Domain;
+
+/// <summary>
+/// نقش طرف درخواست: خوانده/مشتکی‌عنه یا مطلع و گواه.
+/// </summary>
+public enum RequestPartyRole
+{
+    Defendant = 1,
+    Witness = 2
+}
+
+public enum RequestPartyType
+{
+    NaturalIranian = 1,
+    NaturalForeign = 2,
+    LegalIranian = 3
+}
+
+/// <summary>
+/// نحوهٔ واکشی پرونده در لایحه.
+/// </summary>
+public enum CaseLookupMode
+{
+    FileNumber = 1,
+    ArchiveNumber = 2
+}
+
+/// <summary>
+/// موضوع پرونده در دادخواست.
+/// </summary>
+public enum CaseCategory
+{
+    GeneralCivil = 1,
+    Family = 2
+}
+
+public enum ClaimCostType
+{
+    Fixed = 1,
+    RealEstate = 2,
+    Movable = 3
+}
+
+/// <summary>
+/// طرف درخواست (خوانده، مشتکی‌عنه یا مطلع و گواه).
+/// </summary>
+public class RequestParty
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid RequestId { get; set; }
+    public RequestPartyRole Role { get; set; } = RequestPartyRole.Defendant;
+    public RequestPartyType Type { get; set; } = RequestPartyType.NaturalIranian;
+    public int SortOrder { get; set; }
+
+    public string? FirstName { get; set; }
+    public string? LastName { get; set; }
+    public string? CompanyName { get; set; }
+    public string? NationalCode { get; set; }
+    public string? LegalId { get; set; }
+    public string? RegistrationNumber { get; set; }
+    public DateTime? RegistrationDate { get; set; }
+    public string? Gender { get; set; }
+    public DateTime? BirthDate { get; set; }
+    public string? FatherName { get; set; }
+    public string? Mobile { get; set; }
+    public int? ProvinceId { get; set; }
+    public int? CityId { get; set; }
+    public string? Address { get; set; }
+
+    // نمایندهٔ قانونی شخص حقوقی
+    public string? RepFirstName { get; set; }
+    public string? RepLastName { get; set; }
+    public string? RepNationalCode { get; set; }
+    public string? RepGender { get; set; }
+    public DateTime? RepBirthDate { get; set; }
+    public string? RepFatherName { get; set; }
+    public string? RepMobile { get; set; }
+    public string? RepAddress { get; set; }
+
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+    public Request? Request { get; set; }
+    public Province? Province { get; set; }
+    public City? City { get; set; }
+}
+
+/// <summary>
+/// خواستهٔ دادخواست.
+/// </summary>
+public class RequestClaim
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid RequestId { get; set; }
+    public int SortOrder { get; set; }
+    public string Subject { get; set; } = string.Empty;
+    public string? Description { get; set; }
+    public ClaimCostType CostType { get; set; } = ClaimCostType.Fixed;
+    public long? Amount { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+    public Request? Request { get; set; }
+}
+
+/// <summary>
+/// موضوع شکایت در شکواییه.
+/// </summary>
+public class RequestComplaintSubject
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid RequestId { get; set; }
+    public int SortOrder { get; set; }
+    public string Subject { get; set; } = string.Empty;
+    public DateTime? CrimeDate { get; set; }
+    public int? ProvinceId { get; set; }
+    public int? CityId { get; set; }
+    public string? Place { get; set; }
+    public long? FinancialLoss { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+    public Request? Request { get; set; }
+    public Province? Province { get; set; }
+    public City? City { get; set; }
+}
+
+/// <summary>
+/// اطلاعات پرونده (لایحه) و مراجع قضایی/انتظامی (دادخواست و شکواییه).
+/// </summary>
+public class RequestCaseInfo
+{
+    public Guid RequestId { get; set; }
+
+    public CaseLookupMode? LookupMode { get; set; }
+    public string? CaseNumber { get; set; }
+    public string? CaseSubRow { get; set; }
+    public string? ArchiveNumber { get; set; }
+
+    public CaseCategory? Category { get; set; }
+    public int? ProvinceId { get; set; }
+    public int? CityId { get; set; }
+    public string? CourtName { get; set; }
+
+    public int? PoliceProvinceId { get; set; }
+    public int? PoliceCityId { get; set; }
+    public string? PoliceStation { get; set; }
+
+    public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+
+    public Request? Request { get; set; }
+    public Province? Province { get; set; }
+    public City? City { get; set; }
+    public Province? PoliceProvince { get; set; }
+    public City? PoliceCity { get; set; }
+}

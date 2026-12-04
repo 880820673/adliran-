@@ -1,45 +1,71 @@
 <div class="dash content">
-  <header class="page-head">
-    <div>
-      <h1>داشبورد</h1>
-      <p>پیگیری درخواست‌ها و ثبت خدمت جدید</p>
+  <header class="dash-hero">
+    <div class="dash-hero__text">
+      <span class="dash-hero__eyebrow">میز کار شما</span>
+      <h1>سلام{{ firstName() ? '، ' + firstName() : '' }}</h1>
+      <p>وضعیت پرونده‌ها را ببینید یا خدمت تازه‌ای ثبت کنید.</p>
     </div>
+    <a routerLink="/requests/new" class="btn btn--gold dash-hero__cta">
+      <app-icon name="plus" [size]="18" />
+      ثبت درخواست جدید
+    </a>
   </header>
 
   @if (dashboard(); as data) {
     @if (data.activeRequest; as active) {
       <section class="journey card">
-        <div class="journey__main">
-          <div class="journey__top">
-            <div class="journey__title">
-              <h2>مسیر شما تا ثبت سند</h2>
-              <p>
-                {{ active.kindLabel }} · {{ stepLabel(active) }} ·
-                <span>{{ active.stepTitle }}</span>
-              </p>
-            </div>
-            <div class="journey__actions">
-              <span class="chip chip--warning">نیاز به اقدام شما</span>
-              <button type="button" class="btn btn--primary btn--sm" (click)="continueRequest(active)">
-                ادامه درخواست
-              </button>
-            </div>
+        <div class="journey__top">
+          <div class="journey__title">
+            <span class="journey__kicker">
+              <app-icon name="clock" [size]="14" />
+              در جریان
+            </span>
+            <h2>مسیر شما تا ثبت سند</h2>
+            <p>
+              {{ active.kindLabel }} · {{ stepLabel(active) }} ·
+              <span>{{ active.stepTitle }}</span>
+            </p>
           </div>
-          <div class="progress journey__progress">
-            <span [style.width.%]="active.progress"></span>
+          <div class="journey__actions">
+            <span class="chip chip--warning">نیاز به اقدام شما</span>
+            <button type="button" class="btn btn--primary btn--sm" (click)="continueRequest(active)">
+              ادامه درخواست
+              <app-icon name="arrow-left" [size]="16" />
+            </button>
           </div>
-          <p class="journey__next">
-            گام بعدی شما: <strong>{{ active.stepDescription }}</strong>
-          </p>
         </div>
-        <div class="journey__meta">
-          <span class="chip chip--neutral">کد رهگیری: {{ active.trackingCode }}</span>
-          <span class="journey__amount">{{ active.amount | toman }}</span>
+
+        <div class="journey__body">
+          <div class="journey__main">
+            <div class="progress journey__progress">
+              <span [style.width.%]="active.progress"></span>
+            </div>
+            <p class="journey__next">
+              گام بعدی شما: <strong>{{ active.stepDescription }}</strong>
+            </p>
+
+            <div class="journey__meta">
+              <span class="journey__code">
+                <app-icon name="qr" [size]="14" />
+                {{ active.trackingCode }}
+              </span>
+              <span class="journey__amount">{{ active.amount | toman }}</span>
+            </div>
+          </div>
+
+          <div class="journey__aside">
+            <div class="ring" [style.--p]="active.progress">
+              <div class="ring__inner">
+                <strong>{{ active.progress }}٪</strong>
+                <small>پیشرفت</small>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
     } @else {
       <section class="journey journey--empty card">
-        <div>
+        <div class="journey--empty__text">
           <h2>هنوز درخواست فعالی ندارید</h2>
           <p>برای ثبت اظهارنامه، دادخواست، شکواییه یا لایحه، یکی از خدمات زیر را انتخاب کنید.</p>
         </div>
@@ -50,18 +76,27 @@
       </section>
     }
 
-    <section class="kind-grid">
-      @for (item of kinds; track item.kind) {
-        <a class="kind-card card" [routerLink]="['/requests/new', item.kind]">
-          <div class="kind-card__head">
-            <h3>{{ item.title }}</h3>
+    <section class="kind-section">
+      <div class="section-head">
+        <h2>خدمات قابل ثبت</h2>
+        <span class="section-head__hint">انتخاب کنید تا مسیر ثبت باز شود</span>
+      </div>
+
+      <div class="kind-grid">
+        @for (item of kinds; track item.kind) {
+          <a class="kind-card" [routerLink]="['/requests/new', item.kind]">
             <span class="kind-card__icon" [class]="'kind-card__icon--' + item.tone">
-              <app-icon [name]="item.icon" [size]="20" />
+              <app-icon [name]="item.icon" [size]="21" />
             </span>
-          </div>
-          <p>{{ item.description }}</p>
-        </a>
-      }
+            <h3>{{ item.title }}</h3>
+            <p>{{ item.description }}</p>
+            <span class="kind-card__go">
+              شروع
+              <app-icon name="chevron-left" [size]="14" />
+            </span>
+          </a>
+        }
+      </div>
     </section>
 
     <section class="others card">
@@ -77,7 +112,8 @@
         <div class="others__list">
           @for (request of otherRequests(); track request.id) {
             <a class="other-row" [routerLink]="['/requests', request.id]">
-              <div class="other-row__right">
+              <span class="other-row__mark">{{ request.kindLabel.charAt(0) }}</span>
+              <div class="other-row__body">
                 <div class="other-row__title">
                   <strong>{{ request.kindLabel }}</strong>
                   <span class="chip" [class]="statusClass(request.status)">{{ request.statusLabel }}</span>
@@ -102,7 +138,8 @@
       }
     </section>
 
-    <section class="advisor card">
+    <section class="advisor">
+      <div class="advisor__glow"></div>
       <div class="advisor__icon">
         <app-icon name="sparkles" [size]="24" />
       </div>
@@ -110,7 +147,7 @@
         <h2>مشاور حقوقی هوشمند</h2>
         <p>ماجرایتان را بنویسید تا بر اساس قوانین و آرای قضایی بگویم چه حقی دارید و چه کاری کنید.</p>
       </div>
-      <a routerLink="/advisor" class="btn btn--primary btn--sm">شروع گفتگو</a>
+      <a routerLink="/advisor" class="btn btn--gold btn--sm">شروع گفتگو</a>
     </section>
   } @else {
     <div class="dash-skeleton">

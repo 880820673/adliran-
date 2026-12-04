@@ -1,29 +1,24 @@
 <div class="choose content">
-  <header class="workbench__head choose__head">
+  <header class="choose__head">
     <span class="workbench__eyebrow">درخواست جدید</span>
     <h1>چه سندی می‌خواهید ثبت کنید؟</h1>
     <p>نوع سند را انتخاب کنید تا فرم اختصاصی همان سند باز شود. در هر مرحله می‌توانید به عقب برگردید.</p>
-    <a routerLink="/dashboard" class="choose__back">
-      <app-icon name="chevron-right" [size]="14" />
-      بازگشت به داشبورد
-    </a>
   </header>
 
-  <div class="service-list">
+  <div class="choose-grid">
     @for (item of kinds; track item.kind; let i = $index) {
-      <a class="service-row" [routerLink]="['/requests/new', item.kind]">
-        <span class="service-row__index">{{ ['۱', '۲', '۳', '۴'][i] }}</span>
+      <a class="service-card" [routerLink]="['/requests/new', item.kind]">
+        <div class="service-card__top">
+          <span class="service-card__icon" [class]="'service-card__icon--' + item.tone">
+            <app-icon [name]="item.icon" [size]="22" />
+          </span>
+          <span class="service-card__index">{{ ['۱', '۲', '۳', '۴'][i] }}</span>
+        </div>
 
-        <span class="service-row__icon" [class]="'service-row__icon--' + item.tone">
-          <app-icon [name]="item.icon" [size]="21" />
-        </span>
+        <h2>{{ item.title }}</h2>
+        <p>{{ item.description }}</p>
 
-        <span class="service-row__text">
-          <strong>{{ item.title }}</strong>
-          <small>{{ item.description }}</small>
-        </span>
-
-        <span class="service-row__cta">
+        <span class="service-card__cta">
           شروع ثبت
           <app-icon name="arrow-left" [size]="15" />
         </span>
@@ -31,11 +26,18 @@
     }
   </div>
 
-  <div class="choose-note">
-    <app-icon name="info" [size]="17" />
-    <span>
-      پیش از ثبت درخواست، متن و مستندات خود را آماده کنید. پس از پرداخت، درخواست به کارتابل مدیر دفتر قضایی ارسال
-      می‌شود و وضعیت آن از همین پنل قابل پیگیری است.
-    </span>
+  <div class="choose-foot">
+    <div class="choose-note">
+      <app-icon name="info" [size]="17" />
+      <span>
+        پیش از ثبت درخواست، متن و مستندات خود را آماده کنید. پس از پرداخت، درخواست به کارتابل مدیر دفتر قضایی ارسال
+        می‌شود و وضعیت آن از همین پنل قابل پیگیری است.
+      </span>
+    </div>
+
+    <a routerLink="/dashboard" class="choose__back">
+      <app-icon name="chevron-right" [size]="14" />
+      بازگشت به داشبورد
+    </a>
   </div>
 </div>

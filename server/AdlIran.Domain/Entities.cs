@@ -96,10 +96,14 @@ public class Request
 
     public User? User { get; set; }
     public User? Office { get; set; }
+    public RequestCaseInfo? CaseInfo { get; set; }
     public List<RequestContact> RequestContacts { get; set; } = new();
     public List<RequestAttachment> Attachments { get; set; } = new();
     public List<RequestEvent> Events { get; set; } = new();
     public List<OfficeTicket> Tickets { get; set; } = new();
+    public List<RequestParty> Parties { get; set; } = new();
+    public List<RequestClaim> Claims { get; set; } = new();
+    public List<RequestComplaintSubject> ComplaintSubjects { get; set; } = new();
 }
 
 public class RequestContact

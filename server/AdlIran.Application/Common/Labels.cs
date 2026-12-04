@@ -90,6 +90,43 @@ public static class Labels
         _ => kind.ToString()
     };
 
+    public static string PartyType(RequestPartyType type) => type switch
+    {
+        RequestPartyType.NaturalIranian => "شخص حقیقی ایرانی",
+        RequestPartyType.NaturalForeign => "شخص حقیقی خارجی",
+        RequestPartyType.LegalIranian => "شخص حقوقی ایرانی",
+        _ => type.ToString()
+    };
+
+    public static string PartyRole(RequestPartyRole role) => role switch
+    {
+        RequestPartyRole.Defendant => "طرف مقابل",
+        RequestPartyRole.Witness => "مطلع و گواه",
+        _ => role.ToString()
+    };
+
+    public static string CaseLookupModeLabel(CaseLookupMode mode) => mode switch
+    {
+        Domain.CaseLookupMode.FileNumber => "شماره پرونده و ردیف فرعی",
+        Domain.CaseLookupMode.ArchiveNumber => "شماره بایگانی",
+        _ => mode.ToString()
+    };
+
+    public static string CaseCategoryLabel(CaseCategory category) => category switch
+    {
+        Domain.CaseCategory.GeneralCivil => "دعاوی عمومی حقوقی",
+        Domain.CaseCategory.Family => "دعاوی خانواده",
+        _ => category.ToString()
+    };
+
+    public static string ClaimCostTypeLabel(ClaimCostType type) => type switch
+    {
+        Domain.ClaimCostType.Fixed => "مبلغ معین",
+        Domain.ClaimCostType.RealEstate => "مال غیر منقول",
+        Domain.ClaimCostType.Movable => "مال منقول",
+        _ => type.ToString()
+    };
+
     public static string StepTitle(RequestStatus status) => status switch
     {
         RequestStatus.Draft => "تکمیل اطلاعات درخواست",

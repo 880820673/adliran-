@@ -137,7 +137,11 @@ public record RequestDetailDto(
     string? RevisionNote,
     bool IsClaimed,
     string? OfficeName,
-    List<CitizenTicketDto> Tickets);
+    List<CitizenTicketDto> Tickets,
+    RequestCaseInfoDto? CaseInfo,
+    List<RequestPartyDto> Parties,
+    List<RequestClaimDto> Claims,
+    List<RequestComplaintSubjectDto> ComplaintSubjects);
 
 public record CitizenTicketDto(
     Guid Id,
@@ -171,6 +175,140 @@ public record CreateRequestDto(RequestKind Kind, ApplicantType ApplicantType, st
 public record SaveContactsDto(List<Guid> ContactIds);
 
 public record SaveContentDto(string Subject, string Content, List<Guid> AttachmentIds);
+
+// ————— داده‌های ساختاری هر خدمت (لایحه، دادخواست، شکواییه) —————
+
+public record RequestPartyDto(
+    Guid Id,
+    string Role,
+    string RoleLabel,
+    string Type,
+    string TypeLabel,
+    string DisplayName,
+    string? FirstName,
+    string? LastName,
+    string? CompanyName,
+    string? NationalCode,
+    string? LegalId,
+    string? RegistrationNumber,
+    DateTime? RegistrationDate,
+    string? Gender,
+    DateTime? BirthDate,
+    string? FatherName,
+    string? Mobile,
+    int? ProvinceId,
+    string? ProvinceName,
+    int? CityId,
+    string? CityName,
+    string? Address,
+    string? RepFirstName,
+    string? RepLastName,
+    string? RepNationalCode,
+    string? RepGender,
+    DateTime? RepBirthDate,
+    string? RepFatherName,
+    string? RepMobile,
+    string? RepAddress);
+
+public record RequestClaimDto(
+    Guid Id,
+    string Subject,
+    string? Description,
+    string CostType,
+    string CostTypeLabel,
+    long? Amount);
+
+public record RequestComplaintSubjectDto(
+    Guid Id,
+    string Subject,
+    DateTime? CrimeDate,
+    int? ProvinceId,
+    string? ProvinceName,
+    int? CityId,
+    string? CityName,
+    string? Place,
+    long? FinancialLoss);
+
+public record RequestCaseInfoDto(
+    string? LookupMode,
+    string? LookupModeLabel,
+    string? CaseNumber,
+    string? CaseSubRow,
+    string? ArchiveNumber,
+    string? Category,
+    string? CategoryLabel,
+    int? ProvinceId,
+    string? ProvinceName,
+    int? CityId,
+    string? CityName,
+    string? CourtName,
+    int? PoliceProvinceId,
+    string? PoliceProvinceName,
+    int? PoliceCityId,
+    string? PoliceCityName,
+    string? PoliceStation);
+
+public record SaveCaseInfoDto(
+    string? LookupMode,
+    string? CaseNumber,
+    string? CaseSubRow,
+    string? ArchiveNumber,
+    string? Category,
+    int? ProvinceId,
+    int? CityId,
+    string? CourtName,
+    int? PoliceProvinceId,
+    int? PoliceCityId,
+    string? PoliceStation);
+
+public record SavePartyDto(
+    string Role,
+    string Type,
+    string? FirstName,
+    string? LastName,
+    string? CompanyName,
+    string? NationalCode,
+    string? LegalId,
+    string? RegistrationNumber,
+    DateTime? RegistrationDate,
+    string? Gender,
+    DateTime? BirthDate,
+    string? FatherName,
+    string? Mobile,
+    int? ProvinceId,
+    int? CityId,
+    string? Address,
+    string? RepFirstName,
+    string? RepLastName,
+    string? RepNationalCode,
+    string? RepGender,
+    DateTime? RepBirthDate,
+    string? RepFatherName,
+    string? RepMobile,
+    string? RepAddress);
+
+public record SaveClaimDto(
+    string Subject,
+    string? Description,
+    string CostType,
+    long? Amount);
+
+public record SaveComplaintSubjectDto(
+    string Subject,
+    DateTime? CrimeDate,
+    int? ProvinceId,
+    int? CityId,
+    string? Place,
+    long? FinancialLoss);
+
+/// <summary>
+/// ذخیرهٔ گام‌های اختصاصی هر خدمت. هر بخشی که null باشد تغییر نمی‌کند.
+/// </summary>
+public record SaveRequestDetailsDto(
+    SaveCaseInfoDto? CaseInfo,
+    List<SavePartyDto>? Parties,
+    List<SaveClaimDto>? Claims,
+    List<SaveComplaintSubjectDto>? ComplaintSubjects);
 
 public record SaveContactDto(
     ContactKind Kind,

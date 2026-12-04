@@ -89,6 +89,116 @@ BEGIN
     );
 
     CREATE INDEX [IX_BaleLoginCodes_UserId_CreatedAt] ON [BaleLoginCodes] ([UserId], [CreatedAt]);
+END
+
+IF OBJECT_ID(N'[RequestCaseInfos]', N'U') IS NULL
+BEGIN
+    CREATE TABLE [RequestCaseInfos] (
+        [RequestId] uniqueidentifier NOT NULL,
+        [LookupMode] int NULL,
+        [CaseNumber] nvarchar(max) NULL,
+        [CaseSubRow] nvarchar(max) NULL,
+        [ArchiveNumber] nvarchar(max) NULL,
+        [Category] int NULL,
+        [ProvinceId] int NULL,
+        [CityId] int NULL,
+        [CourtName] nvarchar(max) NULL,
+        [PoliceProvinceId] int NULL,
+        [PoliceCityId] int NULL,
+        [PoliceStation] nvarchar(max) NULL,
+        [UpdatedAt] datetime2 NOT NULL,
+        CONSTRAINT [PK_RequestCaseInfos] PRIMARY KEY ([RequestId]),
+        CONSTRAINT [FK_RequestCaseInfos_Requests_RequestId] FOREIGN KEY ([RequestId]) REFERENCES [Requests] ([Id]) ON DELETE CASCADE,
+        CONSTRAINT [FK_RequestCaseInfos_Provinces_ProvinceId] FOREIGN KEY ([ProvinceId]) REFERENCES [Provinces] ([Id]),
+        CONSTRAINT [FK_RequestCaseInfos_Cities_CityId] FOREIGN KEY ([CityId]) REFERENCES [Cities] ([Id])
+    );
+
+    CREATE INDEX [IX_RequestCaseInfos_ProvinceId] ON [RequestCaseInfos] ([ProvinceId]);
+    CREATE INDEX [IX_RequestCaseInfos_CityId] ON [RequestCaseInfos] ([CityId]);
+END
+
+IF OBJECT_ID(N'[RequestParties]', N'U') IS NULL
+BEGIN
+    CREATE TABLE [RequestParties] (
+        [Id] uniqueidentifier NOT NULL,
+        [RequestId] uniqueidentifier NOT NULL,
+        [Role] int NOT NULL,
+        [Type] int NOT NULL,
+        [SortOrder] int NOT NULL,
+        [FirstName] nvarchar(max) NULL,
+        [LastName] nvarchar(max) NULL,
+        [CompanyName] nvarchar(max) NULL,
+        [NationalCode] nvarchar(max) NULL,
+        [LegalId] nvarchar(max) NULL,
+        [RegistrationNumber] nvarchar(max) NULL,
+        [RegistrationDate] datetime2 NULL,
+        [Gender] nvarchar(max) NULL,
+        [BirthDate] datetime2 NULL,
+        [FatherName] nvarchar(max) NULL,
+        [Mobile] nvarchar(max) NULL,
+        [ProvinceId] int NULL,
+        [CityId] int NULL,
+        [Address] nvarchar(max) NULL,
+        [RepFirstName] nvarchar(max) NULL,
+        [RepLastName] nvarchar(max) NULL,
+        [RepNationalCode] nvarchar(max) NULL,
+        [RepGender] nvarchar(max) NULL,
+        [RepBirthDate] datetime2 NULL,
+        [RepFatherName] nvarchar(max) NULL,
+        [RepMobile] nvarchar(max) NULL,
+        [RepAddress] nvarchar(max) NULL,
+        [CreatedAt] datetime2 NOT NULL,
+        CONSTRAINT [PK_RequestParties] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_RequestParties_Requests_RequestId] FOREIGN KEY ([RequestId]) REFERENCES [Requests] ([Id]) ON DELETE CASCADE,
+        CONSTRAINT [FK_RequestParties_Provinces_ProvinceId] FOREIGN KEY ([ProvinceId]) REFERENCES [Provinces] ([Id]),
+        CONSTRAINT [FK_RequestParties_Cities_CityId] FOREIGN KEY ([CityId]) REFERENCES [Cities] ([Id])
+    );
+
+    CREATE INDEX [IX_RequestParties_RequestId_Role_SortOrder] ON [RequestParties] ([RequestId], [Role], [SortOrder]);
+    CREATE INDEX [IX_RequestParties_ProvinceId] ON [RequestParties] ([ProvinceId]);
+    CREATE INDEX [IX_RequestParties_CityId] ON [RequestParties] ([CityId]);
+END
+
+IF OBJECT_ID(N'[RequestClaims]', N'U') IS NULL
+BEGIN
+    CREATE TABLE [RequestClaims] (
+        [Id] uniqueidentifier NOT NULL,
+        [RequestId] uniqueidentifier NOT NULL,
+        [SortOrder] int NOT NULL,
+        [Subject] nvarchar(max) NOT NULL,
+        [Description] nvarchar(max) NULL,
+        [CostType] int NOT NULL,
+        [Amount] bigint NULL,
+        [CreatedAt] datetime2 NOT NULL,
+        CONSTRAINT [PK_RequestClaims] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_RequestClaims_Requests_RequestId] FOREIGN KEY ([RequestId]) REFERENCES [Requests] ([Id]) ON DELETE CASCADE
+    );
+
+    CREATE INDEX [IX_RequestClaims_RequestId_SortOrder] ON [RequestClaims] ([RequestId], [SortOrder]);
+END
+
+IF OBJECT_ID(N'[RequestComplaintSubjects]', N'U') IS NULL
+BEGIN
+    CREATE TABLE [RequestComplaintSubjects] (
+        [Id] uniqueidentifier NOT NULL,
+        [RequestId] uniqueidentifier NOT NULL,
+        [SortOrder] int NOT NULL,
+        [Subject] nvarchar(max) NOT NULL,
+        [CrimeDate] datetime2 NULL,
+        [ProvinceId] int NULL,
+        [CityId] int NULL,
+        [Place] nvarchar(max) NULL,
+        [FinancialLoss] bigint NULL,
+        [CreatedAt] datetime2 NOT NULL,
+        CONSTRAINT [PK_RequestComplaintSubjects] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_RequestComplaintSubjects_Requests_RequestId] FOREIGN KEY ([RequestId]) REFERENCES [Requests] ([Id]) ON DELETE CASCADE,
+        CONSTRAINT [FK_RequestComplaintSubjects_Provinces_ProvinceId] FOREIGN KEY ([ProvinceId]) REFERENCES [Provinces] ([Id]),
+        CONSTRAINT [FK_RequestComplaintSubjects_Cities_CityId] FOREIGN KEY ([CityId]) REFERENCES [Cities] ([Id])
+    );
+
+    CREATE INDEX [IX_RequestComplaintSubjects_RequestId_SortOrder] ON [RequestComplaintSubjects] ([RequestId], [SortOrder]);
+    CREATE INDEX [IX_RequestComplaintSubjects_ProvinceId] ON [RequestComplaintSubjects] ([ProvinceId]);
+    CREATE INDEX [IX_RequestComplaintSubjects_CityId] ON [RequestComplaintSubjects] ([CityId]);
 END");
 
         logger.LogInformation("Database schema is ready.");

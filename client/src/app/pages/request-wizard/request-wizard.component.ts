@@ -10,13 +10,102 @@ import {
   Lookups,
   RequestDetail,
   RequestKind,
+  RequestPartyTypeKind,
+  SaveParty,
+  SaveRequestDetails,
 } from '../../core/models';
 import { KIND_LABEL } from '../../core/request-kinds';
+import {
+  CASE_CATEGORIES,
+  CASE_LOOKUP_MODES,
+  CLAIM_COST_TYPES,
+  CLAIM_SUBJECTS,
+  COURT_SUGGESTIONS,
+  CRIME_SUBJECTS,
+  LAYEH_SUBJECTS,
+  PARTY_TYPES,
+  POLICE_SUGGESTIONS,
+  hasCaseInfo,
+  hasParties,
+} from '../../core/reference-lookups';
+import { jalaliInputToIso, isoToJalaliInput, toPersianDigits } from '../../core/jalali';
 import { ToastService } from '../../core/toast.service';
 import { ContactModalComponent } from '../../shared/contact-modal.component';
 import { IconComponent } from '../../shared/icon.component';
 import { FaNumberPipe } from '../../shared/pipes';
 import { RequestDetailComponent } from '../request-detail/request-detail.component';
+
+export interface PartyDraft {
+  role: 'Defendant' | 'Witness';
+  type: RequestPartyTypeKind;
+  firstName: string;
+  lastName: string;
+  companyName: string;
+  nationalCode: string;
+  legalId: string;
+  registrationNumber: string;
+  registrationDate: string;
+  gender: string;
+  birthDate: string;
+  fatherName: string;
+  mobile: string;
+  provinceId: number | null;
+  cityId: number | null;
+  address: string;
+  repFirstName: string;
+  repLastName: string;
+  repNationalCode: string;
+  repGender: string;
+  repBirthDate: string;
+  repFatherName: string;
+  repMobile: string;
+  repAddress: string;
+}
+
+export interface ClaimDraft {
+  subject: string;
+  description: string;
+  costType: 'Fixed' | 'RealEstate' | 'Movable';
+  amount: number | null;
+}
+
+export interface ComplaintDraft {
+  subject: string;
+  crimeDate: string;
+  provinceId: number | null;
+  cityId: number | null;
+  place: string;
+  financialLoss: number | null;
+}
+
+function emptyParty(role: 'Defendant' | 'Witness'): PartyDraft {
+  return {
+    role,
+    type: 'NaturalIranian',
+    firstName: '',
+    lastName: '',
+    companyName: '',
+    nationalCode: '',
+    legalId: '',
+    registrationNumber: '',
+    registrationDate: '',
+    gender: '',
+    birthDate: '',
+    fatherName: '',
+    mobile: '',
+    provinceId: null,
+    cityId: null,
+    address: '',
+    repFirstName: '',
+    repLastName: '',
+    repNationalCode: '',
+    repGender: '',
+    repBirthDate: '',
+    repFatherName: '',
+    repMobile: '',
+    repAddress: '',
+  };
+}
 
 @Component({
   selector: 'app-request-wizard',
@@ -66,6 +155,188 @@ export class RequestWizardComponent implements OnInit {
   readonly step1Submitted = signal(false);
   readonly step3Submitted = signal(false);
 
+  //جدا: گام‌های اختصاصی هر خدمت
+  readonly parties = signal<PartyDraft[]>([]);
+  readonly claims = signal<ClaimDraft[]>([]);
+  readonly complaintSubjects = signal<ComplaintDraft[]>([]);
+  readonly partyModalOpen = signal(false);
+  readonly partyEditIndex = signal<number | null>(null);
+  readonly claimModalOpen = signal(false);
+  readonly claimEditIndex = signal<number | null>(null);
+  readonly complaintModalOpen = signal(false);
+  readonly complaintEditIndex = signal<number | null>(null);
+  readonly step2Selected = signal(false);
+
+  readonly partyForm = this.fb.nonNullable.group({
+    role: ['Defendant'],
+    type: ['NaturalIranian'],
+    firstName: [''],
+    lastName: [''],
+    companyName: [''],
+    nationalCode: [''],
+    legalId: [''],
+    registrationNumber: [''],
+    registrationDate: [''],
+    gender: [''],
+    birthDate: [''],
+    fatherName: [''],
+    mobile: [''],
+    provinceId: [null as number | null],
+    cityId: [null as number | null],
+    address: [''],
+    repFirstName: [''],
+    repLastName: [''],
+    repNationalCode: [''],
+    repGender: [''],
+    repBirthDate: [''],
+    repFatherName: [''],
+    repMobile: [''],
+    repAddress: [''],
+  });
+
+  readonly claimForm = this.fb.nonNullable.group({
+    subject: [''],
+    description: [''],
+    costType: ['Fixed'],
+    amount: [null as number | null],
+  });
+
+  readonly complaintForm = this.fb.nonNullable.group({
+    subject: [''],
+    crimeDate: [''],
+    provinceId: [null as number | null],
+    cityId: [null as number | null],
+    place: [''],
+    financialLoss: [null as number | null],
+  });
+
+  readonly caseForm = this.fb.nonNullable.group({
+    lookupMode: ['FileNumber'],
+    caseNumber: [''],
+    caseSubRow: [''],
+    archiveNumber: [''],
+    category: [''],
+    provinceId: [null as number | null],
+    cityId: [null as number | null],
+    courtName: [''],
+    policeProvinceId: [null as number | null],
+    policeCityId: [null as number | null],
+    policeStation: [''],
+  });
+
+  readonly caseValue = toSignal(this.caseForm.valueChanges, {
+    initialValue: this.caseForm.getRawValue(),
+  });
+
+  readonly caseCities = computed(() => {
+    const id = this.caseValue().provinceId;
+    return this.lookups()?.provinces.find((p) => p.id === id)?.cities ?? [];
+  });
+
+  readonly casePoliceCities = computed(() => {
+    const id = this.caseValue().policeProvinceId;
+    return this.lookups()?.provinces.find((p) => p.id === id)?.cities ?? [];
+  });
+
+  readonly caseLookupMode = computed(() => this.caseValue().lookupMode);
+
+  readonly partyValue = toSignal(this.partyForm.valueChanges, {
+    initialValue: this.partyForm.getRawValue(),
+  });
+
+  readonly partyCities = computed(() => {
+    const id = this.partyValue().provinceId;
+    return this.lookups()?.provinces.find((p) => p.id === id)?.cities ?? [];
+  });
+
+  readonly complaintValue = toSignal(this.complaintForm.valueChanges, {
+    initialValue: this.complaintForm.getRawValue(),
+  });
+
+  readonly complaintCities = computed(() => {
+    const id = this.complaintValue().provinceId;
+    return this.lookups()?.provinces.find((p) => p.id === id)?.cities ?? [];
+  });
+
+  readonly partyTypes = PARTY_TYPES;
+  readonly claimCostTypes = CLAIM_COST_TYPES;
+  readonly claimSubjects = CLAIM_SUBJECTS;
+  readonly crimeSubjects = CRIME_SUBJECTS;
+  readonly caseCategories = CASE_CATEGORIES;
+  readonly caseLookupModes = CASE_LOOKUP_MODES;
+  readonly courtSuggestions = COURT_SUGGESTIONS;
+  readonly policeSuggestions = POLICE_SUGGESTIONS;
+
+  readonly kindHasParties = computed(() => hasParties(this.kind()));
+  readonly kindHasCaseInfo = computed(() => hasCaseInfo(this.kind()));
+  readonly subjectOptions = computed(() => {
+    switch (this.kind()) {
+      case 'Layeh':
+        return LAYEH_SUBJECTS;
+      case 'Dadkhast':
+        return CLAIM_SUBJECTS;
+      case 'Shekvaieh':
+        return CRIME_SUBJECTS;
+      default:
+        return this.lookups()?.subjects.map((s) => s.title) ?? [];
+    }
+  });
+
+  readonly step2Title = computed(() =>
+    this.kind() === 'Layeh' ? 'ثبت اطلاعات پرونده' : 'ثبت اطلاعات طرف‌های سند',
+  );
+
+  readonly step2Hint = computed(() =>
+    this.kind() === 'Layeh'
+      ? 'شماره و مشخصات پرونده‌ی مرتبط را وارد کنید.'
+      : 'اطلاعات طرف مقابل و مطلعان را وارد کنید.',
+  );
+
+  readonly step3Title = computed(() => {
+    switch (this.kind()) {
+      case 'Dadkhast':
+        return 'ثبت خواسته و شرح دادخواست';
+      case 'Shekvaieh':
+        return 'ثبت موضوعات شکایت و شرح شکواییه';
+      case 'Layeh':
+        return 'ثبت محتوای لایحه';
+      default:
+        return 'محتوا و ضمائم';
+    }
+  });
+
+  readonly step3Hint = computed(() => {
+    switch (this.kind()) {
+      case 'Dadkhast':
+        return 'خواسته‌ها، مرجع قضایی و شرح کامل دادخواست را مشخص کنید.';
+      case 'Shekvaieh':
+        return 'موضوعات شکایت، مرجع قضایی، کلانتری و شرح کامل شکایت را مشخص کنید.';
+      case 'Layeh':
+        return 'موضوع و متن لایحه را بنویسید.';
+      default:
+        return 'موضوع، متن و مدارک پشتیبان درخواست را وارد کنید.';
+    }
+  });
+
+  readonly maxContentLength = computed(() => (this.kind() === 'Layeh' ? 30000 : 10000));
+
+  readonly defendantParties = computed(() => this.parties().filter((p) => p.role === 'Defendant'));
+
+  readonly witnessParties = computed(() => this.parties().filter((p) => p.role === 'Witness'));
+
+  readonly step2Valid = computed(() => {
+    if (this.kind() === 'Layeh') {
+      const v = this.caseValue();
+      if (!v.lookupMode) return false;
+      const numberOk =
+        v.lookupMode === 'FileNumber'
+          ? !!v.caseNumber && !!v.caseSubRow
+          : !!v.archiveNumber;
+      return numberOk && !!v.provinceId && !!v.cityId && !!v.courtName;
+    }
+    return this.defendantParties().length > 0;
+  });
+
   readonly applicantForm = this.fb.nonNullable.group({
     applicantType: ['Self', Validators.required],
     officeCode: [''],
@@ -100,7 +371,7 @@ export class RequestWizardComponent implements OnInit {
 
   readonly contentForm = this.fb.nonNullable.group({
     subject: ['', Validators.required],
-    content: ['', [Validators.required, Validators.maxLength(10000)]],
+    content: ['', Validators.required],
   });
 
   readonly kindLabel = computed(
@@ -114,7 +385,11 @@ export class RequestWizardComponent implements OnInit {
     return this.allContacts().filter((contact) => ids.includes(contact.id));
   });
 
-  readonly contentLength = computed(() => this.contentForm.controls.content.value.length);
+  readonly contentValue = toSignal(this.contentForm.controls.content.valueChanges, {
+    initialValue: this.contentForm.controls.content.value,
+  });
+
+  readonly contentLength = computed(() => this.contentValue().length);
 
   ngOnInit() {
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
@@ -186,6 +461,74 @@ export class RequestWizardComponent implements OnInit {
           powerOfAttorneyUrl: detail.powerOfAttorneyUrl ?? '',
           representativeDocUrl: detail.representativeDocUrl ?? '',
         });
+
+        this.caseForm.patchValue({
+          lookupMode: detail.caseInfo?.lookupModeLabel ? this.mapLookupMode(detail.caseInfo.lookupModeLabel) : 'FileNumber',
+          caseNumber: detail.caseInfo?.caseNumber ?? '',
+          caseSubRow: detail.caseInfo?.caseSubRow ?? '',
+          archiveNumber: detail.caseInfo?.archiveNumber ?? '',
+          category: detail.caseInfo?.categoryLabel ? this.mapCategory(detail.caseInfo.categoryLabel) : '',
+          provinceId: detail.caseInfo?.provinceId ?? null,
+          cityId: detail.caseInfo?.cityId ?? null,
+          courtName: detail.caseInfo?.courtName ?? '',
+          policeProvinceId: detail.caseInfo?.policeProvinceId ?? null,
+          policeCityId: detail.caseInfo?.policeCityId ?? null,
+          policeStation: detail.caseInfo?.policeStation ?? '',
+        });
+
+        this.parties.set(
+          detail.parties.map((p) => ({
+            ...emptyParty(p.type === 'LegalIranian' ? 'Defendant' : 'Defendant'),
+            role: p.roleLabel.includes('گواه') ? 'Witness' : 'Defendant',
+            type: p.type,
+            firstName: p.firstName ?? '',
+            lastName: p.lastName ?? '',
+            companyName: p.companyName ?? '',
+            nationalCode: p.nationalCode ?? '',
+            legalId: p.legalId ?? '',
+            registrationNumber: p.registrationNumber ?? '',
+            registrationDate: p.registrationDate ? isoToJalaliInput(p.registrationDate) : '',
+            gender: p.gender ?? '',
+            birthDate: p.birthDate ? isoToJalaliInput(p.birthDate) : '',
+            fatherName: p.fatherName ?? '',
+            mobile: p.mobile ?? '',
+            provinceId: p.provinceId ?? null,
+            cityId: p.cityId ?? null,
+            address: p.address ?? '',
+            repFirstName: p.repFirstName ?? '',
+            repLastName: p.repLastName ?? '',
+            repNationalCode: p.repNationalCode ?? '',
+            repGender: p.repGender ?? '',
+            repBirthDate: p.repBirthDate ? isoToJalaliInput(p.repBirthDate) : '',
+            repFatherName: p.repFatherName ?? '',
+            repMobile: p.repMobile ?? '',
+            repAddress: p.repAddress ?? '',
+          })),
+        );
+
+        this.claims.set(
+          detail.claims.map((c) => ({
+            subject: c.subject,
+            description: c.description ?? '',
+            costType: (c.costTypeLabel === 'مال غیر منقول'
+              ? 'RealEstate'
+              : c.costTypeLabel === 'مال منقول'
+                ? 'Movable'
+                : 'Fixed') as ClaimDraft['costType'],
+            amount: c.amount ?? null,
+          })),
+        );
+
+        this.complaintSubjects.set(
+          detail.complaintSubjects.map((c) => ({
+            subject: c.subject,
+            crimeDate: c.crimeDate ? isoToJalaliInput(c.crimeDate) : '',
+            provinceId: c.provinceId ?? null,
+            cityId: c.cityId ?? null,
+            place: c.place ?? '',
+            financialLoss: c.financialLoss ?? null,
+          })),
+        );
 
         if (!forStepOne || detail.status !== 'Draft') {
           const target = this.resolveStep(detail, requestedStep ?? this.step());
@@ -274,6 +617,22 @@ export class RequestWizardComponent implements OnInit {
       representativeDocUrl: '',
     });
     this.contentForm.reset({ subject: '', content: '' });
+    this.caseForm.reset({
+      lookupMode: 'FileNumber',
+      caseNumber: '',
+      caseSubRow: '',
+      archiveNumber: '',
+      category: '',
+      provinceId: null,
+      cityId: null,
+      courtName: '',
+      policeProvinceId: null,
+      policeCityId: null,
+      policeStation: '',
+    });
+    this.parties.set([]);
+    this.claims.set([]);
+    this.complaintSubjects.set([]);
     this.selectedIds.set([]);
     this.attachments.set([]);
     this.lawyerDocName.set('');
@@ -325,7 +684,7 @@ export class RequestWizardComponent implements OnInit {
           this.saving.set(false);
           this.requestId.set(detail.id);
           this.request.set(detail);
-          this.toast.success(`${this.kindLabel()} جدید ایجاد شد. اطلاعات مخاطبین را وارد کنید.`);
+          this.toast.success(`${this.kindLabel()} جدید ایجاد شد. ${this.step2Hint()}`);
           void this.router.navigate(['/requests', detail.id, 'wizard', 2]);
         },
         error: (error) => {
@@ -452,8 +811,15 @@ export class RequestWizardComponent implements OnInit {
 
   saveContent() {
     this.step3Submitted.set(true);
-    if (this.contentForm.invalid) {
-      this.toast.error('موضوع و محتوای درخواست را تکمیل کنید.');
+
+    if (this.kind() === 'Dadkhast' && this.claims().length) {
+      this.contentForm.controls.subject.setValue(this.claims()[0].subject);
+    }
+    if (this.kind() === 'Shekvaieh' && this.complaintSubjects().length) {
+      this.contentForm.controls.subject.setValue(this.complaintSubjects()[0].subject);
+    }
+
+    if (!this.validateStepThree()) {
       return;
     }
 
@@ -463,38 +829,262 @@ export class RequestWizardComponent implements OnInit {
     const isRevision = this.request()?.status === 'NeedsRevision';
     const value = this.contentForm.getRawValue();
     this.saving.set(true);
-    this.api
-      .saveContent(id, {
-        subject: value.subject,
-        content: value.content,
-        attachmentIds: this.attachments().map((item) => item.id),
-      })
-      .subscribe({
-        next: () => {
-          if (isRevision) {
-            this.api.resubmit(id).subscribe({
-              next: () => {
-                this.saving.set(false);
-                this.toast.success('اصلاحات ثبت شد و درخواست برای بازبینی مجدد به دفتر قضایی ارسال شد.');
-                void this.router.navigate(['/requests', id, 'wizard', 6]);
-              },
-              error: (error) => {
-                this.saving.set(false);
-                this.toast.error(error?.error?.message ?? 'ارسال مجدد درخواست انجام نشد.');
-              },
-            });
-            return;
-          }
 
-          this.saving.set(false);
-          this.toast.success('اطلاعات درخواست تکمیل شد. لطفاً اطلاعات را بررسی و پرداخت را انجام دهید.');
-          void this.router.navigate(['/requests', id, 'wizard', 4]);
+    const persistContent = () => {
+      this.api
+        .saveContent(id, {
+          subject: value.subject,
+          content: value.content,
+          attachmentIds: this.attachments().map((item) => item.id),
+        })
+        .subscribe({
+          next: () => {
+            if (isRevision) {
+              this.api.resubmit(id).subscribe({
+                next: () => {
+                  this.saving.set(false);
+                  this.toast.success('اصلاحات ثبت شد و درخواست برای بازبینی مجدد به دفتر قضایی ارسال شد.');
+                  void this.router.navigate(['/requests', id, 'wizard', 6]);
+                },
+                error: (error) => {
+                  this.saving.set(false);
+                  this.toast.error(error?.error?.message ?? 'ارسال مجدد درخواست انجام نشد.');
+                },
+              });
+              return;
+            }
+
+            this.saving.set(false);
+            this.toast.success('اطلاعات درخواست تکمیل شد. لطفاً اطلاعات را بررسی و پرداخت را انجام دهید.');
+            void this.router.navigate(['/requests', id, 'wizard', 4]);
+          },
+          error: (error) => {
+            this.saving.set(false);
+            this.toast.error(error?.error?.message ?? 'ثبت محتوا انجام نشد.');
+          },
+        });
+    };
+
+    const details = this.buildDetailsPayload();
+    if (!details) {
+      persistContent();
+      return;
+    }
+
+    this.api.saveDetails(id, details).subscribe({
+      next: () => persistContent(),
+      error: (error) => {
+        this.saving.set(false);
+        this.toast.error(error?.error?.message ?? 'ثبت اطلاعات درخواست انجام نشد.');
+      },
+    });
+  }
+
+  private validateStepThree(): boolean {
+    if (this.contentForm.invalid) {
+      this.toast.error('موضوع و محتوای درخواست را تکمیل کنید.');
+      return false;
+    }
+
+    if (this.contentLength() > this.maxContentLength()) {
+      this.toast.error(
+        `متن درخواست نباید بیشتر از ${this.fa(this.maxContentLength())} کاراکتر باشد.`,
+      );
+      return false;
+    }
+
+    if (this.kind() === 'Dadkhast') {
+      if (!this.claims().length) {
+        this.toast.error('حداقل یک خواسته برای دادخواست ثبت کنید.');
+        return false;
+      }
+      if (!this.hasCourt()) {
+        this.toast.error('موضوع پرونده و مرجع قضایی را تکمیل کنید.');
+        return false;
+      }
+    }
+
+    if (this.kind() === 'Shekvaieh') {
+      if (!this.complaintSubjects().length) {
+        this.toast.error('حداقل یک موضوع شکایت ثبت کنید.');
+        return false;
+      }
+      if (!this.hasCourt()) {
+        this.toast.error('مرجع قضایی محل وقوع جرم را تکمیل کنید.');
+        return false;
+      }
+      if (!this.hasPolice()) {
+        this.toast.error('کلانتری محل وقوع جرم را تکمیل کنید.');
+        return false;
+      }
+    }
+
+    return true;
+  }
+
+  private hasCourt(): boolean {
+    const v = this.caseForm.getRawValue();
+    return !!v.provinceId && !!v.cityId && !!v.courtName;
+  }
+
+  private hasPolice(): boolean {
+    const v = this.caseForm.getRawValue();
+    return !!v.policeProvinceId && !!v.policeCityId && !!v.policeStation;
+  }
+
+  private buildDetailsPayload(): SaveRequestDetails | null {
+    const v = this.caseForm.getRawValue();
+
+    if (this.kind() === 'Dadkhast') {
+      return {
+        caseInfo: {
+          category: v.category || null,
+          provinceId: v.provinceId,
+          cityId: v.cityId,
+          courtName: v.courtName || null,
         },
-        error: (error) => {
-          this.saving.set(false);
-          this.toast.error(error?.error?.message ?? 'ثبت محتوا انجام نشد.');
+        claims: this.claims().map((c) => ({
+          subject: c.subject,
+          description: c.description || null,
+          costType: c.costType,
+          amount: c.amount,
+        })),
+      };
+    }
+
+    if (this.kind() === 'Shekvaieh') {
+      return {
+        caseInfo: {
+          provinceId: v.provinceId,
+          cityId: v.cityId,
+          courtName: v.courtName || null,
+          policeProvinceId: v.policeProvinceId,
+          policeCityId: v.policeCityId,
+          policeStation: v.policeStation || null,
         },
-      });
+        complaintSubjects: this.complaintSubjects().map((s) => ({
+          subject: s.subject,
+          crimeDate: jalaliInputToIso(s.crimeDate),
+          provinceId: s.provinceId,
+          cityId: s.cityId,
+          place: s.place || null,
+          financialLoss: s.financialLoss,
+        })),
+      };
+    }
+
+    return null;
+  }
+
+  saveStepTwo() {
+    const id = this.requestId();
+    if (!id) return;
+
+    if (this.kind() === 'Layeh') {
+      const v = this.caseForm.getRawValue();
+      const numberOk =
+        v.lookupMode === 'FileNumber' ? !!v.caseNumber && !!v.caseSubRow : !!v.archiveNumber;
+
+      if (!v.lookupMode || !numberOk) {
+        this.toast.error('شماره پرونده و ردیف فرعی (یا شماره بایگانی) را تکمیل کنید.');
+        return;
+      }
+
+      if (!this.hasCourt()) {
+        this.toast.error('استان، شهر و مرجع قضایی پرونده را انتخاب کنید.');
+        return;
+      }
+
+      this.saving.set(true);
+      this.api
+        .saveDetails(id, {
+          caseInfo: {
+            lookupMode: v.lookupMode,
+            caseNumber: v.caseNumber || null,
+            caseSubRow: v.caseSubRow || null,
+            archiveNumber: v.archiveNumber || null,
+            provinceId: v.provinceId,
+            cityId: v.cityId,
+            courtName: v.courtName || null,
+          },
+        })
+        .subscribe({
+          next: () => {
+            this.saving.set(false);
+            void this.router.navigate(['/requests', id, 'wizard', 3]);
+          },
+          error: (error) => {
+            this.saving.set(false);
+            this.toast.error(error?.error?.message ?? 'ثبت اطلاعات پرونده انجام نشد.');
+          },
+        });
+      return;
+    }
+
+    if (this.kindHasParties()) {
+      if (!this.defendantParties().length) {
+        this.toast.error(
+          this.kind() === 'Dadkhast'
+            ? 'حداقل یک خوانده ثبت کنید.'
+            : 'حداقل یک مشتکی‌عنه ثبت کنید.',
+        );
+        return;
+      }
+
+      this.saving.set(true);
+      this.api
+        .saveDetails(id, { parties: this.parties().map((p) => this.toSaveParty(p)) })
+        .subscribe({
+          next: () => {
+            this.saving.set(false);
+            void this.router.navigate(['/requests', id, 'wizard', 3]);
+          },
+          error: (error) => {
+            this.saving.set(false);
+            this.toast.error(error?.error?.message ?? 'ثبت طرف‌های سند انجام نشد.');
+          },
+        });
+      return;
+    }
+
+    this.saveContacts();
+  }
+
+  private toSaveParty(p: PartyDraft): SaveParty {
+    return {
+      role: p.role,
+      type: p.type,
+      firstName: p.firstName || null,
+      lastName: p.lastName || null,
+      companyName: p.companyName || null,
+      nationalCode: p.nationalCode || null,
+      legalId: p.legalId || null,
+      registrationNumber: p.registrationNumber || null,
+      registrationDate: jalaliInputToIso(p.registrationDate),
+      gender: p.gender || null,
+      birthDate: jalaliInputToIso(p.birthDate),
+      fatherName: p.fatherName || null,
+      mobile: p.mobile || null,
+      provinceId: p.provinceId,
+      cityId: p.cityId,
+      address: p.address || null,
+      repFirstName: p.repFirstName || null,
+      repLastName: p.repLastName || null,
+      repNationalCode: p.repNationalCode || null,
+      repGender: p.repGender || null,
+      repBirthDate: jalaliInputToIso(p.repBirthDate),
+      repFatherName: p.repFatherName || null,
+      repMobile: p.repMobile || null,
+      repAddress: p.repAddress || null,
+    };
+  }
+
+  private mapLookupMode(label: string): string {
+    return label.includes('بایگانی') ? 'ArchiveNumber' : 'FileNumber';
+  }
+
+  private mapCategory(label: string): string {
+    return label.includes('خانواده') ? 'Family' : 'GeneralCivil';
   }
 
   checkWithAi() {
@@ -521,5 +1111,203 @@ export class RequestWizardComponent implements OnInit {
     if (size < 1024) return `${size} بایت`;
     if (size < 1024 * 1024) return `${(size / 1024).toFixed(0)} کیلوبایت`;
     return `${(size / (1024 * 1024)).toFixed(1)} مگابایت`;
+  }
+
+  openPartyModal(role: 'Defendant' | 'Witness', index: number | null = null) {
+    this.partyEditIndex.set(index);
+    this.partyForm.reset(emptyParty(role));
+    if (index !== null) {
+      const existing = this.parties().filter((p) => p.role === role)[index];
+      if (existing) {
+        this.partyForm.patchValue({
+          ...existing,
+          role: existing.role,
+          type: existing.type,
+        });
+      }
+    }
+    this.partyModalOpen.set(true);
+  }
+
+  closePartyModal() {
+    this.partyModalOpen.set(false);
+  }
+
+  saveParty() {
+    const value = this.partyForm.getRawValue();
+    const draft = value as unknown as PartyDraft;
+
+    if (draft.type !== 'LegalIranian') {
+      if (!draft.firstName.trim() || !draft.lastName.trim() || !draft.nationalCode.trim()) {
+        this.toast.error('نام، نام خانوادگی و کد ملی الزامی است.');
+        return;
+      }
+    } else if (!draft.companyName.trim() || !draft.legalId.trim()) {
+      this.toast.error('نام و شناسه ملی شخص حقوقی الزامی است.');
+      return;
+    }
+
+    const index = this.partyEditIndex();
+    const role = draft.role;
+    this.parties.update((items) => {
+      if (index === null) {
+        return [...items, draft];
+      }
+      const roleItems = items.filter((p) => p.role === role);
+      const target = roleItems[index];
+      return items.map((p) => (p === target ? draft : p));
+    });
+    this.partyModalOpen.set(false);
+  }
+
+  removeParty(role: 'Defendant' | 'Witness', index: number) {
+    const roleItems = this.parties().filter((p) => p.role === role);
+    const target = roleItems[index];
+    this.parties.update((items) => items.filter((p) => p !== target));
+  }
+
+  openClaimModal(index: number | null = null) {
+    this.claimEditIndex.set(index);
+    this.claimForm.reset({ subject: '', description: '', costType: 'Fixed', amount: null });
+    if (index !== null) {
+      const existing = this.claims()[index];
+      if (existing) {
+        this.claimForm.patchValue(existing);
+      }
+    }
+    this.claimModalOpen.set(true);
+  }
+
+  closeClaimModal() {
+    this.claimModalOpen.set(false);
+  }
+
+  saveClaim() {
+    const value = this.claimForm.getRawValue();
+    if (!value.subject.trim()) {
+      this.toast.error('موضوع خواسته را انتخاب کنید.');
+      return;
+    }
+    if (!value.description.trim()) {
+      this.toast.error('توضیحات خواسته را وارد کنید.');
+      return;
+    }
+
+    const draft: ClaimDraft = {
+      subject: value.subject,
+      description: value.description,
+      costType: value.costType as ClaimDraft['costType'],
+      amount: value.amount,
+    };
+
+    const index = this.claimEditIndex();
+    this.claims.update((items) => {
+      if (index === null) {
+        return [...items, draft];
+      }
+      return items.map((item, i) => (i === index ? draft : item));
+    });
+    this.claimModalOpen.set(false);
+  }
+
+  removeClaim(index: number) {
+    this.claims.update((items) => items.filter((_, i) => i !== index));
+  }
+
+  openComplaintModal(index: number | null = null) {
+    this.complaintEditIndex.set(index);
+    this.complaintForm.reset({
+      subject: '',
+      crimeDate: '',
+      provinceId: null,
+      cityId: null,
+      place: '',
+      financialLoss: null,
+    });
+    if (index !== null) {
+      const existing = this.complaintSubjects()[index];
+      if (existing) {
+        this.complaintForm.patchValue(existing);
+      }
+    }
+    this.complaintModalOpen.set(true);
+  }
+
+  closeComplaintModal() {
+    this.complaintModalOpen.set(false);
+  }
+
+  saveComplaintSubject() {
+    const value = this.complaintForm.getRawValue();
+    if (!value.subject.trim()) {
+      this.toast.error('موضوع شکایت را انتخاب کنید.');
+      return;
+    }
+    if (!value.crimeDate.trim() || !jalaliInputToIso(value.crimeDate)) {
+      this.toast.error('تاریخ وقوع جرم را به شکل ۱۴۰۵/۰۹/۱۳ وارد کنید.');
+      return;
+    }
+    if (!value.place.trim()) {
+      this.toast.error('محل وقوع جرم را وارد کنید.');
+      return;
+    }
+
+    const draft: ComplaintDraft = {
+      subject: value.subject,
+      crimeDate: value.crimeDate,
+      provinceId: value.provinceId,
+      cityId: value.cityId,
+      place: value.place,
+      financialLoss: value.financialLoss,
+    };
+
+    const index = this.complaintEditIndex();
+    this.complaintSubjects.update((items) => {
+      if (index === null) {
+        return [...items, draft];
+      }
+      return items.map((item, i) => (i === index ? draft : item));
+    });
+    this.complaintModalOpen.set(false);
+  }
+
+  removeComplaintSubject(index: number) {
+    this.complaintSubjects.update((items) => items.filter((_, i) => i !== index));
+  }
+
+  onCaseProvinceChange(value: string) {
+    this.caseForm.patchValue({ provinceId: value ? Number(value) : null, cityId: null });
+  }
+
+  onCaseCityChange(value: string) {
+    this.caseForm.patchValue({ cityId: value ? Number(value) : null });
+  }
+
+  onPoliceProvinceChange(value: string) {
+    this.caseForm.patchValue({ policeProvinceId: value ? Number(value) : null, policeCityId: null });
+  }
+
+  onPoliceCityChange(value: string) {
+    this.caseForm.patchValue({ policeCityId: value ? Number(value) : null });
+  }
+
+  onPartyProvinceChange(value: string) {
+    this.partyForm.patchValue({ provinceId: value ? Number(value) : null, cityId: null });
+  }
+
+  onPartyCityChange(value: string) {
+    this.partyForm.patchValue({ cityId: value ? Number(value) : null });
+  }
+
+  onComplaintProvinceChange(value: string) {
+    this.complaintForm.patchValue({ provinceId: value ? Number(value) : null, cityId: null });
+  }
+
+  onComplaintCityChange(value: string) {
+    this.complaintForm.patchValue({ cityId: value ? Number(value) : null });
+  }
+
+  fa(value: number | string | null | undefined) {
+    return toPersianDigits(value ?? '');
   }
 }

@@ -17,6 +17,10 @@ public interface IApplicationDbContext
     DbSet<Attachment> Attachments { get; }
     DbSet<RequestAttachment> RequestAttachments { get; }
     DbSet<RequestEvent> RequestEvents { get; }
+    DbSet<RequestParty> RequestParties { get; }
+    DbSet<RequestClaim> RequestClaims { get; }
+    DbSet<RequestComplaintSubject> RequestComplaintSubjects { get; }
+    DbSet<RequestCaseInfo> RequestCaseInfos { get; }
     DbSet<OfficeTicket> OfficeTickets { get; }
     DbSet<TicketMessage> TicketMessages { get; }
     DbSet<TicketMessageAttachment> TicketMessageAttachments { get; }

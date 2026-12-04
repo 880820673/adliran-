@@ -196,7 +196,11 @@ public static class Mapping
             request.RevisionNote,
             request.OfficeId != null,
             request.Office is null ? null : $"{request.Office.FirstName} {request.Office.LastName}".Trim(),
-            tickets);
+            tickets,
+            request.CaseInfo.ToDto(),
+            request.Parties.OrderBy(p => p.SortOrder).Select(p => p.ToDto()).ToList(),
+            request.Claims.OrderBy(c => c.SortOrder).Select(c => c.ToDto()).ToList(),
+            request.ComplaintSubjects.OrderBy(c => c.SortOrder).Select(c => c.ToDto()).ToList());
     }
 
     public static OfficeTicketSummaryDto ToSummary(this OfficeTicket ticket) => new(
@@ -252,4 +256,89 @@ public static class Mapping
                 .Where(a => a is not null)
                 .Select(a => a!.ToDto())
                 .ToList())).ToList());
+
+    public static RequestCaseInfoDto? ToDto(this RequestCaseInfo? info)
+    {
+        if (info is null)
+        {
+            return null;
+        }
+
+        return new RequestCaseInfoDto(
+            info.LookupMode?.ToString(),
+            info.LookupMode is null ? null : Labels.CaseLookupModeLabel(info.LookupMode.Value),
+            info.CaseNumber,
+            info.CaseSubRow,
+            info.ArchiveNumber,
+            info.Category?.ToString(),
+            info.Category is null ? null : Labels.CaseCategoryLabel(info.Category.Value),
+            info.ProvinceId,
+            info.Province?.Name,
+            info.CityId,
+            info.City?.Name,
+            info.CourtName,
+            info.PoliceProvinceId,
+            info.PoliceProvince?.Name,
+            info.PoliceCityId,
+            info.PoliceCity?.Name,
+            info.PoliceStation);
+    }
+
+    public static RequestPartyDto ToDto(this RequestParty party)
+    {
+        var displayName = party.Type == RequestPartyType.LegalIranian
+            ? party.CompanyName ?? "شخص حقوقی"
+            : $"{party.FirstName} {party.LastName}".Trim();
+
+        return new RequestPartyDto(
+            party.Id,
+            party.Role.ToString(),
+            Labels.PartyRole(party.Role),
+            party.Type.ToString(),
+            Labels.PartyType(party.Type),
+            displayName,
+            party.FirstName,
+            party.LastName,
+            party.CompanyName,
+            party.NationalCode,
+            party.LegalId,
+            party.RegistrationNumber,
+            party.RegistrationDate,
+            party.Gender,
+            party.BirthDate,
+            party.FatherName,
+            party.Mobile,
+            party.ProvinceId,
+            party.Province?.Name,
+            party.CityId,
+            party.City?.Name,
+            party.Address,
+            party.RepFirstName,
+            party.RepLastName,
+            party.RepNationalCode,
+            party.RepGender,
+            party.RepBirthDate,
+            party.RepFatherName,
+            party.RepMobile,
+            party.RepAddress);
+    }
+
+    public static RequestClaimDto ToDto(this RequestClaim claim) => new(
+        claim.Id,
+        claim.Subject,
+        claim.Description,
+        claim.CostType.ToString(),
+        Labels.ClaimCostTypeLabel(claim.CostType),
+        claim.Amount);
+
+    public static RequestComplaintSubjectDto ToDto(this RequestComplaintSubject subject) => new(
+        subject.Id,
+        subject.Subject,
+        subject.CrimeDate,
+        subject.ProvinceId,
+        subject.Province?.Name,
+        subject.CityId,
+        subject.City?.Name,
+        subject.Place,
+        subject.FinancialLoss);
 }

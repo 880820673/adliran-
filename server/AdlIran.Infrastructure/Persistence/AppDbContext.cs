@@ -15,6 +15,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Attachment> Attachments => Set<Attachment>();
     public DbSet<RequestAttachment> RequestAttachments => Set<RequestAttachment>();
     public DbSet<RequestEvent> RequestEvents => Set<RequestEvent>();
+    public DbSet<RequestParty> RequestParties => Set<RequestParty>();
+    public DbSet<RequestClaim> RequestClaims => Set<RequestClaim>();
+    public DbSet<RequestComplaintSubject> RequestComplaintSubjects => Set<RequestComplaintSubject>();
+    public DbSet<RequestCaseInfo> RequestCaseInfos => Set<RequestCaseInfo>();
     public DbSet<OfficeTicket> OfficeTickets => Set<OfficeTicket>();
     public DbSet<TicketMessage> TicketMessages => Set<TicketMessage>();
     public DbSet<TicketMessageAttachment> TicketMessageAttachments => Set<TicketMessageAttachment>();
@@ -100,6 +104,77 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             .HasOne(e => e.Request)
             .WithMany(r => r.Events)
             .HasForeignKey(e => e.RequestId);
+
+        modelBuilder.Entity<RequestCaseInfo>()
+            .HasKey(c => c.RequestId);
+
+        modelBuilder.Entity<RequestCaseInfo>()
+            .HasOne(c => c.Request)
+            .WithOne(r => r.CaseInfo)
+            .HasForeignKey<RequestCaseInfo>(c => c.RequestId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<RequestCaseInfo>()
+            .HasOne(c => c.Province)
+            .WithMany()
+            .HasForeignKey(c => c.ProvinceId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<RequestCaseInfo>()
+            .HasOne(c => c.City)
+            .WithMany()
+            .HasForeignKey(c => c.CityId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<RequestParty>(entity =>
+        {
+            entity.HasOne(p => p.Request)
+                .WithMany(r => r.Parties)
+                .HasForeignKey(p => p.RequestId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(p => p.Province)
+                .WithMany()
+                .HasForeignKey(p => p.ProvinceId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(p => p.City)
+                .WithMany()
+                .HasForeignKey(p => p.CityId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasIndex(p => new { p.RequestId, p.Role, p.SortOrder });
+        });
+
+        modelBuilder.Entity<RequestClaim>(entity =>
+        {
+            entity.HasOne(c => c.Request)
+                .WithMany(r => r.Claims)
+                .HasForeignKey(c => c.RequestId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasIndex(c => new { c.RequestId, c.SortOrder });
+        });
+
+        modelBuilder.Entity<RequestComplaintSubject>(entity =>
+        {
+            entity.HasOne(c => c.Request)
+                .WithMany(r => r.ComplaintSubjects)
+                .HasForeignKey(c => c.RequestId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(c => c.Province)
+                .WithMany()
+                .HasForeignKey(c => c.ProvinceId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(c => c.City)
+                .WithMany()
+                .HasForeignKey(c => c.CityId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasIndex(c => new { c.RequestId, c.SortOrder });
+        });
 
         modelBuilder.Entity<Request>()
             .HasOne(r => r.User)

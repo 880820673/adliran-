@@ -15,6 +15,15 @@ public static class RequestQueries
             .Include(r => r.RequestContacts).ThenInclude(rc => rc.Contact).ThenInclude(c => c!.City)
             .Include(r => r.Attachments).ThenInclude(a => a.Attachment)
             .Include(r => r.Events)
+            .Include(r => r.CaseInfo).ThenInclude(c => c!.Province)
+            .Include(r => r.CaseInfo).ThenInclude(c => c!.City)
+            .Include(r => r.CaseInfo).ThenInclude(c => c!.PoliceProvince)
+            .Include(r => r.CaseInfo).ThenInclude(c => c!.PoliceCity)
+            .Include(r => r.Parties).ThenInclude(p => p.Province)
+            .Include(r => r.Parties).ThenInclude(p => p.City)
+            .Include(r => r.Claims)
+            .Include(r => r.ComplaintSubjects).ThenInclude(c => c.Province)
+            .Include(r => r.ComplaintSubjects).ThenInclude(c => c.City)
             .Include(r => r.Tickets).ThenInclude(t => t.Messages).ThenInclude(m => m.Attachments).ThenInclude(a => a.Attachment)
             .Include(r => r.Tickets).ThenInclude(t => t.Office);
 

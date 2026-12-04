@@ -26,7 +26,12 @@ import {
   RequestCodeResult,
   RequestDetail,
   RequestSummary,
+  SaveCaseInfo,
+  SaveClaim,
+  SaveComplaintSubject,
   SaveContact,
+  SaveParty,
+  SaveRequestDetails,
   User,
 } from './models';
 
@@ -116,6 +121,10 @@ export class ApiService {
 
   saveContent(requestId: string, payload: { subject: string; content: string; attachmentIds: string[] }) {
     return this.http.put<RequestDetail>(`${API_BASE}/requests/${requestId}/content`, payload);
+  }
+
+  saveDetails(requestId: string, payload: SaveRequestDetails) {
+    return this.http.put<RequestDetail>(`${API_BASE}/requests/${requestId}/details`, payload);
   }
 
   pay(requestId: string) {

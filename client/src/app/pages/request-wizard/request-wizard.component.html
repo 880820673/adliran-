@@ -20,8 +20,8 @@
                 }
               </span>
               <div class="rail__text">
-                <strong>{{ item.title }}</strong>
-                <small>{{ item.hint }}</small>
+                <strong>{{ i === 1 ? step2Title() : i === 2 ? step3Title() : item.title }}</strong>
+                <small>{{ i === 1 ? step2Hint() : i === 2 ? step3Hint() : item.hint }}</small>
               </div>
             </li>
           }
@@ -37,23 +37,11 @@
     </aside>
 
     <section class="workbench__main">
-      @if (step() < 4) {
+      @if (step() === 1) {
         <header class="workbench__head">
           <span class="workbench__eyebrow">ثبت درخواست · {{ kindLabel() }}</span>
-          @switch (step()) {
-            @case (1) {
-              <h1>مشخصات درخواست‌کننده</h1>
-              <p>نوع درخواست‌کننده را مشخص کنید تا مسیر ثبت برای شما آماده شود.</p>
-            }
-            @case (2) {
-              <h1>طرف‌های سند</h1>
-              <p>مخاطبان درخواست را ثبت کنید تا سند به نام صحیح صادر شود.</p>
-            }
-            @case (3) {
-              <h1>محتوا و ضمائم</h1>
-              <p>موضوع، متن و مدارک پشتیبان {{ kindLabel() }} را وارد کنید.</p>
-            }
-          }
+          <h1>مشخصات درخواست‌کننده</h1>
+          <p>نوع درخواست‌کننده را مشخص کنید تا مسیر ثبت برای شما آماده شود.</p>
         </header>
       }
 
@@ -185,12 +173,150 @@
           <div class="form-block__head">
             <span class="form-block__num">۰۲</span>
             <div>
-              <h2>مخاطبین سند</h2>
-              <p>اطلاعات مخاطب(های) {{ kindLabel() }} را وارد کنید.</p>
+              <h2>{{ step2Title() }}</h2>
+              <p>{{ step2Hint() }}</p>
             </div>
           </div>
 
           <div class="form-block__body form-block__body--flush">
+            @if (kind() === 'Layeh') {
+              <div class="stack" [formGroup]="caseForm">
+                <div class="form-row">
+                  <label class="form-row__label">نحوه واکشی پرونده</label>
+                  <div class="form-row__control">
+                    <select class="select" formControlName="lookupMode">
+                      @for (mode of caseLookupModes; track mode.value) {
+                        <option [value]="mode.value">{{ mode.label }}</option>
+                      }
+                    </select>
+                  </div>
+                </div>
+
+                @if (caseLookupMode() === 'FileNumber') {
+                  <div class="form-row">
+                    <label class="form-row__label">شماره پرونده <span class="req">*</span></label>
+                    <div class="form-row__control">
+                      <input class="input" formControlName="caseNumber" inputmode="numeric" placeholder="شماره پرونده" />
+                    </div>
+                  </div>
+                  <div class="form-row">
+                    <label class="form-row__label">ردیف فرعی <span class="req">*</span></label>
+                    <div class="form-row__control">
+                      <input class="input" formControlName="caseSubRow" inputmode="numeric" placeholder="ردیف فرعی" />
+                    </div>
+                  </div>
+                } @else {
+                  <div class="form-row">
+                    <label class="form-row__label">شماره بایگانی <span class="req">*</span></label>
+                    <div class="form-row__control">
+                      <input class="input" formControlName="archiveNumber" placeholder="شماره بایگانی" />
+                    </div>
+                  </div>
+                }
+
+                <div class="form-row">
+                  <label class="form-row__label">استان مرجع قضایی <span class="req">*</span></label>
+                  <div class="form-row__control">
+                    <select class="select" [value]="caseForm.controls.provinceId.value ?? ''" (change)="onCaseProvinceChange($any($event.target).value)">
+                      <option value="">انتخاب استان</option>
+                      @for (province of lookups()?.provinces ?? []; track province.id) {
+                        <option [value]="province.id">{{ province.name }}</option>
+                      }
+                    </select>
+                  </div>
+                </div>
+
+                <div class="form-row">
+                  <label class="form-row__label">شهر مرجع قضایی <span class="req">*</span></label>
+                  <div class="form-row__control">
+                    <select class="select" [value]="caseForm.controls.cityId.value ?? ''" (change)="onCaseCityChange($any($event.target).value)">
+                      <option value="">انتخاب شهر</option>
+                      @for (city of caseCities(); track city.id) {
+                        <option [value]="city.id">{{ city.name }}</option>
+                      }
+                    </select>
+                  </div>
+                </div>
+
+                <div class="form-row">
+                  <label class="form-row__label">مرجع قضایی <span class="req">*</span></label>
+                  <div class="form-row__control">
+                    <input class="input" formControlName="courtName" list="courtList" placeholder="نام مرجع قضایی" />
+                    <datalist id="courtList">
+                      @for (court of courtSuggestions; track court) {
+                        <option [value]="court"></option>
+                      }
+                    </datalist>
+                  </div>
+                </div>
+              </div>
+            } @else if (kindHasParties()) {
+              <div class="stack">
+                <div class="contacts-block">
+                  <div class="contacts-block__head">
+                    <h3>{{ kind() === 'Dadkhast' ? 'خوانده‌ها' : 'مشتکی‌عنه‌ها' }}</h3>
+                    <button type="button" class="btn btn--ghost btn--sm" (click)="openPartyModal('Defendant')">
+                      <app-icon name="plus" [size]="15" />
+                      افزودن
+                    </button>
+                  </div>
+
+                  @if (defendantParties().length) {
+                    <div class="selected-contacts">
+                      @for (party of defendantParties(); track $index; let i = $index) {
+                        <div class="selected-contact">
+                          <span class="selected-contact__avatar">{{ party.firstName.charAt(0) || 'م' }}</span>
+                          <div class="selected-contact__text">
+                            <strong>{{ party.firstName }} {{ party.lastName }}</strong>
+                            <small>{{ party.nationalCode || party.legalId || 'بدون شناسه' }}</small>
+                          </div>
+                          <button type="button" class="icon-btn" (click)="openPartyModal('Defendant', i)" aria-label="ویرایش">
+                            <app-icon name="pen" [size]="15" />
+                          </button>
+                          <button type="button" class="icon-btn" (click)="removeParty('Defendant', i)" aria-label="حذف">
+                            <app-icon name="x" [size]="16" />
+                          </button>
+                        </div>
+                      }
+                    </div>
+                  } @else {
+                    <p class="form-row__hint">حداقل یک مورد الزامی است.</p>
+                  }
+                </div>
+
+                <div class="contacts-block">
+                  <div class="contacts-block__head">
+                    <h3>مطلع و گواه <small>(اختیاری)</small></h3>
+                    <button type="button" class="btn btn--ghost btn--sm" (click)="openPartyModal('Witness')">
+                      <app-icon name="plus" [size]="15" />
+                      افزودن
+                    </button>
+                  </div>
+
+                  @if (witnessParties().length) {
+                    <div class="selected-contacts">
+                      @for (party of witnessParties(); track $index; let i = $index) {
+                        <div class="selected-contact">
+                          <span class="selected-contact__avatar">{{ party.firstName.charAt(0) || 'م' }}</span>
+                          <div class="selected-contact__text">
+                            <strong>{{ party.firstName }} {{ party.lastName }}</strong>
+                            <small>{{ party.mobile || party.nationalCode || '—' }}</small>
+                          </div>
+                          <button type="button" class="icon-btn" (click)="openPartyModal('Witness', i)" aria-label="ویرایش">
+                            <app-icon name="pen" [size]="15" />
+                          </button>
+                          <button type="button" class="icon-btn" (click)="removeParty('Witness', i)" aria-label="حذف">
+                            <app-icon name="x" [size]="16" />
+                          </button>
+                        </div>
+                      }
+                    </div>
+                  } @else {
+                    <p class="form-row__hint">مطلع یا گواهی ثبت نشده است.</p>
+                  }
+                </div>
+              </div>
+            } @else {
             <div class="contacts-block">
               <div class="contacts-block__head">
                 <h3>مخاطبین</h3>
@@ -260,13 +386,14 @@
                 </div>
               }
             </div>
+            }
           </div>
 
           <div class="form-foot">
-            <span class="form-foot__meta">گام ۲ از ۹ · طرف‌های سند</span>
+            <span class="form-foot__meta">گام ۲ از ۹ · {{ step2Title() }}</span>
             <div class="form-foot__actions">
               <button type="button" class="btn btn--ghost" (click)="backToStart()">مرحله قبل</button>
-              <button type="button" class="btn btn--gold" [disabled]="saving()" (click)="saveContacts()">
+              <button type="button" class="btn btn--gold" [disabled]="saving()" (click)="saveStepTwo()">
                 {{ saving() ? 'در حال ثبت...' : 'ثبت و ادامه' }}
                 @if (!saving()) {
                   <app-icon name="arrow-left" [size]="17" />
@@ -283,26 +410,184 @@
             <div class="form-block__head">
               <span class="form-block__num">۰۳</span>
               <div>
-                <h2>متن {{ kindLabel() }}</h2>
-                <p>موضوع را انتخاب و متن درخواست را بنویسید.</p>
+                <h2>{{ step3Title() }}</h2>
+                <p>{{ step3Hint() }}</p>
               </div>
             </div>
 
             <div class="form-block__body">
-              <div class="form-row">
-                <label class="form-row__label" for="subject">
-                  موضوع
-                  <span class="req">*</span>
-                </label>
-                <div class="form-row__control">
-                  <select id="subject" class="select" formControlName="subject">
-                    <option value="">انتخاب موضوع</option>
-                    @for (subject of lookups()?.subjects ?? []; track subject.id) {
-                      <option [value]="subject.title">{{ subject.title }}</option>
-                    }
-                  </select>
+              @if (kind() !== 'Dadkhast' && kind() !== 'Shekvaieh') {
+                <div class="form-row">
+                  <label class="form-row__label" for="subject">
+                    موضوع
+                    <span class="req">*</span>
+                  </label>
+                  <div class="form-row__control">
+                    <select id="subject" class="select" formControlName="subject">
+                      <option value="">انتخاب موضوع</option>
+                      @for (option of subjectOptions(); track option) {
+                        <option [value]="option">{{ option }}</option>
+                      }
+                    </select>
+                  </div>
                 </div>
-              </div>
+              }
+
+              @if (kind() === 'Dadkhast') {
+                <div class="form-row">
+                  <label class="form-row__label">موضوع پرونده <span class="req">*</span></label>
+                  <div class="form-row__control">
+                    <select class="select" [value]="caseForm.controls.category.value" (change)="caseForm.controls.category.setValue($any($event.target).value)">
+                      <option value="">انتخاب موضوع پرونده</option>
+                      @for (category of caseCategories; track category.value) {
+                        <option [value]="category.value">{{ category.label }}</option>
+                      }
+                    </select>
+                  </div>
+                </div>
+              }
+
+              @if (kind() === 'Dadkhast' || kind() === 'Shekvaieh') {
+                <div class="form-row">
+                  <label class="form-row__label">استان مرجع قضایی <span class="req">*</span></label>
+                  <div class="form-row__control">
+                    <select class="select" [value]="caseForm.controls.provinceId.value ?? ''" (change)="onCaseProvinceChange($any($event.target).value)">
+                      <option value="">انتخاب استان</option>
+                      @for (province of lookups()?.provinces ?? []; track province.id) {
+                        <option [value]="province.id">{{ province.name }}</option>
+                      }
+                    </select>
+                  </div>
+                </div>
+
+                <div class="form-row">
+                  <label class="form-row__label">شهر مرجع قضایی <span class="req">*</span></label>
+                  <div class="form-row__control">
+                    <select class="select" [value]="caseForm.controls.cityId.value ?? ''" (change)="onCaseCityChange($any($event.target).value)">
+                      <option value="">انتخاب شهر</option>
+                      @for (city of caseCities(); track city.id) {
+                        <option [value]="city.id">{{ city.name }}</option>
+                      }
+                    </select>
+                  </div>
+                </div>
+
+                <div class="form-row">
+                  <label class="form-row__label">{{ kind() === 'Dadkhast' ? 'مرجع قضایی' : 'مرجع قضایی محل وقوع جرم' }} <span class="req">*</span></label>
+                  <div class="form-row__control">
+                    <input class="input" [formControl]="caseForm.controls.courtName" list="courtList2" placeholder="نام مرجع قضایی" />
+                    <datalist id="courtList2">
+                      @for (court of courtSuggestions; track court) {
+                        <option [value]="court"></option>
+                      }
+                    </datalist>
+                  </div>
+                </div>
+              }
+
+              @if (kind() === 'Shekvaieh') {
+                <div class="form-row">
+                  <label class="form-row__label">استان کلانتری <span class="req">*</span></label>
+                  <div class="form-row__control">
+                    <select class="select" [value]="caseForm.controls.policeProvinceId.value ?? ''" (change)="onPoliceProvinceChange($any($event.target).value)">
+                      <option value="">انتخاب استان</option>
+                      @for (province of lookups()?.provinces ?? []; track province.id) {
+                        <option [value]="province.id">{{ province.name }}</option>
+                      }
+                    </select>
+                  </div>
+                </div>
+
+                <div class="form-row">
+                  <label class="form-row__label">شهر کلانتری <span class="req">*</span></label>
+                  <div class="form-row__control">
+                    <select class="select" [value]="caseForm.controls.policeCityId.value ?? ''" (change)="onPoliceCityChange($any($event.target).value)">
+                      <option value="">انتخاب شهر</option>
+                      @for (city of casePoliceCities(); track city.id) {
+                        <option [value]="city.id">{{ city.name }}</option>
+                      }
+                    </select>
+                  </div>
+                </div>
+
+                <div class="form-row">
+                  <label class="form-row__label">کلانتری محل وقوع جرم <span class="req">*</span></label>
+                  <div class="form-row__control">
+                    <input class="input" [formControl]="caseForm.controls.policeStation" list="policeList" placeholder="نام کلانتری" />
+                    <datalist id="policeList">
+                      @for (station of policeSuggestions; track station) {
+                        <option [value]="station"></option>
+                      }
+                    </datalist>
+                  </div>
+                </div>
+              }
+
+              @if (kind() === 'Dadkhast') {
+                <div class="contacts-block">
+                  <div class="contacts-block__head">
+                    <h3>خواسته‌ها</h3>
+                    <button type="button" class="btn btn--ghost btn--sm" (click)="openClaimModal()">
+                      <app-icon name="plus" [size]="15" />
+                      افزودن
+                    </button>
+                  </div>
+                  @if (claims().length) {
+                    <div class="selected-contacts">
+                      @for (claim of claims(); track $index; let i = $index) {
+                        <div class="selected-contact">
+                          <span class="selected-contact__avatar">{{ i + 1 }}</span>
+                          <div class="selected-contact__text">
+                            <strong>{{ claim.subject }}</strong>
+                            <small>{{ claim.costType === 'Fixed' ? 'مبلغ معین' : claim.costType === 'RealEstate' ? 'مال غیر منقول' : 'مال منقول' }} · {{ fa(claim.amount ?? 0) }} ریال</small>
+                          </div>
+                          <button type="button" class="icon-btn" (click)="openClaimModal(i)" aria-label="ویرایش">
+                            <app-icon name="pen" [size]="15" />
+                          </button>
+                          <button type="button" class="icon-btn" (click)="removeClaim(i)" aria-label="حذف">
+                            <app-icon name="x" [size]="16" />
+                          </button>
+                        </div>
+                      }
+                    </div>
+                  } @else {
+                    <p class="form-row__hint">حداقل یک مورد الزامی است.</p>
+                  }
+                </div>
+              }
+
+              @if (kind() === 'Shekvaieh') {
+                <div class="contacts-block">
+                  <div class="contacts-block__head">
+                    <h3>موضوعات شکایت</h3>
+                    <button type="button" class="btn btn--ghost btn--sm" (click)="openComplaintModal()">
+                      <app-icon name="plus" [size]="15" />
+                      افزودن
+                    </button>
+                  </div>
+                  @if (complaintSubjects().length) {
+                    <div class="selected-contacts">
+                      @for (item of complaintSubjects(); track $index; let i = $index) {
+                        <div class="selected-contact">
+                          <span class="selected-contact__avatar">{{ i + 1 }}</span>
+                          <div class="selected-contact__text">
+                            <strong>{{ item.subject }}</strong>
+                            <small>{{ item.crimeDate }} · {{ item.place }}</small>
+                          </div>
+                          <button type="button" class="icon-btn" (click)="openComplaintModal(i)" aria-label="ویرایش">
+                            <app-icon name="pen" [size]="15" />
+                          </button>
+                          <button type="button" class="icon-btn" (click)="removeComplaintSubject(i)" aria-label="حذف">
+                            <app-icon name="x" [size]="16" />
+                          </button>
+                        </div>
+                      }
+                    </div>
+                  } @else {
+                    <p class="form-row__hint">حداقل یک مورد الزامی است.</p>
+                  }
+                </div>
+              }
 
               <div class="form-row form-row--stack">
                 <label class="form-row__label" for="content">
@@ -314,11 +599,11 @@
                     id="content"
                     class="textarea wizard__content"
                     formControlName="content"
-                    maxlength="10000"
+                    [attr.maxlength]="maxContentLength()"
                     placeholder="متن درخواست را اینجا بنویسید..."
                   ></textarea>
                   <div class="content-meta">
-                    <span>{{ contentLength() | faNum }} از ۱۰٬۰۰۰ کاراکتر</span>
+                    <span>{{ contentLength() | faNum }} از {{ fa(maxContentLength()) }} کاراکتر</span>
                     <button type="button" class="ai-link" (click)="checkWithAi()">
                       <app-icon name="sparkles" [size]="15" />
                       بررسی متن با دستیار هوشمند
@@ -367,7 +652,7 @@
             </div>
 
             <div class="form-foot">
-              <span class="form-foot__meta">گام ۳ از ۹ · محتوا و ضمائم</span>
+              <span class="form-foot__meta">گام ۳ از ۹ · {{ step3Title() }}</span>
               <div class="form-foot__actions">
                 <button type="button" class="btn btn--ghost" (click)="backToContacts()">مرحله قبل</button>
                 <button type="submit" class="btn btn--gold" [disabled]="saving()">
@@ -419,4 +704,252 @@
     (saved)="onContactSaved($event)"
     (closed)="closeContactModal()"
   />
+}
+
+@if (partyModalOpen()) {
+  <div class="modal-backdrop" (click)="closePartyModal()">
+    <div class="modal-card" (click)="$event.stopPropagation()" [formGroup]="partyForm">
+      <div class="modal-card__head">
+        <strong>{{ partyForm.controls.role.value === 'Witness' ? 'مطلع و گواه' : (kind() === 'Dadkhast' ? 'خوانده' : 'مشتکی‌عنه') }}</strong>
+        <button type="button" class="icon-btn" (click)="closePartyModal()" aria-label="بستن">
+          <app-icon name="x" [size]="16" />
+        </button>
+      </div>
+
+      <div class="modal-card__body">
+        <div class="form-row">
+          <label class="form-row__label">نوع <span class="req">*</span></label>
+          <div class="form-row__control">
+            <select class="select" formControlName="type">
+              @for (type of partyTypes; track type.value) {
+                <option [value]="type.value">{{ type.label }}</option>
+              }
+            </select>
+          </div>
+        </div>
+
+        @if (partyForm.controls.type.value === 'LegalIranian') {
+          <div class="form-row">
+            <label class="form-row__label">نام شخص حقوقی <span class="req">*</span></label>
+            <div class="form-row__control"><input class="input" formControlName="companyName" /></div>
+          </div>
+          <div class="form-row">
+            <label class="form-row__label">شناسه ملی <span class="req">*</span></label>
+            <div class="form-row__control"><input class="input" formControlName="legalId" inputmode="numeric" /></div>
+          </div>
+          <div class="form-row">
+            <label class="form-row__label">شماره ثبت</label>
+            <div class="form-row__control"><input class="input" formControlName="registrationNumber" /></div>
+          </div>
+        } @else {
+          <div class="form-row">
+            <label class="form-row__label">کد ملی <span class="req">*</span></label>
+            <div class="form-row__control"><input class="input" formControlName="nationalCode" inputmode="numeric" /></div>
+          </div>
+          <div class="form-row">
+            <label class="form-row__label">نام <span class="req">*</span></label>
+            <div class="form-row__control"><input class="input" formControlName="firstName" /></div>
+          </div>
+          <div class="form-row">
+            <label class="form-row__label">نام خانوادگی <span class="req">*</span></label>
+            <div class="form-row__control"><input class="input" formControlName="lastName" /></div>
+          </div>
+        }
+
+        <div class="form-row">
+          <label class="form-row__label">جنسیت</label>
+          <div class="form-row__control">
+            <select class="select" formControlName="gender">
+              <option value="">انتخاب جنسیت</option>
+              <option value="Male">مرد</option>
+              <option value="Female">زن</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <label class="form-row__label">تاریخ تولد</label>
+          <div class="form-row__control">
+            <input class="input" formControlName="birthDate" placeholder="۱۴۰۵/۰۹/۱۳" inputmode="numeric" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <label class="form-row__label">نام پدر</label>
+          <div class="form-row__control"><input class="input" formControlName="fatherName" /></div>
+        </div>
+
+        <div class="form-row">
+          <label class="form-row__label">تلفن همراه</label>
+          <div class="form-row__control"><input class="input" formControlName="mobile" inputmode="numeric" /></div>
+        </div>
+
+        <div class="form-row">
+          <label class="form-row__label">استان</label>
+          <div class="form-row__control">
+            <select class="select" [value]="partyForm.controls.provinceId.value ?? ''" (change)="onPartyProvinceChange($any($event.target).value)">
+              <option value="">انتخاب استان</option>
+              @for (province of lookups()?.provinces ?? []; track province.id) {
+                <option [value]="province.id">{{ province.name }}</option>
+              }
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <label class="form-row__label">شهر</label>
+          <div class="form-row__control">
+            <select class="select" [value]="partyForm.controls.cityId.value ?? ''" (change)="onPartyCityChange($any($event.target).value)">
+              <option value="">انتخاب شهر</option>
+              @for (city of partyCities(); track city.id) {
+                <option [value]="city.id">{{ city.name }}</option>
+              }
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <label class="form-row__label">آدرس</label>
+          <div class="form-row__control"><input class="input" formControlName="address" /></div>
+        </div>
+      </div>
+
+      <div class="modal-card__foot">
+        <button type="button" class="btn btn--ghost" (click)="closePartyModal()">انصراف</button>
+        <button type="button" class="btn btn--gold" (click)="saveParty()">ثبت</button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (claimModalOpen()) {
+  <div class="modal-backdrop" (click)="closeClaimModal()">
+    <div class="modal-card" (click)="$event.stopPropagation()" [formGroup]="claimForm">
+      <div class="modal-card__head">
+        <strong>خواسته</strong>
+        <button type="button" class="icon-btn" (click)="closeClaimModal()" aria-label="بستن">
+          <app-icon name="x" [size]="16" />
+        </button>
+      </div>
+
+      <div class="modal-card__body">
+        <div class="form-row">
+          <label class="form-row__label">موضوع <span class="req">*</span></label>
+          <div class="form-row__control">
+            <select class="select" formControlName="subject">
+              <option value="">انتخاب موضوع</option>
+              @for (subject of claimSubjects; track subject) {
+                <option [value]="subject">{{ subject }}</option>
+              }
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row form-row--stack">
+          <label class="form-row__label">توضیحات <span class="req">*</span></label>
+          <div class="form-row__control">
+            <textarea class="textarea" rows="4" formControlName="description"></textarea>
+            <span class="form-row__hint">در صورتی که موضوع خواسته مرتبط با جرائم رایانه‌ای است، آدرس شعبه بانک محل افتتاح حساب را نیز ذکر کنید.</span>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <label class="form-row__label">نوع هزینه <span class="req">*</span></label>
+          <div class="form-row__control">
+            <select class="select" formControlName="costType">
+              @for (type of claimCostTypes; track type.value) {
+                <option [value]="type.value">{{ type.label }}</option>
+              }
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <label class="form-row__label">بهای خواسته (ریال)</label>
+          <div class="form-row__control"><input class="input" type="number" formControlName="amount" /></div>
+        </div>
+      </div>
+
+      <div class="modal-card__foot">
+        <button type="button" class="btn btn--ghost" (click)="closeClaimModal()">انصراف</button>
+        <button type="button" class="btn btn--gold" (click)="saveClaim()">ثبت</button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (complaintModalOpen()) {
+  <div class="modal-backdrop" (click)="closeComplaintModal()">
+    <div class="modal-card" (click)="$event.stopPropagation()" [formGroup]="complaintForm">
+      <div class="modal-card__head">
+        <strong>موضوع شکایت</strong>
+        <button type="button" class="icon-btn" (click)="closeComplaintModal()" aria-label="بستن">
+          <app-icon name="x" [size]="16" />
+        </button>
+      </div>
+
+      <div class="modal-card__body">
+        <div class="form-row">
+          <label class="form-row__label">موضوع <span class="req">*</span></label>
+          <div class="form-row__control">
+            <select class="select" formControlName="subject">
+              <option value="">انتخاب موضوع</option>
+              @for (subject of crimeSubjects; track subject) {
+                <option [value]="subject">{{ subject }}</option>
+              }
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <label class="form-row__label">تاریخ وقوع جرم <span class="req">*</span></label>
+          <div class="form-row__control">
+            <input class="input" formControlName="crimeDate" placeholder="۱۴۰۵/۰۹/۱۳" inputmode="numeric" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <label class="form-row__label">استان محل وقوع</label>
+          <div class="form-row__control">
+            <select class="select" [value]="complaintForm.controls.provinceId.value ?? ''" (change)="onComplaintProvinceChange($any($event.target).value)">
+              <option value="">انتخاب استان</option>
+              @for (province of lookups()?.provinces ?? []; track province.id) {
+                <option [value]="province.id">{{ province.name }}</option>
+              }
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <label class="form-row__label">شهر محل وقوع</label>
+          <div class="form-row__control">
+            <select class="select" [value]="complaintForm.controls.cityId.value ?? ''" (change)="onComplaintCityChange($any($event.target).value)">
+              <option value="">انتخاب شهر</option>
+              @for (city of complaintCities(); track city.id) {
+                <option [value]="city.id">{{ city.name }}</option>
+              }
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <label class="form-row__label">محل وقوع جرم <span class="req">*</span></label>
+          <div class="form-row__control">
+            <input class="input" formControlName="place" />
+            <span class="form-row__hint">برای جرائم رایانه‌ای، آدرس بانک افتتاح محل حساب وارد شود.</span>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <label class="form-row__label">ضرر و زیان مالی (ریال)</label>
+          <div class="form-row__control"><input class="input" type="number" formControlName="financialLoss" /></div>
+        </div>
+      </div>
+
+      <div class="modal-card__foot">
+        <button type="button" class="btn btn--ghost" (click)="closeComplaintModal()">انصراف</button>
+        <button type="button" class="btn btn--gold" (click)="saveComplaintSubject()">ثبت</button>
+      </div>
+    </div>
+  </div>
 }

@@ -281,8 +281,15 @@ export class RequestDetailComponent implements OnInit {
     void this.router.navigate(['/requests/new']);
   }
 
-  stepState(index: number) {
-    const request = this.request();
+  partyRoleLabel(party: { role: string }): string {
+    if (party.role === 'Witness') return 'مطلع/گواه';
+    const kind = this.request()?.kind;
+    if (kind === 'Dadkhast') return 'خوانده';
+    if (kind === 'Shekvaieh') return 'مشتکی‌عنه';
+    return 'طرف مقابل';
+  }
+
+  stepState(index: number) {    const request = this.request();
     if (!request) return 'todo';
     if (request.status === 'Rejected' && index === this.activeStep()) return 'danger';
     if (index < this.activeStep()) return 'done';

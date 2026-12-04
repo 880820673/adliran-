@@ -187,8 +187,14 @@
       <div class="preview-strip__item">
         <span class="preview-strip__icon"><app-icon name="users" [size]="16" /></span>
         <div>
-          <small>مخاطب</small>
-          <strong>{{ req.contacts.length ? req.contacts[0].displayName : 'ثبت نشده' }}</strong>
+          <small>{{ req.parties.length ? partyRoleLabel(req.parties[0]) : 'مخاطب' }}</small>
+          <strong>{{
+            req.parties.length
+              ? req.parties[0].displayName + (req.parties.length > 1 ? ' و ' + (req.parties.length - 1) + ' مورد دیگر' : '')
+              : req.contacts.length
+                ? req.contacts[0].displayName
+                : 'ثبت نشده'
+          }}</strong>
         </div>
       </div>
       <div class="preview-strip__item">
@@ -290,26 +296,121 @@
           <div class="info-field info-field--full"><small>نشانی</small><strong>{{ req.citizen.address || '-' }}</strong></div>
         </div>
 
-        <div class="info-contacts">
-          <div class="info-contacts__head">
-            <h3>طرف‌های سند</h3>
-            <span class="chip chip--neutral">{{ req.contacts.length.toLocaleString('fa-IR') }} مورد</span>
-          </div>
-          @if (req.contacts.length) {
-            @for (contact of req.contacts; track contact.id) {
-              <div class="info-contact">
-                <span class="info-contact__avatar">{{ contact.displayName.charAt(0) }}</span>
-                <div class="info-contact__text">
-                  <strong>{{ contact.displayName }}</strong>
-                  <small>{{ contact.kindLabel }} · {{ contact.nationalCode || contact.fidaCode || '-' }}</small>
+        @if (req.contacts.length || !req.parties.length) {
+          <div class="info-contacts">
+            <div class="info-contacts__head">
+              <h3>طرف‌های سند</h3>
+              <span class="chip chip--neutral">{{ req.contacts.length.toLocaleString('fa-IR') }} مورد</span>
+            </div>
+            @if (req.contacts.length) {
+              @for (contact of req.contacts; track contact.id) {
+                <div class="info-contact">
+                  <span class="info-contact__avatar">{{ contact.displayName.charAt(0) }}</span>
+                  <div class="info-contact__text">
+                    <strong>{{ contact.displayName }}</strong>
+                    <small>{{ contact.kindLabel }} · {{ contact.nationalCode || contact.fidaCode || '-' }}</small>
+                  </div>
+                  <small class="info-contact__mobile" dir="ltr">{{ contact.mobile || '-' }}</small>
                 </div>
-                <small class="info-contact__mobile" dir="ltr">{{ contact.mobile || '-' }}</small>
+              }
+            } @else {
+              <div class="empty-state">مخاطبی برای این درخواست ثبت نشده است.</div>
+            }
+          </div>
+        }
+
+        @if (req.caseInfo) {
+          <div class="info-contacts">
+            <div class="info-contacts__head">
+              <h3>اطلاعات پرونده و مرجع قضایی</h3>
+            </div>
+            <div class="info-grid">
+              @if (req.caseInfo.lookupModeLabel) {
+                <div class="info-field"><small>نحوهٔ واکشی</small><strong>{{ req.caseInfo.lookupModeLabel }}</strong></div>
+              }
+              @if (req.caseInfo.caseNumber) {
+                <div class="info-field"><small>شماره پرونده</small><strong dir="ltr">{{ req.caseInfo.caseNumber }}</strong></div>
+              }
+              @if (req.caseInfo.caseSubRow) {
+                <div class="info-field"><small>ردیف فرعی</small><strong dir="ltr">{{ req.caseInfo.caseSubRow }}</strong></div>
+              }
+              @if (req.caseInfo.archiveNumber) {
+                <div class="info-field"><small>شماره بایگانی</small><strong dir="ltr">{{ req.caseInfo.archiveNumber }}</strong></div>
+              }
+              @if (req.caseInfo.categoryLabel) {
+                <div class="info-field"><small>موضوع پرونده</small><strong>{{ req.caseInfo.categoryLabel }}</strong></div>
+              }
+              @if (req.caseInfo.provinceName) {
+                <div class="info-field"><small>استان</small><strong>{{ req.caseInfo.provinceName }}</strong></div>
+              }
+              @if (req.caseInfo.cityName) {
+                <div class="info-field"><small>شهر</small><strong>{{ req.caseInfo.cityName }}</strong></div>
+              }
+              @if (req.caseInfo.courtName) {
+                <div class="info-field info-field--full"><small>مرجع قضایی</small><strong>{{ req.caseInfo.courtName }}</strong></div>
+              }
+              @if (req.caseInfo.policeStation) {
+                <div class="info-field info-field--full"><small>کلانتری محل وقوع جرم</small><strong>{{ req.caseInfo.policeStation }}</strong></div>
+              }
+            </div>
+          </div>
+        }
+
+        @if (req.parties.length) {
+          <div class="info-contacts">
+            <div class="info-contacts__head">
+              <h3>طرف مقابل و مطلعان</h3>
+              <span class="chip chip--neutral">{{ req.parties.length.toLocaleString('fa-IR') }} مورد</span>
+            </div>
+            @for (party of req.parties; track party.id) {
+              <div class="info-contact">
+                <span class="info-contact__avatar">{{ party.displayName.charAt(0) }}</span>
+                <div class="info-contact__text">
+                  <strong>{{ party.displayName }}</strong>
+                  <small>{{ party.typeLabel }} · {{ partyRoleLabel(party) }} · {{ party.nationalCode || party.legalId || '-' }}</small>
+                </div>
+                <small class="info-contact__mobile" dir="ltr">{{ party.mobile || '-' }}</small>
               </div>
             }
-          } @else {
-            <div class="empty-state">مخاطبی برای این درخواست ثبت نشده است.</div>
-          }
-        </div>
+          </div>
+        }
+
+        @if (req.claims.length) {
+          <div class="info-contacts">
+            <div class="info-contacts__head">
+              <h3>خواسته‌ها</h3>
+              <span class="chip chip--neutral">{{ req.claims.length.toLocaleString('fa-IR') }} مورد</span>
+            </div>
+            @for (claim of req.claims; track claim.id) {
+              <div class="info-contact">
+                <div class="info-contact__text">
+                  <strong>{{ claim.subject }}</strong>
+                  <small>{{ claim.costTypeLabel }} · {{ (claim.amount || 0).toLocaleString('fa-IR') }} ریال</small>
+                  @if (claim.description) {
+                    <small>{{ claim.description }}</small>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        }
+
+        @if (req.complaintSubjects.length) {
+          <div class="info-contacts">
+            <div class="info-contacts__head">
+              <h3>موضوعات شکایت</h3>
+              <span class="chip chip--neutral">{{ req.complaintSubjects.length.toLocaleString('fa-IR') }} مورد</span>
+            </div>
+            @for (subject of req.complaintSubjects; track subject.id) {
+              <div class="info-contact">
+                <div class="info-contact__text">
+                  <strong>{{ subject.subject }}</strong>
+                  <small>{{ subject.place || '-' }} · {{ subject.provinceName || '-' }}</small>
+                </div>
+              </div>
+            }
+          </div>
+        }
       </section>
     }
 

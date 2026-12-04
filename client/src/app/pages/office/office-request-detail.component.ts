@@ -90,7 +90,7 @@ export class OfficeRequestDetailComponent implements OnInit {
         return 'پرونده تأیید شده و منتظر پرداخت هزینه دادرسی توسط شهروند است.';
       case 'AwaitingSignature':
       case 'PaymentConfirmed':
-        return 'سند برای امضای الکترونیکی به شهروند ارسال شده است.';
+        return 'شهروند پیامک امضا را از طریق تیکت اعلام می‌کند؛ برای اعلام امضا فقط ۲ دقیقه فرصت دارید.';
       case 'Completed':
         return 'سند نهایی صادر شده و پرونده قابل آرشیو است.';
       case 'Archived':

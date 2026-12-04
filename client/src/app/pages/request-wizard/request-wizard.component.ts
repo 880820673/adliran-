@@ -131,8 +131,8 @@ export class RequestWizardComponent implements OnInit {
     { title: 'جزئیات و پیش‌نمایش', hint: 'بازبینی اطلاعات پیش از پرداخت' },
     { title: 'پرداخت جهت ارسال', hint: 'ارسال به دفاتر قضایی' },
     { title: 'بررسی دفتر', hint: 'پذیرش و بررسی دفتر قضایی' },
-    { title: 'پرداخت هزینه دادرسی', hint: 'پرداخت پس از تأیید دفتر' },
-    { title: 'امضا', hint: 'امضای الکترونیکی سند' },
+    { title: 'پرداخت هزینه دادرسی', hint: 'شناسه پرداخت در سامانه آپ' },
+    { title: 'امضا', hint: 'پیامک و مهلت ۲ دقیقه' },
     { title: 'سند نهایی', hint: 'دریافت و دانلود سند' },
   ];
   readonly requestId = signal<string | null>(null);

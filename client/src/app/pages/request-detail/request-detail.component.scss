@@ -1869,3 +1869,185 @@
   border-right-color: var(--primary);
 }
 
+
+/* ---------- راهنمای هزینه دادرسی و امضا ---------- */
+.stage-guide {
+  padding: 18px 20px;
+  margin-bottom: 14px;
+  display: grid;
+  gap: 14px;
+  border-radius: 18px;
+}
+
+.stage-guide__head {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.stage-guide__icon {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: var(--accent-50);
+  color: var(--accent-700);
+}
+
+.stage-guide__head h3 {
+  margin: 0 0 4px;
+  font-size: 14px;
+}
+
+.stage-guide__head p {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.fee-split {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.fee-split__item {
+  background: var(--surface-2);
+  border: 1px solid var(--line-soft);
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.fee-split__item span {
+  font-size: 10.5px;
+  color: var(--muted);
+}
+
+.fee-split__item strong {
+  font-size: 13px;
+}
+
+.fee-split__item--total {
+  background: var(--primary-50);
+  border-color: var(--primary-100);
+}
+
+.fee-split__item--total strong {
+  color: var(--primary-700);
+}
+
+.stage-guide__steps {
+  margin: 0;
+  padding-inline-start: 18px;
+  display: grid;
+  gap: 6px;
+  font-size: 11.5px;
+  line-height: 1.9;
+  color: var(--ink-soft);
+}
+
+.stage-guide__steps strong {
+  color: var(--ink);
+}
+
+.stage-guide__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.stage-guide__note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 10.5px;
+  color: var(--muted);
+}
+
+.stage-guide__note--urgent {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.stage-guide--urgent {
+  border: 1px solid #f3d3cf;
+  background: linear-gradient(180deg, #fff8f7, #fff);
+}
+
+.stage-guide--urgent .stage-guide__icon {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+/* ---------- ثبت تیکت شهروند ---------- */
+.ticket-compose-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  border: 1px dashed var(--line);
+  border-radius: 14px;
+  background: var(--surface-2);
+}
+
+.ticket-compose-bar__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ticket-compose-bar__text strong {
+  font-size: 12.5px;
+}
+
+.ticket-compose-bar__text small {
+  font-size: 10.5px;
+  color: var(--muted);
+}
+
+.ticket-compose {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  margin-bottom: 14px;
+  border: 1px solid var(--primary-100);
+  border-radius: 14px;
+  background: var(--primary-50);
+}
+
+.ticket-compose__row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.ticket-compose__field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.ticket-compose__foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+@media (max-width: 640px) {
+  .fee-split,
+  .ticket-compose__row {
+    grid-template-columns: 1fr;
+  }
+}

@@ -210,6 +210,9 @@
             <div>
               <span>هزینه دادرسی</span>
               <strong>{{ d.courtFee | toman }}</strong>
+              <small class="payment-box__split">
+                هزینه درخواست {{ d.courtFeeRequestShare | toman }} + دفتر قضایی {{ d.courtFeeOfficeShare | toman }}
+              </small>
             </div>
             <span class="chip" [class]="courtFeePaid() ? 'chip--success' : 'chip--warning'">
               {{ courtFeeLabel() }}

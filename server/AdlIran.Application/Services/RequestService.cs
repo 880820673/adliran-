@@ -626,6 +626,94 @@ public class RequestService(IApplicationDbContext db, BaleNotificationService no
         return await LoadDetailAsync(requestId, cancellationToken);
     }
 
+    public async Task<RequestDetailDto> CreateTicketAsync(
+        Guid requestId,
+        CreateCitizenTicketDto input,
+        Guid userId,
+        string? actorName,
+        CancellationToken cancellationToken = default)
+    {
+        var request = await db.Requests.FirstOrDefaultAsync(r => r.Id == requestId, cancellationToken);
+        if (request is null)
+        {
+            throw AppErrors.NotFound();
+        }
+
+        if (request.UserId != userId)
+        {
+            throw AppErrors.Forbidden();
+        }
+
+        if (request.OfficeId is null)
+        {
+            throw AppErrors.BadRequest("ابتدا باید درخواست توسط دفتر قضایی پذیرفته شود.");
+        }
+
+        var subject = input.Subject?.Trim() ?? string.Empty;
+        var description = input.Description?.Trim() ?? string.Empty;
+        if (subject.Length == 0 || description.Length == 0)
+        {
+            throw AppErrors.BadRequest("موضوع و متن تیکت الزامی است.");
+        }
+
+        var category = Labels.TicketCategories.Contains(input.Category)
+            ? input.Category
+            : Labels.TicketCategories[0];
+
+        var ticket = new OfficeTicket
+        {
+            Code = await GenerateTicketCodeAsync(cancellationToken),
+            RequestId = request.Id,
+            OfficeId = request.OfficeId.Value,
+            CitizenId = request.UserId,
+            Category = category,
+            Subject = subject,
+            Description = description,
+            Status = TicketStatus.Open,
+            DueAt = DateTime.UtcNow.AddHours(48),
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow
+        };
+        ticket.Messages.Add(new TicketMessage
+        {
+            TicketId = ticket.Id,
+            Author = TicketAuthor.Citizen,
+            AuthorId = userId,
+            AuthorName = actorName ?? "درخواست‌دهنده",
+            Body = description,
+            CreatedAt = DateTime.UtcNow
+        });
+        db.OfficeTickets.Add(ticket);
+
+        db.RequestEvents.Add(new RequestEvent
+        {
+            RequestId = request.Id,
+            Title = "ثبت تیکت برای دفتر قضایی",
+            Description = $"تیکت «{subject}» برای این درخواست ثبت شد.",
+            Actor = actorName,
+            CreatedAt = DateTime.UtcNow
+        });
+
+        await db.SaveChangesAsync(cancellationToken);
+        await notifications.NotifyOfficeTicketReplyAsync(ticket.Id, description, cancellationToken);
+        return await LoadDetailAsync(requestId, cancellationToken);
+    }
+
+    private async Task<string> GenerateTicketCodeAsync(CancellationToken cancellationToken)
+    {
+        var random = new Random();
+        for (var i = 0; i < 20; i++)
+        {
+            var code = $"TK-1405-{random.Next(10000, 99999)}";
+            if (!await db.OfficeTickets.AnyAsync(t => t.Code == code, cancellationToken))
+            {
+                return code;
+            }
+        }
+
+        return $"TK-1405-{DateTime.UtcNow.Ticks % 100000}";
+    }
+
     private static void ValidateReadyToSubmit(Request request)
     {
         if (string.IsNullOrWhiteSpace(request.Subject) || string.IsNullOrWhiteSpace(request.Content))

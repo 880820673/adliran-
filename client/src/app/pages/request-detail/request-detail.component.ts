@@ -39,6 +39,19 @@ export class RequestDetailComponent implements OnInit {
   readonly replyFiles = signal<Attachment[]>([]);
   readonly replyUploading = signal(false);
   readonly replySending = signal(false);
+  readonly ticketFormOpen = signal(false);
+  readonly ticketCategory = signal('تکمیل پرداخت');
+  readonly ticketSubject = signal('');
+  readonly ticketDescription = signal('');
+  readonly ticketSending = signal(false);
+  readonly ticketCategories = [
+    'اصلاح اطلاعات درخواست',
+    'تکمیل مدارک و مستندات',
+    'هماهنگی تماس و امضای الکترونیکی',
+    'عدم امکان برقراری تماس با مشتری',
+    'تکمیل پرداخت',
+    'اعلام علت عدم امکان ادامه رسیدگی',
+  ];
 
   readonly isManager = computed(() => this.auth.user()?.role === 'OfficeManager');
   readonly tickets = computed(() => this.request()?.tickets ?? []);
@@ -61,8 +74,8 @@ export class RequestDetailComponent implements OnInit {
     'بازبینی پیش از پرداخت',
     'ارسال به دفاتر قضایی',
     'بررسی کارشناس دفتر',
-    'پرداخت پس از تأیید دفتر',
-    'امضای الکترونیکی',
+    'شناسه پرداخت و سامانه آپ',
+    'پیامک و مهلت ۲ دقیقه',
     'صدور سند نهایی',
   ];
 
@@ -175,6 +188,84 @@ export class RequestDetailComponent implements OnInit {
         this.toast.error(error?.error?.message ?? 'ارسال پاسخ انجام نشد.');
       },
     });
+  }
+
+  toggleTicketForm() {
+    if (this.ticketFormOpen()) {
+      this.cancelTicketForm();
+      return;
+    }
+    this.ticketFormOpen.set(true);
+  }
+
+  cancelTicketForm() {
+    this.ticketFormOpen.set(false);
+    this.ticketCategory.set('تکمیل پرداخت');
+    this.ticketSubject.set('');
+    this.ticketDescription.set('');
+  }
+
+  openTicketForm(kind: 'payment' | 'signature') {
+    const request = this.request();
+    if (!request) return;
+
+    this.tab.set('tickets');
+    this.ticketFormOpen.set(true);
+
+    if (kind === 'payment') {
+      this.ticketCategory.set('تکمیل پرداخت');
+      this.ticketSubject.set('اعلام شناسه پرداخت هزینه دادرسی');
+      this.ticketDescription.set(
+        `شناسه پرداخت هزینه دادرسی پرونده ${request.trackingCode}:\n` +
+          `شناسه پرداخت: \n` +
+          `مبلغ: ${request.courtFee.toLocaleString('fa-IR')} تومان\n` +
+          'تصویر رسید پرداخت در سامانه آپ را نیز پیوست می‌کنم. لطفاً پس از بررسی، تأیید پرداخت را اعلام فرمایید.',
+      );
+    } else {
+      this.ticketCategory.set('هماهنگی تماس و امضای الکترونیکی');
+      this.ticketSubject.set('اعلام پیامک امضای الکترونیکی');
+      this.ticketDescription.set(
+        `پیامک امضای الکترونیکی پرونده ${request.trackingCode} را دریافت کردم. ` +
+          'خواهشمند است در اسرع وقت و در مهلت ۲ دقیقه‌ای، امضا را در سامانه قوه قضاییه اعلام فرمایید.',
+      );
+    }
+
+    setTimeout(() => {
+      document.querySelector('.ticket-compose')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 40);
+  }
+
+  sendTicket() {
+    const request = this.request();
+    if (!request || this.ticketSending()) return;
+
+    const subject = this.ticketSubject().trim();
+    const description = this.ticketDescription().trim();
+    if (!subject || !description) {
+      this.toast.error('موضوع و متن تیکت را وارد کنید.');
+      return;
+    }
+
+    this.ticketSending.set(true);
+    this.api
+      .createRequestTicket(request.id, {
+        category: this.ticketCategory(),
+        subject,
+        description,
+      })
+      .subscribe({
+        next: (updated) => {
+          this.request.set(updated);
+          this.ticketSending.set(false);
+          this.cancelTicketForm();
+          this.changed.emit(updated);
+          this.toast.success('تیکت شما برای مدیر دفتر ثبت شد.');
+        },
+        error: (error) => {
+          this.ticketSending.set(false);
+          this.toast.error(error?.error?.message ?? 'ثبت تیکت انجام نشد.');
+        },
+      });
   }
 
   load(id: string) {

@@ -117,6 +117,8 @@ public record RequestDetailDto(
     long Amount,
     bool IsPaid,
     long CourtFee,
+    long CourtFeeRequestShare,
+    long CourtFeeOfficeShare,
     string ApplicantType,
     string ApplicantTypeLabel,
     string? OfficeCode,
@@ -434,6 +436,8 @@ public record OfficeAccountDto(
     string Email);
 
 public record CreateTicketDto(Guid RequestId, string Category, string Subject, string Description);
+
+public record CreateCitizenTicketDto(string Category, string Subject, string Description);
 
 public record TicketMessageInputDto(string Body);
 

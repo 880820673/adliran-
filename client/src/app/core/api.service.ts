@@ -180,6 +180,13 @@ export class ApiService {
     });
   }
 
+  createRequestTicket(
+    requestId: string,
+    payload: { category: string; subject: string; description: string },
+  ) {
+    return this.http.post<RequestDetail>(`${API_BASE}/requests/${requestId}/tickets`, payload);
+  }
+
   officeSummary() {
     return this.http.get<OfficeSummary>(`${API_BASE}/office/summary`);
   }

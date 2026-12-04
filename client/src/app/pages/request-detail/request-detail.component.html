@@ -176,6 +176,80 @@
         </div>
       </section>
     }
+
+    @if (!isManager() && req.status === 'AwaitingCourtFee') {
+      <section class="stage-guide card">
+        <div class="stage-guide__head">
+          <span class="stage-guide__icon"><app-icon name="wallet" [size]="18" /></span>
+          <div>
+            <h3>هزینه دادرسی چطور محاسبه و پرداخت می‌شود؟</h3>
+            <p>هزینه دادرسی از جمع «هزینه درخواست» و «هزینه دفتر قضایی» تشکیل می‌شود.</p>
+          </div>
+        </div>
+
+        <div class="fee-split">
+          <div class="fee-split__item">
+            <span>هزینه درخواست</span>
+            <strong>{{ req.courtFeeRequestShare | toman }}</strong>
+          </div>
+          <div class="fee-split__item">
+            <span>هزینه دفتر قضایی</span>
+            <strong>{{ req.courtFeeOfficeShare | toman }}</strong>
+          </div>
+          <div class="fee-split__item fee-split__item--total">
+            <span>جمع هزینه دادرسی</span>
+            <strong>{{ req.courtFee | toman }}</strong>
+          </div>
+        </div>
+
+        <ol class="stage-guide__steps">
+          <li>سامانه قوه قضاییه پس از تأیید دفتر، یک <strong>شناسه پرداخت</strong> برای این پرونده صادر می‌کند.</li>
+          <li>شناسه پرداخت را در <strong>سامانه آپ</strong> (درگاه پرداخت خدمات قضایی) وارد کنید و هزینه را بپردازید.</li>
+          <li>شناسه پرداخت و تصویر رسید را از طریق <strong>تیکت</strong> برای مدیر دفتر بفرستید تا پرداخت تأیید شود.</li>
+        </ol>
+
+        <div class="stage-guide__foot">
+          <p class="stage-guide__note">
+            <app-icon name="info" [size]="14" />
+            تا زمانی که پرداخت از سوی دفتر تأیید نشود، پرونده در همین مرحله باقی می‌ماند.
+          </p>
+          <button type="button" class="btn btn--soft btn--sm" (click)="openTicketForm('payment')">
+            <app-icon name="message" [size]="14" />
+            ارسال شناسه پرداخت به مدیر دفتر
+          </button>
+        </div>
+      </section>
+    }
+
+    @if (!isManager() && (req.status === 'AwaitingSignature' || req.status === 'PaymentConfirmed')) {
+      <section class="stage-guide stage-guide--urgent card">
+        <div class="stage-guide__head">
+          <span class="stage-guide__icon"><app-icon name="clock" [size]="18" /></span>
+          <div>
+            <h3>امضای مدیر دفتر فقط ۲ دقیقه فرصت دارد</h3>
+            <p>برای امضا در سامانه قوه قضاییه، یک پیامک تأیید برای شما ارسال می‌شود.</p>
+          </div>
+        </div>
+
+        <ol class="stage-guide__steps">
+          <li>به محض دریافت پیامک، متن آن را از طریق <strong>تیکت</strong> به مدیر دفتر اعلام کنید.</li>
+          <li>مدیر دفتر از لحظهٔ دریافت پیامک فقط <strong>۲ دقیقه</strong> فرصت دارد امضا را اعلام کند.</li>
+          <li>برای از دست نرفتن زمان، متن تیکت را از قبل آماده کنید.</li>
+        </ol>
+
+        <div class="stage-guide__foot">
+          <p class="stage-guide__note stage-guide__note--urgent">
+            <app-icon name="bell" [size]="14" />
+            مهلت ۲ دقیقه‌ای بلافاصله پس از دریافت پیامک شروع می‌شود.
+          </p>
+          <button type="button" class="btn btn--gold btn--sm" (click)="openTicketForm('signature')">
+            <app-icon name="message" [size]="14" />
+            اعلام پیامک امضا به مدیر دفتر
+          </button>
+        </div>
+      </section>
+    }
+
     <section class="preview-strip">
       <div class="preview-strip__item">
         <span class="preview-strip__icon"><app-icon name="user" [size]="16" /></span>
@@ -437,6 +511,70 @@
 
     @if (tab() === 'tickets') {
       <section class="preview-card tickets-panel">
+    @if (!isManager()) {
+      <div class="ticket-compose-bar">
+        <div class="ticket-compose-bar__text">
+          <strong>تیکت برای مدیر دفتر</strong>
+          <small>شناسه پرداخت، پیامک امضا یا هر هماهنگی دیگری را از همین‌جا اعلام کنید.</small>
+        </div>
+        <button type="button" class="btn btn--soft btn--sm" (click)="toggleTicketForm()">
+          <app-icon [name]="ticketFormOpen() ? 'x' : 'plus'" [size]="14" />
+          {{ ticketFormOpen() ? 'بستن فرم' : 'ثبت تیکت جدید' }}
+        </button>
+      </div>
+
+      @if (ticketFormOpen()) {
+        <div class="ticket-compose">
+          <div class="ticket-compose__row">
+            <label class="ticket-compose__field">
+              <span>دسته‌بندی</span>
+              <select class="select" [value]="ticketCategory()" (change)="ticketCategory.set($any($event.target).value)">
+                @for (category of ticketCategories; track category) {
+                  <option [value]="category" [selected]="category === ticketCategory()">{{ category }}</option>
+                }
+              </select>
+            </label>
+            <label class="ticket-compose__field">
+              <span>موضوع</span>
+              <input
+                class="input"
+                type="text"
+                [value]="ticketSubject()"
+                (input)="ticketSubject.set($any($event.target).value)"
+                placeholder="مثلاً اعلام شناسه پرداخت هزینه دادرسی"
+              />
+            </label>
+          </div>
+          <label class="ticket-compose__field">
+            <span>متن تیکت</span>
+            <textarea
+              class="textarea"
+              rows="4"
+              [value]="ticketDescription()"
+              (input)="ticketDescription.set($any($event.target).value)"
+              placeholder="شناسه پرداخت، مبلغ و توضیحات لازم را بنویسید..."
+            ></textarea>
+          </label>
+          <div class="ticket-compose__foot">
+            <button type="button" class="btn btn--ghost btn--sm" (click)="cancelTicketForm()">انصراف</button>
+            <button
+              type="button"
+              class="btn btn--gold btn--sm"
+              [disabled]="ticketSending()"
+              (click)="sendTicket()"
+            >
+              @if (ticketSending()) {
+                در حال ارسال...
+              } @else {
+                <app-icon name="send" [size]="14" />
+                ارسال تیکت به مدیر دفتر
+              }
+            </button>
+          </div>
+        </div>
+      }
+    }
+
         @if (!tickets().length) {
           <div class="empty-state">
             <span class="empty-state__icon"><app-icon name="message" [size]="24" /></span>

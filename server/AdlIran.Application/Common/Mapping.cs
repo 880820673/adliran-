@@ -176,6 +176,8 @@ public static class Mapping
             request.Amount,
             request.IsPaid,
             CourtFees.For(request.Kind),
+            CourtFees.RequestShare(request.Kind),
+            CourtFees.OfficeShare(request.Kind),
             request.ApplicantType.ToString(),
             Labels.Applicant(request.ApplicantType),
             request.OfficeCode,

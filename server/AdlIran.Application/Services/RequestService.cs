@@ -454,8 +454,8 @@ public class RequestService(IApplicationDbContext db, BaleNotificationService no
         db.RequestEvents.Add(new RequestEvent
         {
             RequestId = entity.Id,
-            Title = "Ù¾Ø±Ø¯Ø§Ø®Øª Ù‡Ø²ÛŒÙ†Ù‡ Ø¯Ø§Ø¯Ø±Ø³ÛŒ",
-            Description = $"Ù…Ø¨Ù„Øº {CourtFees.For(entity.Kind):N0} ØªÙˆÙ…Ø§Ù† Ø¨Ø§Ø¨Øª Ù‡Ø²ÛŒÙ†Ù‡ Ø¯Ø§Ø¯Ø±Ø³ÛŒ Ù¾Ø±Ø¯Ø§Ø®Øª Ø´Ø¯ Ùˆ Ø³Ù†Ø¯ Ø¢Ù…Ø§Ø¯Ù‡ Ø§Ù…Ø¶Ø§Ø³Øª.",
+            Title = "پرداخت هزینه دادرسی",
+            Description = "پرداخت هزینه دادرسی طبق اعلام سامانه دادگستری ثبت شد و سند آماده امضاست.",
             Actor = actorName
         });
 

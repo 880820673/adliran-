@@ -1907,38 +1907,31 @@
   color: var(--muted);
 }
 
-.fee-split {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
+.fee-note {
+  display: flex;
   gap: 10px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--accent-50);
+  border: 1px solid var(--accent-100);
+  color: var(--accent-700);
 }
 
-.fee-split__item {
-  background: var(--surface-2);
-  border: 1px solid var(--line-soft);
-  border-radius: 12px;
-  padding: 10px 12px;
-  display: flex;
-  flex-direction: column;
+.fee-note div {
+  display: grid;
   gap: 2px;
 }
 
-.fee-split__item span {
-  font-size: 10.5px;
-  color: var(--muted);
+.fee-note strong {
+  font-size: 12px;
+  color: var(--ink);
 }
 
-.fee-split__item strong {
-  font-size: 13px;
-}
-
-.fee-split__item--total {
-  background: var(--primary-50);
-  border-color: var(--primary-100);
-}
-
-.fee-split__item--total strong {
-  color: var(--primary-700);
+.fee-note span {
+  font-size: 11px;
+  line-height: 1.9;
+  color: var(--ink-soft);
 }
 
 .stage-guide__steps {
@@ -2046,7 +2039,6 @@
 }
 
 @media (max-width: 640px) {
-  .fee-split,
   .ticket-compose__row {
     grid-template-columns: 1fr;
   }

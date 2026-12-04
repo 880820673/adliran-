@@ -218,7 +218,7 @@ export class RequestDetailComponent implements OnInit {
       this.ticketDescription.set(
         `شناسه پرداخت هزینه دادرسی پرونده ${request.trackingCode}:\n` +
           `شناسه پرداخت: \n` +
-          `مبلغ: ${request.courtFee.toLocaleString('fa-IR')} تومان\n` +
+          `مبلغ اعلام‌شده توسط سامانه دادگستری: \n` +
           'تصویر رسید پرداخت در سامانه آپ را نیز پیوست می‌کنم. لطفاً پس از بررسی، تأیید پرداخت را اعلام فرمایید.',
       );
     } else {
@@ -398,7 +398,7 @@ export class RequestDetailComponent implements OnInit {
       `موضوع: ${request.subject ?? '-'}`,
       `متن: ${request.content ?? '-'}`,
       `مبلغ: ${request.amount.toLocaleString('fa-IR')} تومان`,
-      `هزینه دادرسی: ${request.courtFee.toLocaleString('fa-IR')} تومان`,
+      'هزینه دادرسی: طبق محاسبه سامانه دادگستری',
       `تاریخ ثبت: ${new Date(request.createdAt).toLocaleDateString('fa-IR')}`,
       '',
       'این سند از سامانه عدل برتر صادر شده است.',

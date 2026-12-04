@@ -95,7 +95,7 @@
               @case ('AwaitingPayment') { <p>پرداخت هزینه خدمات برای ادامهٔ فرآیند الزامی است.</p> }
               @case ('AwaitingOffice') { <p>پرونده در صف بررسی دفتر قضایی است.</p> }
               @case ('AcceptedByOffice') { <p>دفتر قضایی پرونده را پذیرفته و در حال بررسی است.</p> }
-              @case ('AwaitingCourtFee') { <p>مبلغ <strong>{{ req.courtFee | toman }}</strong> هزینه دادرسی این پرونده است.</p> }
+              @case ('AwaitingCourtFee') { <p>مبلغ هزینه دادرسی را سامانه دادگستری محاسبه می‌کند و همراه شناسه پرداخت اعلام می‌شود.</p> }
               @case ('AwaitingSignature') { <p>سند آمادهٔ امضای الکترونیکی شماست.</p> }
               @case ('PaymentConfirmed') { <p>پرداخت تأیید شده و سند آمادهٔ امضاست.</p> }
               @case ('Completed') { <p>سند نهایی صادر شده و قابل دانلود است.</p> }
@@ -138,7 +138,7 @@
               @case ('AwaitingCourtFee') {
                 <button type="button" class="btn btn--gold btn--sm" [disabled]="submitting()" (click)="payCourtFee()">
                   <app-icon name="wallet" [size]="15" />
-                  {{ submitting() ? 'در حال پرداخت...' : 'پرداخت ' + (req.courtFee | toman) }}
+                  {{ submitting() ? 'در حال ثبت...' : 'ثبت پرداخت هزینه دادرسی' }}
                 </button>
               }
               @case ('AwaitingSignature') {
@@ -183,28 +183,21 @@
           <span class="stage-guide__icon"><app-icon name="wallet" [size]="18" /></span>
           <div>
             <h3>هزینه دادرسی چطور محاسبه و پرداخت می‌شود؟</h3>
-            <p>هزینه دادرسی از جمع «هزینه درخواست» و «هزینه دفتر قضایی» تشکیل می‌شود.</p>
+            <p>مبلغ هزینه دادرسی توسط سامانه دادگستری محاسبه می‌شود و همراه شناسه پرداخت اعلام می‌شود.</p>
           </div>
         </div>
 
-        <div class="fee-split">
-          <div class="fee-split__item">
-            <span>هزینه درخواست</span>
-            <strong>{{ req.courtFeeRequestShare | toman }}</strong>
-          </div>
-          <div class="fee-split__item">
-            <span>هزینه دفتر قضایی</span>
-            <strong>{{ req.courtFeeOfficeShare | toman }}</strong>
-          </div>
-          <div class="fee-split__item fee-split__item--total">
-            <span>جمع هزینه دادرسی</span>
-            <strong>{{ req.courtFee | toman }}</strong>
+        <div class="fee-note">
+          <app-icon name="info" [size]="16" />
+          <div>
+            <strong>این مبلغ ثابت نیست.</strong>
+            <span>مبلغ و ریز هزینه‌ها را سامانه دادگستری محاسبه می‌کند؛ پس از وارد کردن شناسه پرداخت در سامانه آپ، ریز هزینه‌ها به شما نمایش داده می‌شود.</span>
           </div>
         </div>
 
         <ol class="stage-guide__steps">
-          <li>سامانه قوه قضاییه پس از تأیید دفتر، یک <strong>شناسه پرداخت</strong> برای این پرونده صادر می‌کند.</li>
-          <li>شناسه پرداخت را در <strong>سامانه آپ</strong> (درگاه پرداخت خدمات قضایی) وارد کنید و هزینه را بپردازید.</li>
+          <li>سامانه قوه قضاییه پس از تأیید دفتر، مبلغ هزینه دادرسی و یک <strong>شناسه پرداخت</strong> برای این پرونده صادر می‌کند.</li>
+          <li>شناسه پرداخت را در <strong>سامانه آپ</strong> (درگاه پرداخت خدمات قضایی) وارد کنید؛ ریز هزینه‌ها همان‌جا نمایش داده می‌شود. سپس مبلغ را بپردازید.</li>
           <li>شناسه پرداخت و تصویر رسید را از طریق <strong>تیکت</strong> برای مدیر دفتر بفرستید تا پرداخت تأیید شود.</li>
         </ol>
 

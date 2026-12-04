@@ -187,9 +187,7 @@ export interface RequestDetail {
   content?: string;
   amount: number;
   isPaid: boolean;
-  courtFee: number;
-  courtFeeRequestShare: number;
-  courtFeeOfficeShare: number;
+  courtFee: number | null;
   applicantType: ApplicantType;
   applicantTypeLabel: string;
   officeCode?: string;

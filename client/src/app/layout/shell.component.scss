@@ -139,6 +139,86 @@
   stroke: #7cead7;
 }
 
+.nav__group {
+  margin-bottom: 3px;
+}
+
+.nav__group-head {
+  width: 100%;
+  font-family: inherit;
+  font-size: 13px;
+  text-align: start;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.nav__group-side {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.nav__chevron {
+  transition: transform 0.18s var(--ease);
+}
+
+.nav__group--open .nav__chevron {
+  transform: rotate(180deg);
+}
+
+.nav__sub {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 3px 0 5px 0;
+  margin-inline-start: 13px;
+  padding-inline-start: 11px;
+  border-inline-start: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+.nav__subitem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  color: rgba(255, 255, 255, 0.64);
+  font-size: 12px;
+  transition:
+    background 0.15s var(--ease),
+    color 0.15s var(--ease);
+}
+
+.nav__subitem:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+}
+
+.nav__subitem-dot {
+  width: 5px;
+  height: 5px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.26);
+}
+
+.nav__subitem-label {
+  flex: 1;
+}
+
+.nav__soon {
+  flex-shrink: 0;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(224, 180, 92, 0.16);
+  color: #e6bd6a;
+  font-size: 9.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 .nav__section {
   display: flex;
   align-items: center;

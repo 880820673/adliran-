@@ -1,0 +1,22 @@
+<div class="soon content">
+  <div class="soon__card">
+    <span class="soon__icon"><app-icon name="hourglass" [size]="30" /></span>
+    <span class="soon__eyebrow">
+      @if (group) {
+        {{ group }}
+      } @else {
+        خدمات قضایی
+      }
+    </span>
+    <h1>{{ service || 'این خدمت' }} به‌زودی فعال می‌شود</h1>
+    <p>
+      فرم ثبت «{{ service || 'این خدمت' }}» هنوز در سامانه آماده نشده است. به‌محض فعال‌شدن، از همین صفحه و منوی
+      «خدمات» قابل دسترسی خواهد بود.
+    </p>
+
+    <div class="soon__actions">
+      <a routerLink="/requests/new" class="btn btn--ghost btn--sm">بازگشت به انواع درخواست</a>
+      <a routerLink="/dashboard" class="btn btn--gold btn--sm">داشبورد</a>
+    </div>
+  </div>
+</div>

@@ -32,6 +32,10 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/new-request/new-request.component').then((m) => m.NewRequestComponent),
       },
       {
+        path: 'coming-soon',
+        loadComponent: () => import('./pages/coming-soon/coming-soon.component').then((m) => m.ComingSoonComponent),
+      },
+      {
         path: 'requests/new/:kind',
         loadComponent: () =>
           import('./pages/request-wizard/request-wizard.component').then((m) => m.RequestWizardComponent),

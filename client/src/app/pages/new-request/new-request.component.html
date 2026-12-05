@@ -1,30 +1,54 @@
 <div class="choose content">
   <header class="choose__head">
     <span class="workbench__eyebrow">درخواست جدید</span>
-    <h1>چه سندی می‌خواهید ثبت کنید؟</h1>
-    <p>نوع سند را انتخاب کنید تا فرم اختصاصی همان سند باز شود. در هر مرحله می‌توانید به عقب برگردید.</p>
+    <h1>نوع دعوا یا سند قضایی خود را انتخاب کنید</h1>
+    <p>
+      ابتدا نوع دعوا را مشخص کنید؛ برای هر نوع، سند مناسب (دادخواست، شکواییه، لایحه یا اظهارنامه) در دسترس است. در هر
+      مرحله می‌توانید به عقب برگردید.
+    </p>
   </header>
 
-  <div class="choose-grid">
-    @for (item of kinds; track item.kind; let i = $index) {
-      <a class="service-card" [routerLink]="['/requests/new', item.kind]">
-        <div class="service-card__top">
-          <span class="service-card__icon" [class]="'service-card__icon--' + item.tone">
-            <app-icon [name]="item.icon" [size]="22" />
-          </span>
-          <span class="service-card__index">{{ ['۱', '۲', '۳', '۴'][i] }}</span>
+  @for (section of sections; track section.key) {
+    <section class="choose-section">
+      <div class="choose-section__head">
+        <span class="choose-section__icon"><app-icon [name]="section.icon" [size]="18" /></span>
+        <div>
+          <h2>{{ section.title }}</h2>
+          <p>{{ section.hint }}</p>
         </div>
+      </div>
 
-        <h2>{{ item.title }}</h2>
-        <p>{{ item.description }}</p>
+      <div class="choose-grid">
+        @for (item of section.items; track item.label; let i = $index) {
+          <a
+            class="service-card"
+            [class.service-card--soon]="item.soon"
+            [routerLink]="item.path"
+            [queryParams]="item.soon ? { service: item.label, group: section.title } : {}"
+          >
+            <div class="service-card__top">
+              <span class="service-card__icon" [class]="'service-card__icon--' + item.tone">
+                <app-icon [name]="item.icon" [size]="22" />
+              </span>
+              @if (item.soon) {
+                <span class="service-card__soon">به‌زودی</span>
+              } @else {
+                <span class="service-card__index">{{ i + 1 | faNum }}</span>
+              }
+            </div>
 
-        <span class="service-card__cta">
-          شروع ثبت
-          <app-icon name="arrow-left" [size]="15" />
-        </span>
-      </a>
-    }
-  </div>
+            <h2>{{ item.label }}</h2>
+            <p>{{ item.description }}</p>
+
+            <span class="service-card__cta">
+              {{ item.soon ? 'این خدمت به‌زودی فعال می‌شود' : 'شروع ثبت' }}
+              <app-icon name="arrow-left" [size]="15" />
+            </span>
+          </a>
+        }
+      </div>
+    </section>
+  }
 
   <div class="choose-foot">
     <div class="choose-note">

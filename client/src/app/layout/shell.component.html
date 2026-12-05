@@ -51,6 +51,50 @@
     </a>
 
     <div class="nav__section">خدمات</div>
+    @for (group of serviceGroups; track group.key) {
+      <div class="nav__group" [class.nav__group--open]="openGroups()[group.key]">
+        <button
+          type="button"
+          class="nav__item nav__group-head"
+          [class.nav__item--active]="groupActive(group)"
+          (click)="toggleGroup(group.key)"
+          [attr.aria-expanded]="openGroups()[group.key]"
+        >
+          <span>{{ group.title }}</span>
+          <span class="nav__group-side">
+            <app-icon [name]="group.icon" [size]="19" />
+            <app-icon name="chevron-down" [size]="13" class="nav__chevron" />
+          </span>
+        </button>
+
+        @if (openGroups()[group.key]) {
+          <div class="nav__sub">
+            @for (item of group.items; track item.label) {
+              <a
+                class="nav__subitem"
+                [routerLink]="item.path"
+                [queryParams]="item.soon ? { service: item.label, group: group.title } : {}"
+                (click)="closeMenus()"
+              >
+                <span class="nav__subitem-dot"></span>
+                <span class="nav__subitem-label">{{ item.label }}</span>
+                @if (item.soon) {
+                  <span class="nav__soon">به‌زودی</span>
+                }
+              </a>
+            }
+          </div>
+        }
+      </div>
+    }
+
+    @for (item of singleServices; track item.label) {
+      <a [routerLink]="item.path" routerLinkActive="nav__item--active" class="nav__item" (click)="closeMenus()">
+        <span>{{ item.label }}</span>
+        <app-icon [name]="item.icon" [size]="19" />
+      </a>
+    }
+
     <a
       routerLink="/advisor"
       routerLinkActive="nav__item--active"

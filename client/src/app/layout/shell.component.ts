@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../core/auth.service';
+import { SERVICE_GROUPS, SINGLE_SERVICES, ServiceGroup } from '../core/services-menu';
 import { IconComponent } from '../shared/icon.component';
 import { LogoComponent } from '../shared/logo.component';
 
@@ -29,6 +30,10 @@ export class ShellComponent implements OnInit, OnDestroy {
   readonly compact = signal(this.compactQuery.matches);
   readonly sidebarOpen = signal(this.storedOpen());
   readonly userMenu = signal(false);
+
+  readonly serviceGroups = SERVICE_GROUPS;
+  readonly singleServices = SINGLE_SERVICES;
+  readonly openGroups = signal<Record<string, boolean>>({ civil: true, criminal: false });
 
   readonly contentFull = computed(() => this.compact() || !this.sidebarOpen());
 
@@ -64,6 +69,15 @@ export class ShellComponent implements OnInit, OnDestroy {
 
   toggleMenu() {
     this.userMenu.update((value) => !value);
+  }
+
+  toggleGroup(key: string) {
+    this.openGroups.update((value) => ({ ...value, [key]: !value[key] }));
+  }
+
+  groupActive(group: ServiceGroup) {
+    const url = this.router.url;
+    return group.items.some((item) => !item.soon && url.startsWith(item.path));
   }
 
   @HostListener('document:keydown.escape')

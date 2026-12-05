@@ -7,6 +7,15 @@ public enum UserRole
     Admin = 2
 }
 
+/// <summary>وضعیت تأیید هویت کاربر (تطبیق چهره با کارت ملی).</summary>
+public enum IdentityStatus
+{
+    Unverified = 0,
+    Pending = 1,
+    Verified = 2,
+    Rejected = 3
+}
+
 public enum RequestKind
 {
     Ekharnameh = 0,

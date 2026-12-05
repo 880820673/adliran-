@@ -102,6 +102,32 @@
   color: var(--primary);
 }
 
+.jalali__select {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #fff;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  text-align: center;
+  cursor: pointer;
+}
+
+.jalali__select:focus-visible {
+  outline: none;
+  border-color: var(--gold-600);
+  box-shadow: 0 0 0 3px rgba(193, 154, 63, 0.16);
+}
+
+.jalali__select--month {
+  color: var(--primary);
+}
+
 .jalali__weekdays,
 .jalali__grid {
   display: grid;

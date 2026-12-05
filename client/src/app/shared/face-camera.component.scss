@@ -1,0 +1,176 @@
+.face-cam {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.face-cam__stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  max-height: 420px;
+  border-radius: 16px;
+  overflow: hidden;
+  background:
+    radial-gradient(360px 200px at 50% 40%, rgba(18, 52, 95, 0.5), transparent 70%),
+    #0a1a24;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.face-cam__video,
+.face-cam__overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.face-cam__video {
+  object-fit: cover;
+}
+
+.face-cam__overlay {
+  pointer-events: none;
+}
+
+.face-cam__idle {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 24px;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.face-cam__icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(224, 180, 92, 0.16);
+  color: #e0b45c;
+}
+
+.face-cam__idle strong {
+  font-size: 14px;
+  font-weight: 800;
+  color: #fff;
+}
+
+.face-cam__idle p {
+  max-width: 320px;
+  font-size: 11px;
+  line-height: 1.9;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.face-cam__error {
+  font-size: 11px;
+  line-height: 1.8;
+  color: #ffb4b4;
+}
+
+.face-cam__status {
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+}
+
+.face-cam__status-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.face-cam__status-head strong {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.face-cam__step {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--accent-700);
+}
+
+.face-cam__status p {
+  margin-top: 4px;
+  font-size: 10.5px;
+  line-height: 1.8;
+  color: var(--muted-2);
+}
+
+.face-cam__progress {
+  margin-top: 8px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--line-soft);
+  overflow: hidden;
+}
+
+.face-cam__progress span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #c19a3f, #e0b45c);
+  transition: width 0.25s var(--ease);
+}
+
+.face-cam__actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+
+.face-cam__or {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 260px;
+  margin: 4px 0;
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.face-cam__or::before,
+.face-cam__or::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.face-cam__fallback {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 11px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 10.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s var(--ease);
+}
+
+.face-cam__fallback:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.face-cam__fallback.is-busy {
+  opacity: 0.7;
+  cursor: progress;
+}

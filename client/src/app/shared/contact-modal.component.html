@@ -27,9 +27,12 @@
             <label class="field__label" for="companyName">نام شخص حقوقی <span class="req">*</span></label>
             <input id="companyName" class="input" formControlName="companyName" placeholder="نام شرکت یا مؤسسه" />
           </div>
-          <div class="field" [class.field--error]="submitted() && !form.controls.nationalCode.value">
+          <div class="field" [class.field--error]="submitted() && form.controls.nationalCode.invalid">
             <label class="field__label" for="nationalId">شناسه ملی <span class="req">*</span></label>
-            <input id="nationalId" class="input" formControlName="nationalCode" placeholder="شناسه ملی" dir="ltr" />
+            <input id="nationalId" class="input" formControlName="nationalCode" placeholder="شناسه ملی ۱۱ رقمی" maxlength="11" inputmode="numeric" dir="ltr" />
+            @if (submitted() && form.controls.nationalCode.invalid) {
+              <span class="field__error">شناسه ملی باید ۱۱ رقم باشد.</span>
+            }
           </div>
           <div class="field">
             <label class="field__label" for="registrationNumber">شماره ثبت</label>
@@ -54,9 +57,12 @@
           </div>
 
           @if (isIranian()) {
-            <div class="field" [class.field--error]="submitted() && !form.controls.nationalCode.value">
+            <div class="field" [class.field--error]="submitted() && form.controls.nationalCode.invalid">
               <label class="field__label" for="nationalCode">کد ملی <span class="req">*</span></label>
-              <input id="nationalCode" class="input" formControlName="nationalCode" placeholder="کد ملی" maxlength="10" dir="ltr" />
+              <input id="nationalCode" class="input" formControlName="nationalCode" placeholder="کد ملی ۱۰ رقمی" maxlength="10" inputmode="numeric" dir="ltr" />
+              @if (submitted() && form.controls.nationalCode.invalid) {
+                <span class="field__error">کد ملی معتبر نیست؛ باید ۱۰ رقم و بدون تکرار باشد.</span>
+              }
             </div>
           } @else {
             <div class="field" [class.field--error]="submitted() && !form.controls.fidaCode.value">
@@ -76,15 +82,18 @@
           </div>
           <div class="field">
             <label class="field__label" for="birthDate">تاریخ تولد</label>
-            <app-jalali-date-input id="birthDate" formControlName="birthDate" placeholder="انتخاب تاریخ تولد" />
+            <app-jalali-date-input id="birthDate" formControlName="birthDate" placeholder="انتخاب تاریخ تولد" [preferredYear]="1370" [minYear]="1300" />
           </div>
           <div class="field">
             <label class="field__label" for="fatherName">نام پدر</label>
             <input id="fatherName" class="input" formControlName="fatherName" placeholder="نام پدر" />
           </div>
-          <div class="field">
+          <div class="field" [class.field--error]="submitted() && form.controls.mobile.invalid">
             <label class="field__label" for="mobile">تلفن همراه</label>
-            <input id="mobile" class="input" formControlName="mobile" placeholder="تلفن همراه" maxlength="11" dir="ltr" />
+            <input id="mobile" class="input" formControlName="mobile" placeholder="۰۹۱۲۱۲۳۴۵۶۷" maxlength="11" inputmode="numeric" dir="ltr" />
+            @if (submitted() && form.controls.mobile.invalid) {
+              <span class="field__error">شماره همراه معتبر نیست؛ نمونه: ۰۹۱۲۱۲۳۴۵۶۷</span>
+            }
           </div>
           <div class="field">
             <label class="field__label" for="provinceId">استان</label>

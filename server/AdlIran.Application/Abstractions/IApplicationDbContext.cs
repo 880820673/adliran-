@@ -27,6 +27,7 @@ public interface IApplicationDbContext
     DbSet<AuditLog> AuditLogs { get; }
     DbSet<BaleLinkCode> BaleLinkCodes { get; }
     DbSet<BaleLoginCode> BaleLoginCodes { get; }
+    DbSet<IdentityVerification> IdentityVerifications { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

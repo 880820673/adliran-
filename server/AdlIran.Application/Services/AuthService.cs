@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Security.Cryptography;
-using System.Text.RegularExpressions;
 using AdlIran.Application.Abstractions;
 using AdlIran.Application.Common;
 using AdlIran.Application.Contracts;
@@ -17,12 +16,10 @@ public class AuthService(
     IBaleMessenger bale,
     ILogger<AuthService> logger)
 {
-    private static readonly Regex MobileRegex = new("^09\\d{9}$", RegexOptions.Compiled);
-
     public async Task<RequestCodeResultDto> RequestCodeAsync(string? mobileValue, CancellationToken cancellationToken = default)
     {
         var mobile = NormalizeMobile(mobileValue);
-        if (!MobileRegex.IsMatch(mobile))
+        if (!IdentityValidation.IsValidMobile(mobile))
         {
             throw AppErrors.BadRequest("شماره همراه معتبر نیست. نمونه صحیح: 09121234567");
         }
@@ -72,7 +69,7 @@ public class AuthService(
     public async Task<BaleStartResultDto> StartBaleLoginAsync(string? mobileValue, CancellationToken cancellationToken = default)
     {
         var mobile = NormalizeMobile(mobileValue);
-        if (!MobileRegex.IsMatch(mobile))
+        if (!IdentityValidation.IsValidMobile(mobile))
         {
             throw AppErrors.BadRequest("شماره همراه معتبر نیست. نمونه صحیح: 09121234567");
         }
@@ -165,7 +162,7 @@ public class AuthService(
     public async Task<AuthResultDto> VerifyCodeAsync(string? mobileValue, string code, CancellationToken cancellationToken = default)
     {
         var mobile = NormalizeMobile(mobileValue);
-        if (!MobileRegex.IsMatch(mobile))
+        if (!IdentityValidation.IsValidMobile(mobile))
         {
             throw AppErrors.BadRequest("شماره همراه معتبر نیست.");
         }
@@ -253,6 +250,11 @@ public class AuthService(
     public async Task<AuthResultDto> LoginWithPasswordAsync(string? mobileValue, string password, CancellationToken cancellationToken = default)
     {
         var mobile = NormalizeMobile(mobileValue);
+        if (!IdentityValidation.IsValidMobile(mobile))
+        {
+            throw AppErrors.BadRequest("شماره همراه معتبر نیست.");
+        }
+
         var user = await db.Users
             .Include(u => u.Province)
             .Include(u => u.City)
@@ -306,14 +308,40 @@ public class AuthService(
             throw AppErrors.BadRequest("استان و شهر را انتخاب کنید.");
         }
 
+        var city = await db.Cities
+            .AsNoTracking()
+            .FirstOrDefaultAsync(c => c.Id == request.CityId.Value, cancellationToken);
+        if (city is null || city.ProvinceId != request.ProvinceId.Value)
+        {
+            throw AppErrors.BadRequest("شهر انتخاب‌شده با استان مطابقت ندارد.");
+        }
+
+        var nationalCode = request.NationalCode?.Trim();
+        if (!string.IsNullOrEmpty(nationalCode) && !IdentityValidation.IsValidNationalCode(nationalCode))
+        {
+            throw AppErrors.BadRequest("کد ملی واردشده معتبر نیست.");
+        }
+
+        var postalCode = request.PostalCode?.Trim();
+        if (!string.IsNullOrEmpty(postalCode) && !IdentityValidation.IsValidPostalCode(postalCode))
+        {
+            throw AppErrors.BadRequest("کد پستی باید ۱۰ رقم و معتبر باشد.");
+        }
+
+        if (request.BirthDate is { } birthDate
+            && (birthDate.Date > DateTime.UtcNow.Date || birthDate.Year < 1900))
+        {
+            throw AppErrors.BadRequest("تاریخ تولد معتبر نیست.");
+        }
+
         user.FirstName = request.FirstName.Trim();
         user.LastName = request.LastName.Trim();
-        user.NationalCode = request.NationalCode;
-        user.FatherName = request.FatherName;
+        user.NationalCode = string.IsNullOrEmpty(nationalCode) ? null : nationalCode;
+        user.FatherName = request.FatherName?.Trim();
         user.Gender = request.Gender;
         user.BirthDate = request.BirthDate;
-        user.Address = request.Address;
-        user.PostalCode = request.PostalCode;
+        user.Address = request.Address?.Trim();
+        user.PostalCode = string.IsNullOrEmpty(postalCode) ? null : postalCode;
         user.ProvinceId = request.ProvinceId;
         user.CityId = request.CityId;
         user.IsProfileComplete = true;

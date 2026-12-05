@@ -36,7 +36,9 @@ public record UserDto(
     string? CityName,
     bool IsProfileComplete,
     string Role,
-    string RoleLabel);
+    string RoleLabel,
+    string IdentityStatus,
+    string IdentityStatusLabel);
 
 public record RequestCodeResultDto(
     string Mobile,

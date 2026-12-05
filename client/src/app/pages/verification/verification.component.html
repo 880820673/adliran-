@@ -1,0 +1,180 @@
+<div class="verify-page">
+  <div class="verify-head">
+    <a routerLink="/dashboard" class="verify-back">
+      <app-icon name="chevron-right" [size]="15" />
+      بازگشت به داشبورد
+    </a>
+    <div class="verify-head__row">
+      <div>
+        <h1>تأیید هویت با چهره</h1>
+        <p>تصویر کارت ملی و تصویر زندهٔ چهرهٔ شما مقایسه می‌شود تا هویتتان تأیید شود.</p>
+      </div>
+      @if (status(); as current) {
+        <span class="verify-chip" [class.verify-chip--ok]="current.status === 'Verified'" [class.verify-chip--wait]="current.status === 'Pending'" [class.verify-chip--bad]="current.status === 'Rejected'">
+          {{ current.statusLabel }}
+        </span>
+      }
+    </div>
+  </div>
+
+  @if (!auth.user()?.nationalCode) {
+    <div class="verify-alert">
+      <app-icon name="alert-triangle" [size]="18" />
+      <span>برای تأیید هویت، ابتدا کد ملی خود را در <a routerLink="/profile">پروفایل</a> ثبت کنید.</span>
+    </div>
+  }
+
+  @if (loading()) {
+    <div class="verify-loading">در حال دریافت وضعیت...</div>
+  } @else {
+    <div class="verify-layout">
+      <section class="verify-main">
+        @if (status()?.status === 'Verified') {
+          <div class="verify-result verify-result--ok">
+            <span class="verify-result__icon"><app-icon name="shield-check" [size]="30" /></span>
+            <h2>هویت شما تأیید شده است</h2>
+            <p>چهرهٔ شما با تصویر کارت ملی مطابقت داده شد و هویتتان تأیید شده است.</p>
+            @if (status()?.reviewedAt) {
+              <span class="verify-result__meta">تاریخ تأیید: {{ status()?.reviewedAt | jalali }}</span>
+            }
+            <a routerLink="/dashboard" class="btn btn--gold btn--sm">بازگشت به داشبورد</a>
+          </div>
+        } @else if (status()?.status === 'Pending') {
+          <div class="verify-result verify-result--wait">
+            <span class="verify-result__icon"><app-icon name="hourglass" [size]="30" /></span>
+            <h2>درخواست شما در حال بررسی است</h2>
+            <p>تصاویر ارسال شد. نتیجهٔ بررسی معمولاً کمتر از یک روز کاری اعلام می‌شود.</p>
+            @if (status()?.note) {
+              <p class="verify-result__note">{{ status()?.note }}</p>
+            }
+            <a routerLink="/dashboard" class="btn btn--ghost btn--sm">بازگشت به داشبورد</a>
+          </div>
+        } @else {
+          @if (status()?.status === 'Rejected') {
+            <div class="verify-alert verify-alert--bad">
+              <app-icon name="alert-triangle" [size]="18" />
+              <span>
+                درخواست قبلی تأیید نشد.
+                @if (status()?.note) {
+                  <strong>{{ status()?.note }}</strong>
+                }
+                می‌توانید دوباره تلاش کنید.
+              </span>
+            </div>
+          }
+
+          <div class="verify-steps">
+            <div class="verify-step" [class.is-active]="step() === 1" [class.is-done]="step() > 1">
+              <span class="verify-step__num">۱</span>
+              <span>کارت ملی</span>
+            </div>
+            <div class="verify-step" [class.is-active]="step() === 2" [class.is-done]="step() > 2">
+              <span class="verify-step__num">۲</span>
+              <span>تصویر چهره</span>
+            </div>
+            <div class="verify-step" [class.is-active]="step() === 3">
+              <span class="verify-step__num">۳</span>
+              <span>تأیید و ارسال</span>
+            </div>
+          </div>
+
+          @if (step() === 1) {
+            <div class="verify-card">
+              <h2>تصویر روی کارت ملی</h2>
+              <p class="verify-card__hint">
+                تصویر واضح از روی کارت ملی (سمت عکس‌دار) انتخاب کنید. چهرهٔ کارت باید کامل و بدون بازتاب نور باشد.
+              </p>
+
+              @if (cardPreview()) {
+                <div class="verify-preview">
+                  <img [src]="cardPreview()" alt="تصویر کارت ملی" />
+                  <div class="verify-preview__meta">
+                    <span class="verify-badge">
+                      <app-icon name="check" [size]="14" />
+                      چهره در کارت شناسایی شد
+                    </span>
+                    <button type="button" class="link-btn" (click)="resetCard()">تغییر تصویر</button>
+                  </div>
+                </div>
+              } @else {
+                <label class="verify-upload" [class.is-busy]="cardBusy()">
+                  <input type="file" accept="image/jpeg,image/png" hidden (change)="onCardSelected($event)" />
+                  <app-icon name="upload" [size]="26" />
+                  <strong>{{ cardBusy() ? 'در حال بررسی تصویر...' : 'انتخاب تصویر کارت ملی' }}</strong>
+                  <span>JPG یا PNG · حداکثر ۵ مگابایت</span>
+                </label>
+              }
+
+              @if (cardError()) {
+                <p class="verify-error">{{ cardError() }}</p>
+              }
+            </div>
+          }
+
+          @if (step() === 2) {
+            <div class="verify-card">
+              <h2>تصویر زندهٔ چهره</h2>
+              <p class="verify-card__hint">
+                در نور کافی به دوربین نگاه کنید. برای اطمینان از زنده‌بودن، سر خود را به چپ و راست بچرخانید و پلک بزنید.
+              </p>
+              <app-face-camera (captured)="onCaptured($event)" />
+              <button type="button" class="link-btn verify-card__back" (click)="resetCard()">تغییر تصویر کارت ملی</button>
+            </div>
+          }
+
+          @if (step() === 3) {
+            <div class="verify-card">
+              <h2>نتیجهٔ تطبیق چهره</h2>
+
+              <div class="verify-compare">
+                <figure>
+                  @if (cardPreview()) {
+                    <img [src]="cardPreview()" alt="کارت ملی" />
+                  }
+                  <figcaption>کارت ملی</figcaption>
+                </figure>
+                <figure>
+                  @if (selfiePreview()) {
+                    <img [src]="selfiePreview()" alt="چهرهٔ زنده" />
+                  }
+                  <figcaption>چهرهٔ زنده</figcaption>
+                </figure>
+              </div>
+
+              <div class="verify-score" [class.is-match]="matched()">
+                <strong>{{ scorePercent() }}٪</strong>
+                <span>
+                  {{ matched() ? 'چهره با تصویر کارت ملی مطابقت دارد.' : 'شباهت پایین است؛ می‌توانید دوباره تصویر بگیرید یا برای بررسی دستی ارسال کنید.' }}
+                </span>
+              </div>
+
+              <div class="verify-actions">
+                <button type="button" class="btn btn--ghost" (click)="retryCamera()">گرفتن تصویر دوباره</button>
+                <button type="button" class="btn btn--gold" [disabled]="submitting()" (click)="submit()">
+                  <app-icon name="shield-check" [size]="16" />
+                  {{ submitting() ? 'در حال ارسال...' : 'ارسال برای بررسی' }}
+                </button>
+              </div>
+            </div>
+          }
+        }
+      </section>
+
+      <aside class="verify-aside">
+        <h2>راهنمای عکس</h2>
+        <ul>
+          <li><app-icon name="check" [size]="14" /> نور یکنواخت و بدون بازتاب روی کارت</li>
+          <li><app-icon name="check" [size]="14" /> چهرهٔ کارت کامل و واضح باشد</li>
+          <li><app-icon name="check" [size]="14" /> در محیط روشن به دوربین نگاه کنید</li>
+          <li><app-icon name="check" [size]="14" /> عینک و کلاه را بردارید</li>
+        </ul>
+        <div class="verify-privacy">
+          <app-icon name="lock" [size]="16" />
+          <p>
+            تصاویر در فضای خصوصی و رمزنگاری‌شده نگهداری می‌شوند و فقط برای بررسی هویت استفاده می‌شوند.
+          </p>
+        </div>
+      </aside>
+    </div>
+  }
+</div>

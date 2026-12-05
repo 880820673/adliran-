@@ -71,6 +71,10 @@
     </a>
 
     <div class="nav__section">حساب</div>
+    <a routerLink="/verification" routerLinkActive="nav__item--active" class="nav__item" (click)="closeMenus()">
+      <span>تأیید هویت</span>
+      <app-icon name="user-check" [size]="19" />
+    </a>
     <a routerLink="/wallet" routerLinkActive="nav__item--active" class="nav__item" (click)="closeMenus()">
       <span>کیف پول</span>
       <app-icon name="wallet" [size]="19" />
@@ -105,10 +109,15 @@
 <header class="topbar" [class.topbar--full]="contentFull()">
   <div class="topbar__user">
     @if (auth.user(); as user) {
-      @if (user.isProfileComplete) {
+      @if (user.identityStatus === 'Verified') {
         <span class="verify-chip">
           <app-icon name="shield-check" [size]="17" />
           احراز هویت شده
+        </span>
+      } @else if (user.identityStatus === 'Pending') {
+        <span class="verify-chip verify-chip--wait">
+          <app-icon name="hourglass" [size]="16" />
+          در انتظار تأیید هویت
         </span>
       }
       <button type="button" class="icon-btn bell" aria-label="اعلان‌ها">

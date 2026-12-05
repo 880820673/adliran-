@@ -6,6 +6,7 @@ import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
 import { BaleStartResult } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
+import { iranMobileValidator, isValidIranMobile } from '../../core/validators';
 import { IconComponent } from '../../shared/icon.component';
 import { LogoComponent } from '../../shared/logo.component';
 
@@ -35,7 +36,7 @@ export class LoginComponent {
   readonly showPassword = signal(false);
   readonly isProduction = environment.production;
   readonly form = this.fb.nonNullable.group({
-    mobile: [this.savedMobile(), [Validators.required, Validators.pattern(/^09\d{9}$/)]],
+    mobile: [this.savedMobile(), [Validators.required, iranMobileValidator]],
     code: ['', [Validators.required, Validators.minLength(4)]],
     password: ['', [Validators.required, Validators.minLength(4)]],
     agree: [true, [Validators.requiredTrue]],
@@ -105,7 +106,7 @@ export class LoginComponent {
     this.submitted.set(true);
 
     const mobile = this.form.controls.mobile.value || this.savedMobile();
-    if (!/^09\d{9}$/.test(mobile)) {
+    if (!isValidIranMobile(mobile)) {
       this.toast.error('شماره همراه را وارد کنید.');
       return;
     }
@@ -239,7 +240,7 @@ export class LoginComponent {
 
   invalidMobileMessage() {
     if (this.mobile.hasError('required')) return 'شماره همراه الزامی است';
-    if (this.mobile.hasError('pattern')) return 'شماره همراه باید ۱۱ رقم و با ۰۹ شروع شود';
+    if (this.mobile.hasError('iranMobile')) return 'شماره همراه معتبر نیست؛ نمونه: ۰۹۱۲۱۲۳۴۵۶۷';
     return '';
   }
 }

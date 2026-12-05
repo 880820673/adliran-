@@ -102,13 +102,18 @@ public class ContactService(IApplicationDbContext db)
 
     private static string? Validate(SaveContactDto request)
     {
+        if (!string.IsNullOrWhiteSpace(request.Mobile) && !IdentityValidation.IsValidMobile(request.Mobile))
+        {
+            return "شماره همراه معتبر نیست.";
+        }
+
         switch (request.Kind)
         {
             case ContactKind.IranianNatural:
                 if (string.IsNullOrWhiteSpace(request.FirstName) || string.IsNullOrWhiteSpace(request.LastName))
                     return "نام و نام خانوادگی الزامی است.";
-                if (string.IsNullOrWhiteSpace(request.NationalCode) || request.NationalCode.Length != 10)
-                    return "کد ملی باید ۱۰ رقم باشد.";
+                if (!IdentityValidation.IsValidNationalCode(request.NationalCode))
+                    return "کد ملی معتبر نیست؛ باید ۱۰ رقم و بدون تکرار باشد.";
                 break;
             case ContactKind.ForeignNatural:
                 if (string.IsNullOrWhiteSpace(request.FirstName) || string.IsNullOrWhiteSpace(request.LastName))
@@ -119,8 +124,8 @@ public class ContactService(IApplicationDbContext db)
             case ContactKind.IranianLegal:
                 if (string.IsNullOrWhiteSpace(request.CompanyName))
                     return "نام شخص حقوقی الزامی است.";
-                if (string.IsNullOrWhiteSpace(request.NationalCode))
-                    return "شناسه ملی الزامی است.";
+                if (!IdentityValidation.IsValidLegalId(request.NationalCode))
+                    return "شناسه ملی شخص حقوقی باید ۱۱ رقم باشد.";
                 break;
         }
 

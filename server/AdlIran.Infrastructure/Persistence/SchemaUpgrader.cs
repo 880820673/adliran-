@@ -91,6 +91,39 @@ BEGIN
     CREATE INDEX [IX_BaleLoginCodes_UserId_CreatedAt] ON [BaleLoginCodes] ([UserId], [CreatedAt]);
 END
 
+IF COL_LENGTH(N'Users', N'IdentityStatus') IS NULL
+BEGIN
+    EXEC(N'ALTER TABLE [Users] ADD [IdentityStatus] int NOT NULL CONSTRAINT [DF_Users_IdentityStatus] DEFAULT 0');
+END
+
+IF COL_LENGTH(N'Users', N'IdentityVerifiedAt') IS NULL
+BEGIN
+    EXEC(N'ALTER TABLE [Users] ADD [IdentityVerifiedAt] datetime2 NULL');
+END
+
+IF OBJECT_ID(N'[IdentityVerifications]', N'U') IS NULL
+BEGIN
+    CREATE TABLE [IdentityVerifications] (
+        [Id] uniqueidentifier NOT NULL,
+        [UserId] uniqueidentifier NOT NULL,
+        [Status] int NOT NULL,
+        [Score] float NULL,
+        [CardImage] nvarchar(200) NULL,
+        [SelfieImage] nvarchar(200) NULL,
+        [LivenessData] nvarchar(max) NULL,
+        [Note] nvarchar(1000) NULL,
+        [ReviewedBy] uniqueidentifier NULL,
+        [ReviewerName] nvarchar(200) NULL,
+        [ReviewedAt] datetime2 NULL,
+        [CreatedAt] datetime2 NOT NULL,
+        CONSTRAINT [PK_IdentityVerifications] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_IdentityVerifications_Users] FOREIGN KEY ([UserId]) REFERENCES [Users] ([Id]) ON DELETE CASCADE
+    );
+
+    CREATE INDEX [IX_IdentityVerifications_UserId_CreatedAt] ON [IdentityVerifications] ([UserId], [CreatedAt]);
+    CREATE INDEX [IX_IdentityVerifications_Status] ON [IdentityVerifications] ([Status]);
+END
+
 IF OBJECT_ID(N'[RequestCaseInfos]', N'U') IS NULL
 BEGIN
     CREATE TABLE [RequestCaseInfos] (

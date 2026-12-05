@@ -63,6 +63,12 @@
         <span>لاگ اقدامات</span>
       </span>
     </a>
+    <a routerLink="/admin/verifications" routerLinkActive="admin-nav__item--active" class="admin-nav__item" (click)="closeMenus()">
+      <span class="admin-nav__label">
+        <app-icon name="user-check" [size]="18" />
+        <span>تأیید هویت</span>
+      </span>
+    </a>
   </nav>
 
   <div class="admin-sidebar__footer">

@@ -15,7 +15,8 @@ public static class DependencyInjection
     public static IServiceCollection AddInfrastructure(
         this IServiceCollection services,
         IConfiguration configuration,
-        string uploadsRootPath)
+        string uploadsRootPath,
+        string privateRootPath)
     {
         var connectionString = configuration.GetConnectionString("Default")
                                ?? throw new InvalidOperationException("ConnectionStrings:Default is required.");
@@ -43,6 +44,7 @@ public static class DependencyInjection
             configuration["Jwt:Audience"] ?? "AdlIranClient")));
 
         services.AddSingleton<IFileStorage>(new LocalFileStorage(uploadsRootPath));
+        services.AddSingleton<IPrivateFileStorage>(new PrivateFileStorage(privateRootPath));
 
         services.AddHttpClient("bale", client => client.Timeout = TimeSpan.FromSeconds(5));
         services.AddSingleton<IBaleMessenger, BaleMessenger>();
@@ -67,6 +69,7 @@ public static class DependencyInjection
             DbSeeder.Seed(db);
         }
 
+        LocationSeeder.Ensure(db, logger);
         AdminSeeder.EnsureAdmin(db, configuration, logger);
     }
 }

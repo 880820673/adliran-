@@ -23,7 +23,9 @@ public static class Mapping
         user.City?.Name,
         user.IsProfileComplete,
         user.Role.ToString(),
-        Labels.Role(user.Role));
+        Labels.Role(user.Role),
+        user.IdentityStatus.ToString(),
+        Labels.IdentityStatusLabel(user.IdentityStatus));
 
     public static ContactDto ToDto(this Contact contact)
     {

@@ -1,17 +1,22 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
 import { Lookups, BaleLinkCode, BaleStatus } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
+import {
+  isValidIranMobile,
+  nationalCodeValidator,
+  postalCodeValidator,
+} from '../../core/validators';
 import { IconComponent } from '../../shared/icon.component';
 import { JalaliDateInputComponent } from '../../shared/jalali-date-input.component';
 import { LogoComponent } from '../../shared/logo.component';
 
 @Component({
   selector: 'app-profile',
-  imports: [ReactiveFormsModule, IconComponent, LogoComponent, JalaliDateInputComponent],
+  imports: [ReactiveFormsModule, IconComponent, LogoComponent, JalaliDateInputComponent, RouterLink],
   templateUrl: './profile.component.html',
   styleUrl: './profile.component.scss',
 })
@@ -29,6 +34,8 @@ export class ProfileComponent implements OnInit {
   readonly bale = signal<BaleStatus | null>(null);
   readonly baleCode = signal<BaleLinkCode | null>(null);
   readonly baleBusy = signal(false);
+  readonly mobile = computed(() => this.auth.user()?.mobile ?? '');
+  readonly mobileValid = computed(() => isValidIranMobile(this.mobile()));
   readonly cities = computed(
     () => this.lookups()?.provinces.find((p) => p.id === this.selectedProvince())?.cities ?? [],
   );
@@ -36,14 +43,14 @@ export class ProfileComponent implements OnInit {
   readonly form = this.fb.group({
     firstName: ['', Validators.required],
     lastName: ['', Validators.required],
-    nationalCode: ['', [Validators.pattern(/^\d{10}$/)]],
+    nationalCode: ['', [nationalCodeValidator]],
     fatherName: [''],
     gender: [''],
     birthDate: [''],
     provinceId: [null as number | null, Validators.required],
     cityId: [null as number | null, Validators.required],
     address: [''],
-    postalCode: [''],
+    postalCode: ['', [postalCodeValidator]],
   });
 
   ngOnInit() {
@@ -111,6 +118,12 @@ export class ProfileComponent implements OnInit {
     }
 
     const value = this.form.getRawValue();
+
+    if (value.birthDate && new Date(value.birthDate) > new Date()) {
+      this.toast.error('تاریخ تولد نمی‌تواند بعد از امروز باشد.');
+      return;
+    }
+
     this.loading.set(true);
     this.api
       .saveProfile({

@@ -12,6 +12,14 @@ public static class Labels
         _ => role.ToString()
     };
 
+    public static string IdentityStatusLabel(IdentityStatus status) => status switch
+    {
+        IdentityStatus.Pending => "در انتظار بررسی",
+        IdentityStatus.Verified => "تأییدشده",
+        IdentityStatus.Rejected => "ردشده",
+        _ => "تأییدنشده"
+    };
+
     public static string Kind(RequestKind kind) => kind switch
     {
         RequestKind.Ekharnameh => "اظهارنامه",

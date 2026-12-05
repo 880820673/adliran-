@@ -1,4 +1,4 @@
-import { Component, ElementRef, HostListener, computed, forwardRef, inject, input, signal } from '@angular/core';
+import { Component, ElementRef, HostListener, OnInit, computed, forwardRef, inject, input, signal } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { IconComponent } from './icon.component';
 import {
@@ -27,9 +27,13 @@ import {
     },
   ],
 })
-export class JalaliDateInputComponent implements ControlValueAccessor {
+export class JalaliDateInputComponent implements ControlValueAccessor, OnInit {
   readonly placeholder = input('انتخاب تاریخ');
   readonly allowClear = input(true);
+  /** سالی که تقویم در اولین باز شدن روی آن قرار می‌گیرد (مثلاً سال تولد). */
+  readonly preferredYear = input<number | null>(null);
+  readonly minYear = input<number | null>(null);
+  readonly maxYear = input<number | null>(null);
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
@@ -40,6 +44,17 @@ export class JalaliDateInputComponent implements ControlValueAccessor {
   readonly viewMonth = signal(todayJalali().jm);
 
   readonly weekdays = JALALI_WEEKDAYS;
+  readonly monthOptions = JALALI_MONTHS;
+
+  readonly yearOptions = computed(() => {
+    const max = this.maxYear() ?? todayJalali().jy;
+    const min = this.minYear() ?? max - 100;
+    const years: number[] = [];
+    for (let year = max; year >= min; year -= 1) {
+      years.push(year);
+    }
+    return years;
+  });
 
   private onChange: (value: string) => void = () => undefined;
   private onTouched: () => void = () => undefined;
@@ -62,6 +77,28 @@ export class JalaliDateInputComponent implements ControlValueAccessor {
     while (cells.length % 7 !== 0) cells.push(null);
     return cells;
   });
+
+  ngOnInit(): void {
+    const preferred = this.preferredYear();
+    if (!this.selected() && preferred) {
+      this.viewYear.set(preferred);
+      this.viewMonth.set(1);
+    }
+  }
+
+  setYear(event: Event): void {
+    const value = Number((event.target as HTMLSelectElement).value);
+    if (Number.isFinite(value)) {
+      this.viewYear.set(value);
+    }
+  }
+
+  setMonth(event: Event): void {
+    const value = Number((event.target as HTMLSelectElement).value);
+    if (value >= 1 && value <= 12) {
+      this.viewMonth.set(value);
+    }
+  }
 
   writeValue(value: string | null): void {
     const parts = value ? parseIsoDate(value) : null;

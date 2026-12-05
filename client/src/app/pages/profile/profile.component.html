@@ -21,6 +21,11 @@
         </li>
       </ul>
 
+      <a class="profile-aside__cta" routerLink="/verification">
+        <app-icon name="user-check" [size]="16" />
+        تأیید هویت با چهره
+      </a>
+
       <span class="profile-aside__foot">عدل برتر · سامانه خدمات قضایی</span>
     </aside>
 
@@ -34,49 +39,70 @@
       </div>
 
       <div class="form-block__body">
-        <div class="form-row">
-          <label class="form-row__label" for="firstName">
-            نام
-            <span class="req">*</span>
-          </label>
-          <div class="form-row__control">
-            <input id="firstName" class="input" formControlName="firstName" placeholder="نام" />
+        <div class="profile-grid">
+          <div class="pfield">
+            <label class="pfield__label" for="firstName">نام <span class="req">*</span></label>
+            <input
+              id="firstName"
+              class="input"
+              formControlName="firstName"
+              placeholder="نام"
+              autocomplete="given-name"
+            />
             @if (submitted() && form.controls.firstName.invalid) {
-              <span class="form-row__hint form-row__hint--error">نام را وارد کنید.</span>
+              <span class="pfield__error">نام را وارد کنید.</span>
             }
           </div>
-        </div>
 
-        <div class="form-row">
-          <label class="form-row__label" for="lastName">
-            نام خانوادگی
-            <span class="req">*</span>
-          </label>
-          <div class="form-row__control">
-            <input id="lastName" class="input" formControlName="lastName" placeholder="نام خانوادگی" />
+          <div class="pfield">
+            <label class="pfield__label" for="lastName">نام خانوادگی <span class="req">*</span></label>
+            <input
+              id="lastName"
+              class="input"
+              formControlName="lastName"
+              placeholder="نام خانوادگی"
+              autocomplete="family-name"
+            />
             @if (submitted() && form.controls.lastName.invalid) {
-              <span class="form-row__hint form-row__hint--error">نام خانوادگی را وارد کنید.</span>
+              <span class="pfield__error">نام خانوادگی را وارد کنید.</span>
             }
           </div>
-        </div>
 
-        <div class="form-row">
-          <label class="form-row__label" for="nationalCode">کد ملی</label>
-          <div class="form-row__control">
-            <input id="nationalCode" class="input" formControlName="nationalCode" placeholder="کد ملی ۱۰ رقمی" maxlength="10" dir="ltr" />
+          <div class="pfield">
+            <label class="pfield__label" for="nationalCode">کد ملی</label>
+            <input
+              id="nationalCode"
+              class="input"
+              formControlName="nationalCode"
+              placeholder="کد ملی ۱۰ رقمی"
+              maxlength="10"
+              inputmode="numeric"
+              dir="ltr"
+              autocomplete="off"
+            />
+            @if (submitted() && form.controls.nationalCode.invalid) {
+              <span class="pfield__error">کد ملی معتبر نیست؛ باید ۱۰ رقم و بدون تکرار باشد.</span>
+            }
           </div>
-        </div>
 
-        <div class="form-row">
-          <label class="form-row__label" for="fatherName">نام پدر</label>
-          <div class="form-row__control">
+          <div class="pfield">
+            <label class="pfield__label" for="mobile">
+              شماره همراه
+              <span class="pfield__label-note">شماره ورود شماست</span>
+            </label>
+            <input id="mobile" class="input pfield__readonly" [value]="mobile()" readonly dir="ltr" />
+            @if (mobile() && !mobileValid()) {
+              <span class="pfield__error">شماره همراه ثبت‌شده معتبر نیست؛ با پشتیبانی تماس بگیرید.</span>
+            }
+          </div>
+
+          <div class="pfield">
+            <label class="pfield__label" for="fatherName">نام پدر</label>
             <input id="fatherName" class="input" formControlName="fatherName" placeholder="نام پدر" />
           </div>
-        </div>
 
-        <div class="form-row">
-          <label class="form-row__label" for="gender">جنسیت</label>
-          <div class="form-row__control">
+          <div class="pfield">
+            <label class="pfield__label" for="gender">جنسیت</label>
             <select id="gender" class="select" formControlName="gender">
               <option value="">انتخاب جنسیت</option>
               @for (gender of lookups()?.genders ?? []; track gender.value) {
@@ -84,62 +110,78 @@
               }
             </select>
           </div>
-        </div>
 
-        <div class="form-row">
-          <label class="form-row__label" for="birthDate">تاریخ تولد</label>
-          <div class="form-row__control">
-            <app-jalali-date-input id="birthDate" formControlName="birthDate" placeholder="انتخاب تاریخ تولد" />
+          <div class="pfield">
+            <label class="pfield__label" for="birthDate">تاریخ تولد</label>
+            <app-jalali-date-input
+              id="birthDate"
+              formControlName="birthDate"
+              placeholder="انتخاب تاریخ تولد"
+              [preferredYear]="1370"
+              [minYear]="1300"
+            />
           </div>
-        </div>
 
-        <div class="form-row">
-          <label class="form-row__label" for="provinceId">
-            استان
-            <span class="req">*</span>
-          </label>
-          <div class="form-row__control">
-            <select id="provinceId" class="select" formControlName="provinceId" (change)="onProvinceChange()">
+          <div class="pfield">
+            <label class="pfield__label" for="postalCode">کد پستی</label>
+            <input
+              id="postalCode"
+              class="input"
+              formControlName="postalCode"
+              placeholder="کد پستی ۱۰ رقمی"
+              maxlength="10"
+              inputmode="numeric"
+              dir="ltr"
+              autocomplete="postal-code"
+            />
+            @if (submitted() && form.controls.postalCode.invalid) {
+              <span class="pfield__error">کد پستی باید ۱۰ رقم و معتبر باشد.</span>
+            }
+          </div>
+
+          <div class="pfield">
+            <label class="pfield__label" for="provinceId">استان <span class="req">*</span></label>
+            <select
+              id="provinceId"
+              class="select"
+              formControlName="provinceId"
+              (change)="onProvinceChange()"
+            >
               <option [ngValue]="null">انتخاب استان</option>
               @for (province of lookups()?.provinces ?? []; track province.id) {
                 <option [ngValue]="province.id">{{ province.name }}</option>
               }
             </select>
             @if (submitted() && form.controls.provinceId.invalid) {
-              <span class="form-row__hint form-row__hint--error">استان را انتخاب کنید.</span>
+              <span class="pfield__error">استان را انتخاب کنید.</span>
             }
           </div>
-        </div>
 
-        <div class="form-row">
-          <label class="form-row__label" for="cityId">
-            شهر
-            <span class="req">*</span>
-          </label>
-          <div class="form-row__control">
-            <select id="cityId" class="select" formControlName="cityId">
-              <option [ngValue]="null">{{ selectedProvince() ? 'انتخاب شهر' : 'ابتدا استان را انتخاب کنید' }}</option>
+          <div class="pfield">
+            <label class="pfield__label" for="cityId">شهر <span class="req">*</span></label>
+            <select id="cityId" class="select" formControlName="cityId" [disabled]="!selectedProvince()">
+              <option [ngValue]="null">
+                {{ selectedProvince() ? 'انتخاب شهر' : 'ابتدا استان را انتخاب کنید' }}
+              </option>
               @for (city of cities(); track city.id) {
                 <option [ngValue]="city.id">{{ city.name }}</option>
               }
             </select>
             @if (submitted() && form.controls.cityId.invalid) {
-              <span class="form-row__hint form-row__hint--error">شهر را انتخاب کنید.</span>
+              <span class="pfield__error">شهر را انتخاب کنید.</span>
             }
           </div>
-        </div>
 
-        <div class="form-row form-row--stack">
-          <label class="form-row__label" for="address">آدرس</label>
-          <div class="form-row__control">
-            <textarea id="address" class="textarea" formControlName="address" rows="2" placeholder="آدرس محل سکونت"></textarea>
-          </div>
-        </div>
-
-        <div class="form-row">
-          <label class="form-row__label" for="postalCode">کد پستی</label>
-          <div class="form-row__control">
-            <input id="postalCode" class="input" formControlName="postalCode" placeholder="کد پستی ۱۰ رقمی" maxlength="10" dir="ltr" />
+          <div class="pfield pfield--full">
+            <label class="pfield__label" for="address">آدرس</label>
+            <textarea
+              id="address"
+              class="textarea"
+              formControlName="address"
+              rows="2"
+              placeholder="آدرس محل سکونت"
+              autocomplete="street-address"
+            ></textarea>
           </div>
         </div>
       </div>

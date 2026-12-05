@@ -15,9 +15,10 @@ var builder = WebApplication.CreateBuilder(args);
 
 var webRoot = builder.Environment.WebRootPath ?? Path.Combine(builder.Environment.ContentRootPath, "wwwroot");
 var uploadsRoot = Path.Combine(webRoot, "uploads");
+var privateRoot = Path.Combine(builder.Environment.ContentRootPath, "App_Data", "verifications");
 
 builder.Services.AddApplication();
-builder.Services.AddInfrastructure(builder.Configuration, uploadsRoot);
+builder.Services.AddInfrastructure(builder.Configuration, uploadsRoot, privateRoot);
 
 builder.Services.AddCors(options =>
 {
@@ -94,6 +95,7 @@ app.UseMiddleware<AppExceptionMiddleware>();
 
 app.Services.InitializeDatabase();
 Directory.CreateDirectory(uploadsRoot);
+Directory.CreateDirectory(privateRoot);
 
 if (app.Environment.IsDevelopment())
 {
@@ -156,6 +158,7 @@ app.MapOfficeEndpoints();
 app.MapUploadEndpoints();
 app.MapAdminEndpoints();
 app.MapBaleEndpoints();
+app.MapVerificationEndpoints();
 
 app.MapFallbackToFile("index.html");
 

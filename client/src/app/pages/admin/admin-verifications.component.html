@@ -1,0 +1,186 @@
+<div class="admin-verifications content">
+  <header class="page-head">
+    <div>
+      <h1>تأیید هویت</h1>
+      <p>بررسی تصویر کارت ملی و چهرهٔ زندهٔ کاربران و تأیید یا رد درخواست</p>
+    </div>
+    <button type="button" class="btn btn--ghost btn--sm" (click)="load()">
+      <app-icon name="refresh" [size]="16" />
+      بروزرسانی
+    </button>
+  </header>
+
+  <div class="verif-filters">
+    @for (filter of filters; track filter.value) {
+      <button
+        type="button"
+        class="verif-filter"
+        [class.is-active]="status() === filter.value"
+        (click)="setStatus(filter.value)"
+      >
+        {{ filter.label }}
+      </button>
+    }
+    <span class="verif-filters__count">
+      @if (loading()) {
+        در حال دریافت...
+      } @else {
+        {{ total() | faNum }} درخواست
+      }
+    </span>
+  </div>
+
+  @if (loading()) {
+    <div class="table-loading">در حال دریافت درخواست‌ها...</div>
+  } @else if (items().length) {
+    <div class="verif-grid">
+      @for (item of items(); track item.id) {
+        <article class="verif-card card">
+          <div class="verif-card__head">
+            <span class="verif-avatar">{{ item.userName.charAt(0) || 'ک' }}</span>
+            <div class="verif-card__who">
+              <strong>{{ item.userName || 'کاربر بدون نام' }}</strong>
+              <small dir="ltr">{{ item.mobile }}</small>
+            </div>
+            <span class="chip" [class]="statusClass(item.status)">{{ item.statusLabel }}</span>
+          </div>
+
+          <dl class="verif-card__meta">
+            <div>
+              <dt>کد ملی</dt>
+              <dd dir="ltr">{{ item.nationalCode || '—' }}</dd>
+            </div>
+            <div>
+              <dt>امتیاز شباهت</dt>
+              <dd>{{ scorePercent(item) | faNum }}٪</dd>
+            </div>
+            <div>
+              <dt>تاریخ ارسال</dt>
+              <dd>{{ item.createdAt | jalali }}</dd>
+            </div>
+          </dl>
+
+          @if (item.status !== 'Pending' && item.note) {
+            <p class="verif-card__note">{{ item.note }}</p>
+          }
+
+          <button type="button" class="btn btn--ghost btn--sm" (click)="open(item)">
+            <app-icon name="eye" [size]="15" />
+            بررسی تصاویر
+          </button>
+        </article>
+      }
+    </div>
+
+    @if (total() > pageSize) {
+      <div class="table-footer">
+        <span class="table-footer__range">
+          نمایش {{ rangeStart() | faNum }} تا {{ rangeEnd() | faNum }} از {{ total() | faNum }} درخواست
+        </span>
+
+        <div class="pagination">
+          <button type="button" class="page-btn" [disabled]="page() === 1" (click)="goPage(page() - 1)">
+            <app-icon name="chevron-right" [size]="15" />
+          </button>
+          <span class="page-btn page-btn--active">{{ page() | faNum }}</span>
+          <button type="button" class="page-btn" [disabled]="page() === totalPages()" (click)="goPage(page() + 1)">
+            <app-icon name="chevron-left" [size]="15" />
+          </button>
+        </div>
+
+        <span class="table-footer__page">صفحه {{ page() | faNum }} از {{ totalPages() | faNum }}</span>
+      </div>
+    }
+  } @else {
+    <div class="empty-state">
+      <span class="empty-state__icon"><app-icon name="user-check" [size]="26" /></span>
+      <h2>درخواستی در این وضعیت نیست</h2>
+      <p>فیلتر وضعیت را تغییر دهید یا بعداً دوباره سر بزنید.</p>
+    </div>
+  }
+</div>
+
+@if (selected(); as item) {
+  <div class="modal-backdrop" (click)="close()">
+    <div class="modal modal--wide card" (click)="$event.stopPropagation()">
+      <div class="modal__head">
+        <div>
+          <h3 class="modal__title">بررسی تأیید هویت</h3>
+          <p class="modal__subtitle">{{ item.userName || 'کاربر بدون نام' }} · <span dir="ltr">{{ item.mobile }}</span></p>
+        </div>
+        <button type="button" class="modal__close" (click)="close()" aria-label="بستن">
+          <app-icon name="x" [size]="18" />
+        </button>
+      </div>
+
+      <div class="verif-images">
+        <figure>
+          @if (cardUrl()) {
+            <img [src]="cardUrl()" alt="کارت ملی" />
+          } @else {
+            <span class="verif-images__loading">در حال بارگذاری...</span>
+          }
+          <figcaption>کارت ملی</figcaption>
+        </figure>
+        <figure>
+          @if (selfieUrl()) {
+            <img [src]="selfieUrl()" alt="چهرهٔ زنده" />
+          } @else {
+            <span class="verif-images__loading">{{ detailLoading() ? 'در حال بارگذاری...' : 'تصویر موجود نیست' }}</span>
+          }
+          <figcaption>چهرهٔ زنده</figcaption>
+        </figure>
+      </div>
+
+      <dl class="verif-detail">
+        <div>
+          <dt>کد ملی</dt>
+          <dd dir="ltr">{{ item.nationalCode || '—' }}</dd>
+        </div>
+        <div>
+          <dt>امتیاز شباهت</dt>
+          <dd>{{ scorePercent(item) | faNum }}٪</dd>
+        </div>
+        <div>
+          <dt>تاریخ ارسال</dt>
+          <dd>{{ item.createdAt | jalali }}</dd>
+        </div>
+        <div>
+          <dt>وضعیت</dt>
+          <dd>{{ item.statusLabel }}</dd>
+        </div>
+      </dl>
+
+      @if (item.status === 'Pending') {
+        <div class="field">
+          <label class="field__label" for="verif-note">توضیح (اختیاری)</label>
+          <textarea
+            id="verif-note"
+            class="textarea"
+            rows="2"
+            placeholder="دلیل رد یا توضیح برای کاربر..."
+            [value]="note()"
+            (input)="note.set($any($event.target).value)"
+          ></textarea>
+        </div>
+
+        <div class="modal__actions">
+          <button type="button" class="btn btn--ghost btn--sm" (click)="close()">انصراف</button>
+          <button type="button" class="btn btn--danger btn--sm" [disabled]="busy()" (click)="decide(false)">
+            رد درخواست
+          </button>
+          <button type="button" class="btn btn--gold btn--sm" [disabled]="busy()" (click)="decide(true)">
+            {{ busy() ? 'در حال ثبت...' : 'تأیید هویت' }}
+          </button>
+        </div>
+      } @else {
+        @if (item.note) {
+          <p class="verif-card__note">{{ item.note }}</p>
+        }
+        <div class="modal__actions">
+          <button type="button" class="btn btn--ghost btn--sm" (click)="close()">بستن</button>
+        </div>
+      }
+    </div>
+  </div>
+}

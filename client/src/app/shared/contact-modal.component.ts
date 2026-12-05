@@ -3,6 +3,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ApiService } from '../core/api.service';
 import { Contact, ContactKind, Lookups, SaveContact } from '../core/models';
 import { ToastService } from '../core/toast.service';
+import { iranMobileValidator, legalIdValidator, nationalCodeValidator } from '../core/validators';
 import { IconComponent } from './icon.component';
 import { JalaliDateInputComponent } from './jalali-date-input.component';
 
@@ -154,13 +155,27 @@ export class ContactModalComponent implements OnInit {
 
   private isValid(): boolean {
     const value = this.form.getRawValue();
+    const mobileOk = this.form.controls.mobile.valid;
+
     if (this.kind() === 'IranianLegal') {
-      return !!(value.companyName?.trim() && value.nationalCode?.trim());
+      return mobileOk && !!value.companyName?.trim() && this.form.controls.nationalCode.valid;
     }
+
     if (this.kind() === 'ForeignNatural') {
-      return !!(value.firstName?.trim() && value.lastName?.trim() && value.fidaCode?.trim());
+      return (
+        mobileOk &&
+        !!value.firstName?.trim() &&
+        !!value.lastName?.trim() &&
+        !!value.fidaCode?.trim()
+      );
     }
-    return !!(value.firstName?.trim() && value.lastName?.trim() && value.nationalCode?.trim());
+
+    return (
+      mobileOk &&
+      !!value.firstName?.trim() &&
+      !!value.lastName?.trim() &&
+      this.form.controls.nationalCode.valid
+    );
   }
 
   private applyValidators(kind: ContactKind) {
@@ -168,8 +183,18 @@ export class ContactModalComponent implements OnInit {
     this.form.controls.firstName.setValidators(kind === 'IranianLegal' ? [] : required);
     this.form.controls.lastName.setValidators(kind === 'IranianLegal' ? [] : required);
     this.form.controls.companyName.setValidators(kind === 'IranianLegal' ? required : []);
-    this.form.controls.nationalCode.setValidators(kind === 'IranianNatural' || kind === 'IranianLegal' ? required : []);
+
+    const nationalCodeValidators =
+      kind === 'IranianNatural'
+        ? [Validators.required, nationalCodeValidator]
+        : kind === 'IranianLegal'
+          ? [Validators.required, legalIdValidator]
+          : [];
+    this.form.controls.nationalCode.setValidators(nationalCodeValidators);
+
     this.form.controls.fidaCode.setValidators(kind === 'ForeignNatural' ? required : []);
+    this.form.controls.mobile.setValidators([iranMobileValidator]);
+
     Object.values(this.form.controls).forEach((control) => control.updateValueAndValidity({ emitEvent: false }));
   }
 

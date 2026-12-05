@@ -33,6 +33,9 @@ import {
   SaveParty,
   SaveRequestDetails,
   User,
+  VerificationStatus,
+  VerificationSubmitResult,
+  AdminVerification,
 } from './models';
 
 export const API_BASE = environment.apiBase;
@@ -159,6 +162,35 @@ export class ApiService {
     const data = new FormData();
     data.append('file', file);
     return this.http.post<Attachment>(`${API_BASE}/uploads`, data);
+  }
+
+  verificationStatus() {
+    return this.http.get<VerificationStatus>(`${API_BASE}/verification/me`);
+  }
+
+  submitVerification(data: FormData) {
+    return this.http.post<VerificationSubmitResult>(`${API_BASE}/verification/submit`, data);
+  }
+
+  verificationFile(url: string) {
+    const absolute = url.startsWith('/api') ? `${FILE_BASE}${url}` : url;
+    return this.http.get(absolute, { responseType: 'blob' });
+  }
+
+  adminVerifications(params: { status?: string; page?: number; pageSize?: number } = {}) {
+    const query = new URLSearchParams();
+    if (params.status) query.set('status', params.status);
+    query.set('page', String(params.page ?? 1));
+    query.set('pageSize', String(params.pageSize ?? 20));
+    return this.http.get<PagedResult<AdminVerification>>(`${API_BASE}/admin/verifications?${query}`);
+  }
+
+  adminVerification(id: string) {
+    return this.http.get<AdminVerification>(`${API_BASE}/admin/verifications/${id}`);
+  }
+
+  adminVerificationDecision(id: string, approve: boolean, note?: string) {
+    return this.http.post<AdminVerification>(`${API_BASE}/admin/verifications/${id}/decision`, { approve, note });
   }
 
   cartable() {

@@ -21,7 +21,11 @@
         <button type="button" class="jalali__nav" (click)="changeYear(-1)" aria-label="سال قبل">
           <app-icon name="chevron-right" [size]="15" />
         </button>
-        <strong>{{ dayLabel(viewYear()) }}</strong>
+        <select class="jalali__select" (change)="setYear($event)" aria-label="سال">
+          @for (year of yearOptions(); track year) {
+            <option [value]="year" [selected]="year === viewYear()">{{ dayLabel(year) }}</option>
+          }
+        </select>
         <button type="button" class="jalali__nav" (click)="changeYear(1)" aria-label="سال بعد">
           <app-icon name="chevron-left" [size]="15" />
         </button>
@@ -31,7 +35,11 @@
         <button type="button" class="jalali__nav" (click)="changeMonth(-1)" aria-label="ماه قبل">
           <app-icon name="chevron-right" [size]="15" />
         </button>
-        <strong>{{ monthName() }}</strong>
+        <select class="jalali__select jalali__select--month" (change)="setMonth($event)" aria-label="ماه">
+          @for (month of monthOptions; track month; let i = $index) {
+            <option [value]="i + 1" [selected]="i + 1 === viewMonth()">{{ month }}</option>
+          }
+        </select>
         <button type="button" class="jalali__nav" (click)="changeMonth(1)" aria-label="ماه بعد">
           <app-icon name="chevron-left" [size]="15" />
         </button>

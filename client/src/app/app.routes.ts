@@ -50,6 +50,11 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/contacts/contacts.component').then((m) => m.ContactsComponent),
       },
       {
+        path: 'verification',
+        loadComponent: () =>
+          import('./pages/verification/verification.component').then((m) => m.VerificationComponent),
+      },
+      {
         path: 'cartable',
         canActivate: [managerGuard],
         loadComponent: () => import('./pages/cartable/cartable.component').then((m) => m.CartableComponent),
@@ -156,6 +161,11 @@ export const routes: Routes = [
       {
         path: 'audit',
         loadComponent: () => import('./pages/admin/admin-audit.component').then((m) => m.AdminAuditComponent),
+      },
+      {
+        path: 'verifications',
+        loadComponent: () =>
+          import('./pages/admin/admin-verifications.component').then((m) => m.AdminVerificationsComponent),
       },
     ],
   },

@@ -1,0 +1,47 @@
+<div class="face-cam">
+  <div class="face-cam__stage">
+    <video #video class="face-cam__video" playsinline muted autoplay></video>
+    <canvas #overlay class="face-cam__overlay"></canvas>
+
+    @if (!live()) {
+      <div class="face-cam__idle">
+        <span class="face-cam__icon"><app-icon name="camera" [size]="24" /></span>
+        <strong>تصویر زندهٔ چهره</strong>
+        <p>دوربین را روشن کنید و چهرهٔ خود را داخل کادر قرار دهید.</p>
+        @if (error()) {
+          <span class="face-cam__error">{{ error() }}</span>
+        }
+        <button type="button" class="btn btn--gold btn--sm" [disabled]="starting()" (click)="start()">
+          <app-icon name="camera" [size]="16" />
+          {{ starting() ? 'در حال آماده‌سازی...' : 'روشن کردن دوربین' }}
+        </button>
+
+        <div class="face-cam__or"><span>یا</span></div>
+
+        <label class="face-cam__fallback" [class.is-busy]="fallbackBusy()">
+          <input type="file" accept="image/jpeg,image/png" hidden (change)="onFallbackSelected($event)" />
+          <app-icon name="upload" [size]="15" />
+          {{ fallbackBusy() ? 'در حال بررسی تصویر...' : 'بارگذاری عکس سلفی (بدون دوربین)' }}
+        </label>
+      </div>
+    }
+  </div>
+
+  @if (live()) {
+    <div class="face-cam__status">
+      <div class="face-cam__status-head">
+        <strong>{{ title() }}</strong>
+        <span class="face-cam__step">{{ progress() }}٪</span>
+      </div>
+      <p>{{ hint() || 'چهره را داخل کادر قرار دهید و به دوربین نگاه کنید.' }}</p>
+      <div class="face-cam__progress"><span [style.width.%]="progress()"></span></div>
+
+      @if (timedOut()) {
+        <div class="face-cam__actions">
+          <button type="button" class="btn btn--ghost btn--sm" (click)="retryStep()">تلاش دوباره</button>
+          <button type="button" class="link-btn" (click)="skip()">ادامه بدون چالش</button>
+        </div>
+      }
+    </div>
+  }
+</div>

@@ -64,6 +64,8 @@ export interface User {
   isProfileComplete: boolean;
   role: 'Citizen' | 'OfficeManager' | 'Admin';
   roleLabel: string;
+  identityStatus?: 'Unverified' | 'Pending' | 'Verified' | 'Rejected';
+  identityStatusLabel?: string;
 }
 
 export interface AuthResult {
@@ -576,4 +578,37 @@ export interface SaveRequestDetails {
   parties?: SaveParty[] | null;
   claims?: SaveClaim[] | null;
   complaintSubjects?: SaveComplaintSubject[] | null;
+}
+
+export interface VerificationStatus {
+  status: 'Unverified' | 'Pending' | 'Verified' | 'Rejected';
+  statusLabel: string;
+  score?: number | null;
+  submittedAt?: string | null;
+  reviewedAt?: string | null;
+  note?: string | null;
+  canSubmit: boolean;
+}
+
+export interface VerificationSubmitResult {
+  id: string;
+  status: string;
+  statusLabel: string;
+}
+
+export interface AdminVerification {
+  id: string;
+  userId: string;
+  userName: string;
+  mobile: string;
+  nationalCode?: string | null;
+  status: 'Pending' | 'Verified' | 'Rejected';
+  statusLabel: string;
+  score?: number | null;
+  cardUrl: string;
+  selfieUrl: string;
+  createdAt: string;
+  reviewedAt?: string | null;
+  reviewerName?: string | null;
+  note?: string | null;
 }

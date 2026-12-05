@@ -19,6 +19,9 @@ server/AdlIran.Api/wwwroot/uploads/*
 !server/AdlIran.Api/wwwroot/uploads/.gitkeep
 !server/AdlIran.Api/wwwroot/uploads/.gitignore
 
+# تصاویر حساس تأیید هویت (خارج از wwwroot) هرگز نباید در گیت ذخیره شوند
+server/AdlIran.Api/App_Data/
+
 # ---------- Environment / logs ----------
 .env
 appsettings.Production.json

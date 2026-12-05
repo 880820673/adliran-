@@ -16,6 +16,8 @@ public class User
     public int? ProvinceId { get; set; }
     public int? CityId { get; set; }
     public bool IsProfileComplete { get; set; }
+    public IdentityStatus IdentityStatus { get; set; } = IdentityStatus.Unverified;
+    public DateTime? IdentityVerifiedAt { get; set; }
     public UserRole Role { get; set; } = UserRole.Citizen;
     public string? BaleChatId { get; set; }
     public DateTime? BaleLinkedAt { get; set; }
@@ -23,6 +25,30 @@ public class User
 
     public Province? Province { get; set; }
     public City? City { get; set; }
+}
+
+/// <summary>
+/// درخواست تأیید هویت با کارت ملی و تصویر چهرهٔ زنده.
+/// تصاویر در فضای خصوصی (خارج از wwwroot) نگهداری می‌شوند.
+/// </summary>
+public class IdentityVerification
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid UserId { get; set; }
+    public IdentityStatus Status { get; set; } = IdentityStatus.Pending;
+    /// <summary>امتیاز شباهت چهره (۰ تا ۱) که در مرورگر محاسبه شده است.</summary>
+    public double? Score { get; set; }
+    public string? CardImage { get; set; }
+    public string? SelfieImage { get; set; }
+    /// <summary>خلاصهٔ چالش زنده‌بودن (چرخش سر) به‌صورت JSON.</summary>
+    public string? LivenessData { get; set; }
+    public string? Note { get; set; }
+    public Guid? ReviewedBy { get; set; }
+    public string? ReviewerName { get; set; }
+    public DateTime? ReviewedAt { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+    public User? User { get; set; }
 }
 
 public class Province

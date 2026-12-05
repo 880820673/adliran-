@@ -19,11 +19,11 @@ export const REQUEST_KINDS: KindMeta[] = [
   },
   {
     kind: 'Shekvaieh',
-    title: 'شکواییه',
+    title: 'شکوائیه',
     icon: 'alert-triangle',
     tone: 'orange',
     description:
-      'درخواست رسمی برای اعلام وقوع جرم و آغاز رسیدگی کیفری توسط مراجع قضایی یا دادسرا. شکواییه شامل مشخصات شاکی، مشتکی‌عنه، موضوع شکایت، مطلعین و گواهان، شرح واقعه و مستندات مرتبط بوده و مبنای شروع فرآیند تعقیب کیفری قرار می‌گیرد.',
+      'درخواست رسمی برای اعلام وقوع جرم و آغاز رسیدگی کیفری توسط مراجع قضایی یا دادسرا. شکوائیه شامل مشخصات شاکی، مشتکی‌عنه، موضوع شکایت، مطلعین و گواهان، شرح واقعه و مستندات مرتبط بوده و مبنای شروع فرآیند تعقیب کیفری قرار می‌گیرد.',
   },
   {
     kind: 'Layeh',
@@ -51,7 +51,7 @@ export const KIND_DESCRIPTION: Record<RequestKind, string> = REQUEST_KINDS.reduc
 export const KIND_LABEL: Record<RequestKind, string> = {
   Ekharnameh: 'اظهارنامه',
   Dadkhast: 'دادخواست',
-  Shekvaieh: 'شکواییه',
+  Shekvaieh: 'شکوائیه',
   Layeh: 'لایحه',
 };
 

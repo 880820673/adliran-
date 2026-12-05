@@ -32,7 +32,7 @@ export class AdminRequestsComponent implements OnInit {
   readonly kindOptions = [
     { value: 'Ekharnameh', label: 'اظهارنامه' },
     { value: 'Dadkhast', label: 'دادخواست' },
-    { value: 'Shekvaieh', label: 'شکواییه' },
+    { value: 'Shekvaieh', label: 'شکوائیه' },
     { value: 'Layeh', label: 'لایحه' },
   ];
 

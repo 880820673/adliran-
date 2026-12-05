@@ -124,16 +124,17 @@ export class RequestWizardComponent implements OnInit {
 
   readonly kind = signal<RequestKind>('Ekharnameh');
   readonly step = signal(1);
-  readonly stepsMeta = [
-    { title: 'درخواست‌کننده', hint: 'خودتان، وکیل یا نماینده' },
-    { title: 'طرف‌های سند', hint: 'ثبت مخاطب و مشخصات او' },
-    { title: 'محتوا و ضمائم', hint: 'موضوع، متن و مدارک' },
-    { title: 'جزئیات و پیش‌نمایش', hint: 'بازبینی اطلاعات پیش از پرداخت' },
-    { title: 'پرداخت جهت ارسال', hint: 'ارسال به دفاتر قضایی' },
-    { title: 'بررسی دفتر', hint: 'پذیرش و بررسی دفتر قضایی' },
-    { title: 'پرداخت هزینه دادرسی', hint: 'شناسه پرداخت در سامانه آپ' },
-    { title: 'امضا', hint: 'پیامک و مهلت ۲ دقیقه' },
-    { title: 'سند نهایی', hint: 'دریافت و دانلود سند' },
+  readonly mapOpen = signal(true);
+  readonly focusAttachments = signal(false);
+  readonly stageBoxes = [
+    { n: 1, title: 'ثبت اطلاعات درخواست', hint: 'درخواست‌کننده، طرف‌های سند، موضوع و شرح', steps: [1, 2, 3] },
+    { n: 2, title: 'ضمائم', hint: 'بارگذاری مدارک و مستندات پشتیبان', steps: [3], focus: 'attachments' },
+    { n: 3, title: 'جزئیات و پیش‌نمایش', hint: 'بازبینی اطلاعات پیش از پرداخت', steps: [4] },
+    { n: 4, title: 'پرداخت جهت ارسال', hint: 'ارسال به دفاتر قضایی', steps: [5] },
+    { n: 5, title: 'بررسی دفتر', hint: 'پذیرش و بررسی دفتر قضایی', steps: [6] },
+    { n: 6, title: 'پرداخت هزینه دادرسی', hint: 'شناسه پرداخت در سامانه آپ', steps: [7] },
+    { n: 7, title: 'امضا', hint: 'پیامک و مهلت ۲ دقیقه', steps: [8] },
+    { n: 8, title: 'سند نهایی', hint: 'دریافت و دانلود سند', steps: [9] },
   ];
   readonly requestId = signal<string | null>(null);
   readonly request = signal<RequestDetail | null>(null);
@@ -297,7 +298,7 @@ export class RequestWizardComponent implements OnInit {
       case 'Dadkhast':
         return 'ثبت خواسته و شرح دادخواست';
       case 'Shekvaieh':
-        return 'ثبت موضوعات شکایت و شرح شکواییه';
+        return 'ثبت موضوعات شکایت و شرح شکوائیه';
       case 'Layeh':
         return 'ثبت محتوای لایحه';
       default:
@@ -399,7 +400,9 @@ export class RequestWizardComponent implements OnInit {
       if (kindParam) {
         this.kind.set(kindParam as RequestKind);
         this.step.set(1);
+        this.focusAttachments.set(false);
         const draft = this.route.snapshot.queryParamMap.get('draft');
+        this.mapOpen.set(!draft);
         if (draft) {
           this.requestId.set(draft);
           this.loadRequest(draft, true);
@@ -418,9 +421,17 @@ export class RequestWizardComponent implements OnInit {
         this.requestId.set(id);
         const requested = this.normalizeStep(Number(params.get('step') ?? 2));
         this.step.set(requested);
+        this.focusAttachments.set(this.route.snapshot.queryParamMap.get('focus') === 'attachments');
+        this.mapOpen.set(this.route.snapshot.queryParamMap.get('view') !== 'form');
         this.loadLookups();
         this.loadContacts();
         this.loadRequest(id, false, requested);
+      }
+    });
+
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      if (this.route.snapshot.paramMap.get('id') && this.step() === 3) {
+        this.focusAttachments.set(params.get('focus') === 'attachments');
       }
     });
   }
@@ -598,9 +609,58 @@ export class RequestWizardComponent implements OnInit {
     }
   }
 
+  readonly activeStage = computed(() => {
+    const s = this.step();
+    if (s <= 2) return 1;
+    if (s === 3) return this.focusAttachments() ? 2 : 1;
+    return s - 1;
+  });
+
+  readonly currentStageTitle = computed(() => this.stageBoxes[this.activeStage() - 1]?.title ?? '');
+  readonly currentStageHint = computed(() => this.stageBoxes[this.activeStage() - 1]?.hint ?? '');
+  readonly stageProgress = computed(() => Math.round(((this.activeStage() - 1) / this.stageBoxes.length) * 100));
+
+  canVisitStep(target: number): boolean {
+    if (target <= 1) return true;
+    const detail = this.request();
+    if (!detail) return false;
+    return this.resolveStep(detail, target) === target;
+  }
+
+  canOpenStage(box: { steps: number[] }): boolean {
+    if (!this.requestId()) return box.steps.includes(1);
+    return box.steps.some((target) => this.canVisitStep(target));
+  }
+
+  openStage(box: { steps: number[]; focus?: string }): void {
+    const id = this.requestId();
+    if (!id) {
+      if (!box.steps.includes(1)) return;
+      this.mapOpen.set(false);
+      return;
+    }
+    if (!this.canOpenStage(box)) return;
+
+    const current = this.step();
+    const target =
+      box.focus === 'attachments'
+        ? 3
+        : box.steps[0] === 1 && current >= 1 && current <= 3
+          ? current
+          : box.steps[0];
+
+    this.mapOpen.set(false);
+    this.focusAttachments.set(box.focus === 'attachments');
+    void this.router.navigate(['/requests', id, 'wizard', target], {
+      queryParams: box.focus ? { focus: box.focus } : {},
+    });
+  }
+
   goToStep(step: number) {
     const id = this.requestId();
     if (!id) return;
+    if (!this.canVisitStep(step)) return;
+    this.focusAttachments.set(false);
     void this.router.navigate(['/requests', id, 'wizard', this.normalizeStep(step)]);
   }
 
@@ -666,7 +726,9 @@ export class RequestWizardComponent implements OnInit {
     }
 
     if (this.requestId()) {
-      void this.router.navigate(['/requests', this.requestId(), 'wizard', 2]);
+      void this.router.navigate(['/requests', this.requestId(), 'wizard', 2], {
+        queryParams: { view: 'form' },
+      });
       return;
     }
 
@@ -685,7 +747,9 @@ export class RequestWizardComponent implements OnInit {
           this.requestId.set(detail.id);
           this.request.set(detail);
           this.toast.success(`${this.kindLabel()} جدید ایجاد شد. ${this.step2Hint()}`);
-          void this.router.navigate(['/requests', detail.id, 'wizard', 2]);
+          void this.router.navigate(['/requests', detail.id, 'wizard', 2], {
+            queryParams: { view: 'form' },
+          });
         },
         error: (error) => {
           this.saving.set(false);
@@ -855,8 +919,16 @@ export class RequestWizardComponent implements OnInit {
             }
 
             this.saving.set(false);
-            this.toast.success('اطلاعات درخواست تکمیل شد. لطفاً اطلاعات را بررسی و پرداخت را انجام دهید.');
-            void this.router.navigate(['/requests', id, 'wizard', 4]);
+            if (this.focusAttachments()) {
+              this.toast.success('ضمائم ثبت شد. لطفاً اطلاعات را بررسی و پرداخت را انجام دهید.');
+              void this.router.navigate(['/requests', id, 'wizard', 4]);
+              return;
+            }
+            this.toast.success('موضوع و شرح ثبت شد. اکنون ضمائم و مدارک پشتیبان را اضافه کنید.');
+            this.focusAttachments.set(true);
+            void this.router.navigate(['/requests', id, 'wizard', 3], {
+              queryParams: { focus: 'attachments' },
+            });
           },
           error: (error) => {
             this.saving.set(false);

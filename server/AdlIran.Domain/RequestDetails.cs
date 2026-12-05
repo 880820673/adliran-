@@ -102,7 +102,7 @@ public class RequestClaim
 }
 
 /// <summary>
-/// موضوع شکایت در شکواییه.
+/// موضوع شکایت در شکوائیه.
 /// </summary>
 public class RequestComplaintSubject
 {
@@ -123,7 +123,7 @@ public class RequestComplaintSubject
 }
 
 /// <summary>
-/// اطلاعات پرونده (لایحه) و مراجع قضایی/انتظامی (دادخواست و شکواییه).
+/// اطلاعات پرونده (لایحه) و مراجع قضایی/انتظامی (دادخواست و شکوائیه).
 /// </summary>
 public class RequestCaseInfo
 {

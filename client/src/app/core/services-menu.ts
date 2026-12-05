@@ -62,10 +62,10 @@ export const SERVICE_GROUPS: ServiceGroup[] = [
     key: 'criminal',
     title: 'دعوای کیفری',
     icon: 'alert-triangle',
-    hint: 'شکواییه، واخواهی و تجدیدنظر در پرونده‌های کیفری',
+    hint: 'شکوائیه، واخواهی و تجدیدنظر در پرونده‌های کیفری',
     items: [
       {
-        label: 'شکواییه',
+        label: 'شکوائیه',
         icon: 'alert-triangle',
         tone: 'orange',
         description: KIND_DESCRIPTION.Shekvaieh,

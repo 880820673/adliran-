@@ -64,7 +64,7 @@ builder.Services.AddSwaggerGen(options =>
     {
         Title = "AdlIran API",
         Version = "v1",
-        Description = "سامانه ارسال لایحه، اظهارنامه، دادخواست و شکواییه به دفاتر قضایی"
+        Description = "سامانه ارسال لایحه، اظهارنامه، دادخواست و شکوائیه به دفاتر قضایی"
     });
 
     options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme

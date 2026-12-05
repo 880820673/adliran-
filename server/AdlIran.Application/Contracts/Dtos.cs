@@ -178,7 +178,7 @@ public record SaveContactsDto(List<Guid> ContactIds);
 
 public record SaveContentDto(string Subject, string Content, List<Guid> AttachmentIds);
 
-// ————— داده‌های ساختاری هر خدمت (لایحه، دادخواست، شکواییه) —————
+// ————— داده‌های ساختاری هر خدمت (لایحه، دادخواست، شکوائیه) —————
 
 public record RequestPartyDto(
     Guid Id,

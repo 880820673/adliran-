@@ -596,3 +596,405 @@
     border-radius: 0;
   }
 }
+
+/* مسیر ثبت سند: مراحل به‌صورت باکس‌های کلیک‌پذیر */
+.rail__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.rail__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--muted);
+  border-radius: 9px;
+  padding: 4px 8px;
+  font-family: inherit;
+  font-size: 10px;
+  cursor: pointer;
+  transition: all 0.16s var(--ease);
+}
+
+.rail__toggle:hover {
+  border-color: #c8ded8;
+  color: var(--primary-700);
+}
+
+.rail__steps {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 0;
+  list-style: none;
+}
+
+.rail__item {
+  list-style: none;
+}
+
+.rail__step {
+  position: relative;
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid #e8e1d3;
+  border-radius: 14px;
+  background: #fffdf9;
+  color: inherit;
+  font-family: inherit;
+  text-align: right;
+  cursor: pointer;
+  transition:
+    background 0.18s var(--ease),
+    border-color 0.18s var(--ease),
+    box-shadow 0.18s var(--ease),
+    transform 0.18s var(--ease);
+}
+
+.rail__step:last-child {
+  padding-bottom: 14px;
+}
+
+.rail__step::before {
+  display: none;
+}
+
+.rail__step:hover {
+  background: #fff;
+  border-color: #d9cfba;
+  transform: translateX(-2px);
+  box-shadow: 0 14px 26px -22px rgba(58, 71, 66, 0.55);
+}
+
+.rail__step .rail__marker {
+  width: 28px;
+  height: 28px;
+  border-radius: 10px;
+  border: 1px solid #e0d9c9;
+  background: #fbf7ee;
+  color: #948973;
+}
+
+.rail__step .rail__text {
+  flex: 1;
+  padding-top: 1px;
+}
+
+.rail__step .rail__text strong {
+  font-size: 12.5px;
+  color: #35433e;
+}
+
+.rail__step .rail__text small {
+  display: block;
+  margin-top: 4px;
+  font-size: 10.5px;
+  line-height: 1.9;
+  color: #8c8574;
+}
+
+.rail__step:disabled {
+  cursor: default;
+}
+
+.rail__step:disabled:not(.rail__step--done) {
+  transform: none;
+  background: #faf8f2;
+  border-style: dashed;
+  border-color: #e3dccd;
+}
+
+.rail__step:disabled:not(.rail__step--done) .rail__text strong {
+  color: #a49d8c;
+}
+
+.rail__step:disabled:not(.rail__step--done) .rail__text small {
+  color: #b8b1a2;
+}
+
+.rail__step:disabled:not(.rail__step--done) .rail__marker {
+  background: #f3efe4;
+  border-color: #e6dfd1;
+  color: #b1a78f;
+}
+
+.rail__step:disabled .rail__go {
+  opacity: 0;
+}
+
+.rail__step--done {
+  background: linear-gradient(180deg, #f4faf8, #eaf5f1);
+  border-color: #d2e9e2;
+}
+
+.rail__step--done:hover {
+  background: linear-gradient(180deg, #f8fcfa, #e6f3ee);
+  border-color: #bfdfd7;
+}
+
+.rail__step--done .rail__marker {
+  background: #0e6b62;
+  border-color: #0e6b62;
+  color: #fff;
+  box-shadow: 0 0 0 3px rgba(14, 107, 98, 0.08);
+}
+
+.rail__step--done .rail__text strong {
+  color: #23655c;
+}
+
+.rail__step--active,
+.rail__step--active:hover {
+  background:
+    radial-gradient(340px 160px at 100% 0%, rgba(24, 178, 160, 0.35), transparent 70%),
+    linear-gradient(135deg, #10756a, #0a544e);
+  border-color: #0a544e;
+  transform: translateX(-2px);
+  box-shadow: 0 20px 34px -24px rgba(7, 62, 56, 0.85);
+}
+
+.rail__step--active::before {
+  content: '';
+  display: block;
+  position: absolute;
+  top: 14px;
+  bottom: 14px;
+  right: 0;
+  width: 3px;
+  border-radius: 3px;
+  background: #f0b25f;
+}
+
+.rail__step--active .rail__marker {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.3);
+  color: #fff;
+  box-shadow: none;
+}
+
+.rail__step--active .rail__text strong {
+  color: #fff;
+}
+
+.rail__step--active .rail__text small {
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.rail__go {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+  color: #b3a98f;
+  opacity: 0;
+  transition: opacity 0.18s var(--ease);
+}
+
+.rail__step:hover .rail__go,
+.rail__step--active .rail__go {
+  opacity: 1;
+}
+
+.rail__step--active .rail__go {
+  color: #fff;
+}
+
+/* هدر مرحلهٔ بازشده */
+.stage-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #0e6b62, #0a4f49);
+  color: #fff;
+  box-shadow: 0 18px 32px -28px rgba(6, 52, 47, 0.9);
+}
+
+.stage-head__main {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  flex: 1;
+  min-width: 0;
+}
+
+.stage-head__num {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.stage-head__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  line-height: 1.5;
+}
+
+.stage-head__text strong {
+  font-size: 13.5px;
+  color: #fff;
+}
+
+.stage-head__text small {
+  font-size: 10.5px;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.stage-head__toggle {
+  border-color: rgba(255, 255, 255, 0.3) !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #fff !important;
+}
+
+.stage-head__substeps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  width: 100%;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.stage-head__substeps button {
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.08);
+  color: #d9ede9;
+  border-radius: 9px;
+  padding: 5px 10px;
+  font-family: inherit;
+  font-size: 10.5px;
+  cursor: pointer;
+  transition: all 0.16s var(--ease);
+}
+
+.stage-head__substeps button:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.stage-head__substeps button.is-active {
+  background: #fff;
+  border-color: #fff;
+  color: var(--primary-700);
+  font-weight: 700;
+}
+
+.stage-head__substeps button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* نمای نقشهٔ مراحل: تمام‌عرض، سپس با کلیک روی باکس نقشه کنار می‌رود و فرم می‌آید */
+.wizard .workbench {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+
+.wizard .workbench__aside {
+  position: static;
+  max-height: none;
+  overflow: visible;
+}
+
+.wizard .rail {
+  width: 100%;
+  max-width: 760px;
+  margin-inline: auto;
+}
+
+.wizard .workbench:not(.workbench--focused) .workbench__main {
+  display: none;
+}
+
+.workbench--focused .workbench__aside {
+  display: none;
+}
+
+.workbench--focused .workbench__main {
+  animation: stage-in 0.26s var(--ease) both;
+}
+
+@keyframes stage-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.rail__lead {
+  display: block;
+  margin-top: 6px;
+  font-size: 10.5px;
+  line-height: 1.9;
+  color: var(--muted-2);
+}
+
+.rail__progress {
+  display: block;
+  height: 5px;
+  margin-top: 12px;
+  border-radius: 999px;
+  background: #eae3d5;
+  overflow: hidden;
+}
+
+.rail__progress span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #d98324, #0e6b62);
+  transition: width 0.5s var(--ease);
+}
+
+.wizard .rail__steps {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 9px;
+  margin-top: 16px;
+  overflow: visible;
+  padding-bottom: 0;
+}
+
+.wizard .rail__step {
+  flex: 0 0 auto;
+  width: 100%;
+  padding: 14px 16px;
+}
+
+.wizard .rail__step .rail__text strong {
+  white-space: normal;
+}
+
+.wizard .rail__step .rail__text small {
+  display: block;
+}
+
+@media (max-width: 900px) {
+  .wizard .rail__steps {
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .wizard .rail__step {
+    padding: 13px 14px;
+  }
+}

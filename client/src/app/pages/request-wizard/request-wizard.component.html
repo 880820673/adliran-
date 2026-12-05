@@ -1,28 +1,48 @@
 <div class="wizard content">
-  <div class="workbench">
+  <div class="workbench" [class.workbench--focused]="!mapOpen()">
     <aside class="workbench__aside">
       <div class="rail card">
-        <span class="rail__eyebrow">مسیر ثبت سند</span>
-        <strong class="rail__title">{{ kindLabel() }}</strong>
+        <div class="rail__head">
+          <div>
+            <span class="rail__eyebrow">مسیر ثبت سند</span>
+            <strong class="rail__title">{{ kindLabel() }}</strong>
+            <small class="rail__lead">برای دیدن جزئیات، روی هر مرحله کلیک کنید.</small>
+            <span class="rail__progress"><span [style.width.%]="stageProgress()"></span></span>
+          </div>
+          <button type="button" class="rail__toggle" (click)="mapOpen.set(false)">
+            <app-icon name="arrow-left" [size]="14" />
+            ادامهٔ کار
+          </button>
+        </div>
 
         <ol class="rail__steps">
-          @for (item of stepsMeta; track item.title; let i = $index) {
-            <li
-              class="rail__step"
-              [class.rail__step--active]="step() === i + 1"
-              [class.rail__step--done]="step() > i + 1"
-            >
-              <span class="rail__marker">
-                @if (step() > i + 1) {
-                  <app-icon name="check" [size]="13" />
-                } @else {
-                  {{ (i + 1).toLocaleString('fa-IR') }}
-                }
-              </span>
-              <div class="rail__text">
-                <strong>{{ i === 1 ? step2Title() : i === 2 ? step3Title() : item.title }}</strong>
-                <small>{{ i === 1 ? step2Hint() : i === 2 ? step3Hint() : item.hint }}</small>
-              </div>
+          @for (box of stageBoxes; track box.n) {
+            <li class="rail__item">
+              <button
+                type="button"
+                class="rail__step"
+                [class.rail__step--active]="activeStage() === box.n"
+                [class.rail__step--done]="activeStage() > box.n"
+                [disabled]="!canOpenStage(box)"
+                [attr.title]="canOpenStage(box) ? null : 'این مرحله هنوز فعال نشده است'"
+                (click)="openStage(box)"
+                [attr.aria-current]="activeStage() === box.n ? 'step' : null"
+              >
+                <span class="rail__marker">
+                  @if (activeStage() > box.n) {
+                    <app-icon name="check" [size]="13" />
+                  } @else {
+                    {{ box.n.toLocaleString('fa-IR') }}
+                  }
+                </span>
+                <span class="rail__text">
+                  <strong>{{ box.title }}</strong>
+                  <small>{{ box.hint }}</small>
+                </span>
+                <span class="rail__go">
+                  <app-icon name="arrow-left" [size]="14" />
+                </span>
+              </button>
             </li>
           }
         </ol>
@@ -37,6 +57,40 @@
     </aside>
 
     <section class="workbench__main">
+      <div class="stage-head card">
+        <div class="stage-head__main">
+          <span class="stage-head__num">{{ activeStage().toLocaleString('fa-IR') }}</span>
+          <div class="stage-head__text">
+            <strong>{{ currentStageTitle() || kindLabel() }}</strong>
+            <small>{{ currentStageHint() }}</small>
+          </div>
+        </div>
+        @if (!mapOpen()) {
+          <button type="button" class="btn btn--ghost btn--sm stage-head__toggle" (click)="mapOpen.set(true)">
+            <app-icon name="menu" [size]="15" />
+            مراحل
+          </button>
+        }
+        @if (activeStage() === 1 && requestId()) {
+            <div class="stage-head__substeps">
+              <button type="button" [class.is-active]="step() === 1 && !focusAttachments()" (click)="goToStep(1)">
+                ۱ · درخواست‌کننده
+              </button>
+              <button type="button" [class.is-active]="step() === 2" [disabled]="!canVisitStep(2)" (click)="goToStep(2)">
+                ۲ · طرف‌های سند
+              </button>
+              <button
+                type="button"
+                [class.is-active]="step() === 3 && !focusAttachments()"
+                [disabled]="!canVisitStep(3)"
+                (click)="goToStep(3)"
+              >
+                ۳ · موضوع و شرح
+              </button>
+            </div>
+        }
+      </div>
+
       @if (step() === 1) {
         <header class="workbench__head">
           <span class="workbench__eyebrow">ثبت درخواست · {{ kindLabel() }}</span>
@@ -151,7 +205,7 @@
               </div>
 
               <div class="form-foot">
-                <span class="form-foot__meta">گام ۱ از ۹ · اطلاعات درخواست‌کننده</span>
+                <span class="form-foot__meta">مرحله ۱ از ۸ · اطلاعات درخواست‌کننده</span>
                 <div class="form-foot__actions">
                   <button type="submit" class="btn btn--gold" [disabled]="saving()">
                     {{ saving() ? 'در حال ثبت...' : 'ادامه' }}
@@ -390,7 +444,7 @@
           </div>
 
           <div class="form-foot">
-            <span class="form-foot__meta">گام ۲ از ۹ · {{ step2Title() }}</span>
+            <span class="form-foot__meta">مرحله ۱ از ۸ · {{ step2Title() }}</span>
             <div class="form-foot__actions">
               <button type="button" class="btn btn--ghost" (click)="backToStart()">مرحله قبل</button>
               <button type="button" class="btn btn--gold" [disabled]="saving()" (click)="saveStepTwo()">
@@ -408,14 +462,15 @@
         <form [formGroup]="contentForm" (ngSubmit)="saveContent()" novalidate>
           <div class="form-block">
             <div class="form-block__head">
-              <span class="form-block__num">۰۳</span>
+              <span class="form-block__num">{{ focusAttachments() ? '۰۲' : '۰۳' }}</span>
               <div>
-                <h2>{{ step3Title() }}</h2>
-                <p>{{ step3Hint() }}</p>
+                <h2>{{ focusAttachments() ? 'ضمائم' : step3Title() }}</h2>
+                <p>{{ focusAttachments() ? 'مدارک و مستندات پشتیبان را بارگذاری کنید.' : step3Hint() }}</p>
               </div>
             </div>
 
             <div class="form-block__body">
+              @if (!focusAttachments()) {
               @if (kind() !== 'Dadkhast' && kind() !== 'Shekvaieh') {
                 <div class="form-row">
                   <label class="form-row__label" for="subject">
@@ -612,8 +667,11 @@
                 </div>
               </div>
 
-              <div class="form-row form-row--stack">
-                <label class="form-row__label">ضمائم</label>
+              }
+
+              @if (focusAttachments()) {
+                <div class="form-row form-row--stack">
+                  <label class="form-row__label">ضمائم</label>
                 <div class="form-row__control">
                   <label
                     class="dropzone"
@@ -649,16 +707,24 @@
                   }
                 </div>
               </div>
+              }
             </div>
 
             <div class="form-foot">
-              <span class="form-foot__meta">گام ۳ از ۹ · {{ step3Title() }}</span>
+              <span class="form-foot__meta">
+                {{ focusAttachments() ? 'مرحله ۲ از ۸ · ضمائم' : 'مرحله ۱ از ۸ · موضوع و شرح' }}
+              </span>
               <div class="form-foot__actions">
-                <button type="button" class="btn btn--ghost" (click)="backToContacts()">مرحله قبل</button>
+                <button type="button" class="btn btn--ghost" (click)="focusAttachments() ? goToStep(3) : backToContacts()">مرحله قبل</button>
                 <button type="submit" class="btn btn--gold" [disabled]="saving()">
-                  {{ saving() ? 'در حال ثبت...' : 'تکمیل ثبت ' + kindLabel() }}
-                  @if (!saving()) {
-                    <app-icon name="check-circle" [size]="17" />
+                  @if (saving()) {
+                    در حال ثبت...
+                  } @else if (focusAttachments()) {
+                    ثبت ضمائم و ادامه
+                    <app-icon name="arrow-left" [size]="17" />
+                  } @else {
+                    ثبت موضوع و ادامه به ضمائم
+                    <app-icon name="arrow-left" [size]="17" />
                   }
                 </button>
               </div>
@@ -675,7 +741,7 @@
         />
 
         <div class="form-foot stage-foot">
-          <span class="form-foot__meta">گام ۴ از ۹ · جزئیات و پیش‌نمایش</span>
+          <span class="form-foot__meta">مرحله ۳ از ۸ · جزئیات و پیش‌نمایش</span>
           <div class="form-foot__actions">
             <button type="button" class="btn btn--ghost" (click)="backToContent()">ویرایش اطلاعات</button>
             <button type="button" class="btn btn--gold" (click)="goToStep(5)">

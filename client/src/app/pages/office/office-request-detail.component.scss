@@ -681,6 +681,13 @@
   min-height: 120px;
 }
 
+.modal__hint {
+  margin: 8px 0 0;
+  font-size: 11.5px;
+  line-height: 1.9;
+  color: var(--muted);
+}
+
 .modal__actions {
   display: flex;
   justify-content: flex-end;

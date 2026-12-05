@@ -177,6 +177,29 @@
       </section>
     }
 
+    @if (!isManager() && req.status === 'Completed') {
+      <section class="stage-guide card">
+        <div class="stage-guide__head">
+          <span class="stage-guide__icon"><app-icon name="check-circle" [size]="18" /></span>
+          <div>
+            <h3>پرونده نهایی شد</h3>
+            <p>رمز تأیید امضا توسط مدیر دفتر در تیکت همین پرونده ثبت و اعلام شده است.</p>
+          </div>
+        </div>
+
+        <div class="stage-guide__foot">
+          <p class="stage-guide__note">
+            <app-icon name="info" [size]="14" />
+            برای مشاهدهٔ رمز، تب «تیکت‌ها» را باز کنید.
+          </p>
+          <button type="button" class="btn btn--soft btn--sm" (click)="setTab('tickets')">
+            <app-icon name="message" [size]="14" />
+            مشاهدهٔ تیکت‌ها
+          </button>
+        </div>
+      </section>
+    }
+
     @if (!isManager() && req.status === 'AwaitingCourtFee') {
       <section class="stage-guide card">
         <div class="stage-guide__head">

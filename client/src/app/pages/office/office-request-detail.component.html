@@ -317,6 +317,8 @@
             اعلام موارد نیازمند اصلاح
           } @else if (kind === 'reject') {
             رد درخواست
+          } @else if (kind === 'signature') {
+            تأیید امضا و اعلام رمز
           } @else {
             تأیید درخواست و ارسال برای پرداخت هزینه دادرسی
           }
@@ -326,22 +328,36 @@
         </button>
       </div>
       <div class="modal__body">
-        <label class="field__label">
-          @if (kind === 'revision') {
-            توضیح مواردی که کاربر باید اصلاح کند <span class="req">*</span>
-          } @else if (kind === 'reject') {
-            علت رد درخواست
-          } @else {
-            توضیحات (اختیاری)
-          }
-        </label>
-        <textarea
-          class="textarea"
-          rows="5"
-          [value]="note()"
-          (input)="setNote($any($event.target).value)"
-          placeholder="توضیحات را وارد کنید..."
-        ></textarea>
+        @if (kind === 'signature') {
+          <label class="field__label">رمز تأیید امضا <span class="req">*</span></label>
+          <input
+            class="input"
+            dir="ltr"
+            [value]="signatureCode()"
+            (input)="setSignatureCode($any($event.target).value)"
+            placeholder="رمز اعلام‌شده توسط سامانه قوه قضاییه"
+          />
+          <p class="modal__hint">
+            این رمز همراه با نتیجهٔ تأیید، به‌صورت خودکار در تیکت همین پرونده برای شهروند ثبت و اعلام می‌شود.
+          </p>
+        } @else {
+          <label class="field__label">
+            @if (kind === 'revision') {
+              توضیح مواردی که کاربر باید اصلاح کند <span class="req">*</span>
+            } @else if (kind === 'reject') {
+              علت رد درخواست
+            } @else {
+              توضیحات (اختیاری)
+            }
+          </label>
+          <textarea
+            class="textarea"
+            rows="5"
+            [value]="note()"
+            (input)="setNote($any($event.target).value)"
+            placeholder="توضیحات را وارد کنید..."
+          ></textarea>
+        }
       </div>
       <div class="modal__actions">
         <button type="button" class="btn btn--ghost btn--sm" (click)="closeModal()">انصراف</button>
@@ -359,6 +375,8 @@
             ثبت و ارسال به کاربر
           } @else if (kind === 'reject') {
             رد درخواست
+          } @else if (kind === 'signature') {
+            تأیید امضا و اعلام رمز
           } @else {
             تأیید درخواست
           }

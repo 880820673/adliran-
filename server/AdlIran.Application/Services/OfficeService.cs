@@ -337,9 +337,15 @@ public class OfficeService(IApplicationDbContext db, BaleNotificationService not
         return await LoadDetailAsync(id, cancellationToken);
     }
 
-    public async Task<RequestDetailDto> ConfirmSignatureAsync(Guid id, bool isManager, Guid officeId, string? actorName, CancellationToken cancellationToken = default)
+    public async Task<RequestDetailDto> ConfirmSignatureAsync(Guid id, string? signatureCode, bool isManager, Guid officeId, string? actorName, CancellationToken cancellationToken = default)
     {
         EnsureManager(isManager);
+
+        var code = signatureCode?.Trim();
+        if (string.IsNullOrWhiteSpace(code))
+        {
+            throw AppErrors.BadRequest("رمز تأیید امضا الزامی است.");
+        }
 
         var entity = await db.Requests.FirstOrDefaultAsync(r => r.Id == id && r.OfficeId == officeId, cancellationToken);
         if (entity is null)
@@ -356,15 +362,67 @@ public class OfficeService(IApplicationDbContext db, BaleNotificationService not
         entity.SignedAt = DateTime.UtcNow;
         entity.CurrentStep = 9;
         entity.UpdatedAt = DateTime.UtcNow;
+
+        var body =
+            $"رمز تأیید امضا: {code}\n\n" +
+            "امضای الکترونیکی شما در سامانه قوه قضاییه تأیید و پرونده نهایی شد.";
+
+        var ticket = await db.OfficeTickets
+            .Where(t => t.RequestId == entity.Id)
+            .OrderByDescending(t => t.UpdatedAt)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (ticket is null)
+        {
+            ticket = new OfficeTicket
+            {
+                Code = await GenerateTicketCodeAsync(cancellationToken),
+                RequestId = entity.Id,
+                OfficeId = officeId,
+                CitizenId = entity.UserId,
+                Category = "هماهنگی تماس و امضای الکترونیکی",
+                Subject = "اعلام رمز تأیید امضا",
+                Description = body,
+                Status = TicketStatus.Answered,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            };
+            ticket.Messages.Add(new TicketMessage
+            {
+                TicketId = ticket.Id,
+                Author = TicketAuthor.Office,
+                AuthorId = officeId,
+                AuthorName = actorName ?? "دفتر قضایی",
+                Body = body,
+                CreatedAt = DateTime.UtcNow
+            });
+            db.OfficeTickets.Add(ticket);
+        }
+        else
+        {
+            ticket.Status = ticket.Status == TicketStatus.Closed ? TicketStatus.Answered : ticket.Status;
+            ticket.UpdatedAt = DateTime.UtcNow;
+            db.TicketMessages.Add(new TicketMessage
+            {
+                TicketId = ticket.Id,
+                Author = TicketAuthor.Office,
+                AuthorId = officeId,
+                AuthorName = actorName ?? "دفتر قضایی",
+                Body = body,
+                CreatedAt = DateTime.UtcNow
+            });
+        }
+
         db.RequestEvents.Add(new RequestEvent
         {
             RequestId = entity.Id,
             Title = "تأیید امضای الکترونیکی",
-            Description = "مدیر دفتر امضای سند را در سامانه قوه قضاییه تأیید کرد و پرونده نهایی شد.",
+            Description = "مدیر دفتر امضای سند را در سامانه قوه قضاییه تأیید و رمز تأیید امضا را از طریق تیکت اعلام کرد.",
             Actor = actorName
         });
 
         await db.SaveChangesAsync(cancellationToken);
+        await notifications.NotifyCitizenNewTicketAsync(ticket.Id, cancellationToken);
         await notifications.NotifyCitizenRequestStatusAsync(
             entity.Id,
             Labels.Status(RequestStatus.Completed),

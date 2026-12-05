@@ -163,7 +163,7 @@ public static class Labels
         RequestStatus.PaymentConfirmed => "پرداخت شما تأیید شده و منتظر تأیید امضا توسط مدیر دفتر است.",
         RequestStatus.AwaitingCourtFee => "شناسه پرداخت را در سامانه آپ بپردازید و از طریق تیکت به مدیر دفتر اعلام کنید.",
         RequestStatus.AwaitingSignature => "پیامک امضا را دریافت و فوراً از طریق تیکت به مدیر دفتر اعلام کنید؛ مهلت فقط ۲ دقیقه است.",
-        RequestStatus.Completed => "سند نهایی در بخش درخواست‌های من قابل دانلود است.",
+        RequestStatus.Completed => "سند نهایی صادر شده و رمز تأیید امضا در تیکت پرونده اعلام شده است.",
         RequestStatus.Rejected => "توضیحات دفتر را مطالعه کنید و در صورت نیاز درخواست جدید ثبت کنید.",
         RequestStatus.Archived => "این درخواست در آرشیو دفتر قضایی قرار گرفته است.",
         _ => string.Empty

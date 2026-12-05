@@ -441,6 +441,8 @@ public record CreateCitizenTicketDto(string Category, string Subject, string Des
 
 public record TicketMessageInputDto(string Body);
 
+public record ConfirmSignatureDto(string? Code);
+
 public record CitizenTicketMessageDto(string? Body, List<Guid>? AttachmentIds);
 
 public record CloseTicketDto(string? Reason);

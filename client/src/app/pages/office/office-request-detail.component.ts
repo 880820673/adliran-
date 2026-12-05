@@ -8,7 +8,7 @@ import { IconComponent } from '../../shared/icon.component';
 import { JalaliPipe, JalaliLongPipe, TomanPipe } from '../../shared/pipes';
 
 type Tab = 'content' | 'info' | 'history' | 'tickets';
-type ModalKind = 'revision' | 'reject' | 'approve' | null;
+type ModalKind = 'revision' | 'reject' | 'approve' | 'signature' | null;
 
 @Component({
   selector: 'app-office-request-detail',
@@ -30,6 +30,7 @@ export class OfficeRequestDetailComponent implements OnInit {
   readonly tab = signal<Tab>('content');
   readonly modal = signal<ModalKind>(null);
   readonly note = signal('');
+  readonly signatureCode = signal('');
 
   readonly statusClass = statusClass;
   readonly tabs: { key: Tab; label: string; icon: string }[] = [
@@ -165,16 +166,22 @@ export class OfficeRequestDetailComponent implements OnInit {
 
   openModal(kind: ModalKind) {
     this.note.set('');
+    this.signatureCode.set('');
     this.modal.set(kind);
   }
 
   closeModal() {
     this.modal.set(null);
     this.note.set('');
+    this.signatureCode.set('');
   }
 
   setNote(value: string) {
     this.note.set(value);
+  }
+
+  setSignatureCode(value: string) {
+    this.signatureCode.set(value);
   }
 
   claim() {
@@ -199,6 +206,10 @@ export class OfficeRequestDetailComponent implements OnInit {
       this.toast.error('توضیح موارد نیازمند اصلاح الزامی است.');
       return;
     }
+    if (kind === 'signature' && !this.signatureCode().trim()) {
+      this.toast.error('رمز تأیید امضا الزامی است.');
+      return;
+    }
 
     this.busy.set(true);
     if (kind === 'revision') {
@@ -210,6 +221,11 @@ export class OfficeRequestDetailComponent implements OnInit {
       this.api.rejectRequest(this.id, note).subscribe({
         next: (detail) => this.afterAction(detail, 'درخواست رد شد.'),
         error: (error) => this.failAction(error, 'رد درخواست انجام نشد.'),
+      });
+    } else if (kind === 'signature') {
+      this.api.confirmSignature(this.id, this.signatureCode().trim()).subscribe({
+        next: (detail) => this.afterAction(detail, 'امضا تأیید و رمز از طریق تیکت برای شهروند اعلام شد.'),
+        error: (error) => this.failAction(error, 'تأیید امضا انجام نشد.'),
       });
     } else if (kind === 'approve') {
       this.api.review(this.id, true, note).subscribe({
@@ -228,11 +244,7 @@ export class OfficeRequestDetailComponent implements OnInit {
   }
 
   confirmSignature() {
-    this.busy.set(true);
-    this.api.confirmSignature(this.id).subscribe({
-      next: (detail) => this.afterAction(detail, 'امضا تأیید و پرونده نهایی شد.'),
-      error: (error) => this.failAction(error, 'تأیید امضا انجام نشد.'),
-    });
+    this.openModal('signature');
   }
 
   archive() {

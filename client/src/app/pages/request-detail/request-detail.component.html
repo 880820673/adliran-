@@ -95,9 +95,9 @@
               @case ('AwaitingPayment') { <p>پرداخت هزینه خدمات برای ادامهٔ فرآیند الزامی است.</p> }
               @case ('AwaitingOffice') { <p>پرونده در صف بررسی دفتر قضایی است.</p> }
               @case ('AcceptedByOffice') { <p>دفتر قضایی پرونده را پذیرفته و در حال بررسی است.</p> }
-              @case ('AwaitingCourtFee') { <p>مبلغ هزینه دادرسی را سامانه دادگستری محاسبه می‌کند و همراه شناسه پرداخت اعلام می‌شود.</p> }
-              @case ('AwaitingSignature') { <p>سند آمادهٔ امضای الکترونیکی شماست.</p> }
-              @case ('PaymentConfirmed') { <p>پرداخت تأیید شده و سند آمادهٔ امضاست.</p> }
+              @case ('AwaitingCourtFee') { <p>پس از پرداخت در سامانه آپ، شناسه پرداخت را از طریق تیکت به مدیر دفتر اعلام کنید تا پرداخت تأیید شود.</p> }
+              @case ('AwaitingSignature') { <p>پس از دریافت پیامک امضا، از طریق تیکت به مدیر دفتر اعلام کنید تا امضا تأیید شود.</p> }
+              @case ('PaymentConfirmed') { <p>پرداخت تأیید شده و منتظر تأیید امضا توسط مدیر دفتر است.</p> }
               @case ('Completed') { <p>سند نهایی صادر شده و قابل دانلود است.</p> }
               @case ('Rejected') { <p>{{ req.reviewNote || 'درخواست توسط دفتر رد شده است.' }}</p> }
               @case ('NeedsRevision') { <p>{{ req.revisionNote || 'موارد اصلاحی از سوی دفتر اعلام شده است.' }}</p> }
@@ -136,21 +136,21 @@
                 </button>
               }
               @case ('AwaitingCourtFee') {
-                <button type="button" class="btn btn--gold btn--sm" [disabled]="submitting()" (click)="payCourtFee()">
-                  <app-icon name="wallet" [size]="15" />
-                  {{ submitting() ? 'در حال ثبت...' : 'ثبت پرداخت هزینه دادرسی' }}
+                <button type="button" class="btn btn--gold btn--sm" (click)="openTicketForm('payment')">
+                  <app-icon name="message" [size]="15" />
+                  اعلام پرداخت به مدیر دفتر
                 </button>
               }
               @case ('AwaitingSignature') {
-                <button type="button" class="btn btn--gold btn--sm" [disabled]="submitting()" (click)="sign()">
-                  <app-icon name="file-signature" [size]="15" />
-                  {{ submitting() ? 'در حال امضا...' : 'امضای الکترونیکی' }}
+                <button type="button" class="btn btn--gold btn--sm" (click)="openTicketForm('signature')">
+                  <app-icon name="message" [size]="15" />
+                  اعلام پیامک امضا به مدیر دفتر
                 </button>
               }
               @case ('PaymentConfirmed') {
-                <button type="button" class="btn btn--gold btn--sm" [disabled]="submitting()" (click)="sign()">
-                  <app-icon name="file-signature" [size]="15" />
-                  {{ submitting() ? 'در حال امضا...' : 'امضای الکترونیکی' }}
+                <button type="button" class="btn btn--gold btn--sm" (click)="openTicketForm('signature')">
+                  <app-icon name="message" [size]="15" />
+                  اعلام امضا به مدیر دفتر
                 </button>
               }
               @case ('Completed') {

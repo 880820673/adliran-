@@ -69,6 +69,22 @@ public static class OfficeEndpoints
                 context.User.Identity?.Name,
                 cancellationToken)));
 
+        group.MapPost("/requests/{id:guid}/confirm-court-fee", async (Guid id, HttpContext context, OfficeService office, CancellationToken cancellationToken) =>
+            Results.Ok(await office.ConfirmCourtFeeAsync(
+                id,
+                context.User.IsManager(),
+                context.User.GetUserId(),
+                context.User.Identity?.Name,
+                cancellationToken)));
+
+        group.MapPost("/requests/{id:guid}/confirm-signature", async (Guid id, HttpContext context, OfficeService office, CancellationToken cancellationToken) =>
+            Results.Ok(await office.ConfirmSignatureAsync(
+                id,
+                context.User.IsManager(),
+                context.User.GetUserId(),
+                context.User.Identity?.Name,
+                cancellationToken)));
+
         group.MapPost("/requests/{id:guid}/archive", async (Guid id, HttpContext context, OfficeService office, CancellationToken cancellationToken) =>
             Results.Ok(await office.ArchiveAsync(
                 id,

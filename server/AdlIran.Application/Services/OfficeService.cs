@@ -302,6 +302,77 @@ public class OfficeService(IApplicationDbContext db, BaleNotificationService not
         return await LoadDetailAsync(id, cancellationToken);
     }
 
+    public async Task<RequestDetailDto> ConfirmCourtFeeAsync(Guid id, bool isManager, Guid officeId, string? actorName, CancellationToken cancellationToken = default)
+    {
+        EnsureManager(isManager);
+
+        var entity = await db.Requests.FirstOrDefaultAsync(r => r.Id == id && r.OfficeId == officeId, cancellationToken);
+        if (entity is null)
+        {
+            throw AppErrors.NotFound();
+        }
+
+        if (entity.Status != RequestStatus.AwaitingCourtFee)
+        {
+            throw AppErrors.BadRequest("این درخواست در وضعیت انتظار پرداخت هزینه دادرسی نیست.");
+        }
+
+        entity.Status = RequestStatus.AwaitingSignature;
+        entity.CurrentStep = 8;
+        entity.UpdatedAt = DateTime.UtcNow;
+        db.RequestEvents.Add(new RequestEvent
+        {
+            RequestId = entity.Id,
+            Title = "تأیید پرداخت هزینه دادرسی",
+            Description = "مدیر دفتر پرداخت هزینه دادرسی را تأیید کرد و سند برای امضا آماده شد.",
+            Actor = actorName
+        });
+
+        await db.SaveChangesAsync(cancellationToken);
+        await notifications.NotifyCitizenRequestStatusAsync(
+            entity.Id,
+            Labels.Status(RequestStatus.AwaitingSignature),
+            null,
+            cancellationToken);
+        return await LoadDetailAsync(id, cancellationToken);
+    }
+
+    public async Task<RequestDetailDto> ConfirmSignatureAsync(Guid id, bool isManager, Guid officeId, string? actorName, CancellationToken cancellationToken = default)
+    {
+        EnsureManager(isManager);
+
+        var entity = await db.Requests.FirstOrDefaultAsync(r => r.Id == id && r.OfficeId == officeId, cancellationToken);
+        if (entity is null)
+        {
+            throw AppErrors.NotFound();
+        }
+
+        if (entity.Status != RequestStatus.AwaitingSignature && entity.Status != RequestStatus.PaymentConfirmed)
+        {
+            throw AppErrors.BadRequest("این درخواست در وضعیت انتظار امضا نیست.");
+        }
+
+        entity.Status = RequestStatus.Completed;
+        entity.SignedAt = DateTime.UtcNow;
+        entity.CurrentStep = 9;
+        entity.UpdatedAt = DateTime.UtcNow;
+        db.RequestEvents.Add(new RequestEvent
+        {
+            RequestId = entity.Id,
+            Title = "تأیید امضای الکترونیکی",
+            Description = "مدیر دفتر امضای سند را در سامانه قوه قضاییه تأیید کرد و پرونده نهایی شد.",
+            Actor = actorName
+        });
+
+        await db.SaveChangesAsync(cancellationToken);
+        await notifications.NotifyCitizenRequestStatusAsync(
+            entity.Id,
+            Labels.Status(RequestStatus.Completed),
+            null,
+            cancellationToken);
+        return await LoadDetailAsync(id, cancellationToken);
+    }
+
     public async Task<RequestDetailDto> ArchiveAsync(Guid id, bool isManager, Guid officeId, string? actorName, CancellationToken cancellationToken = default)
     {
         EnsureManager(isManager);

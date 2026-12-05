@@ -160,7 +160,7 @@ public static class Labels
         RequestStatus.AcceptedByOffice => "درخواست شما توسط دفتر قضایی پذیرفته شده و در حال بررسی است.",
         RequestStatus.NeedsRevision => "موارد اعلام‌شده توسط دفتر را اصلاح و درخواست را ارسال مجدد کنید.",
         RequestStatus.Revised => "ویرایش‌های شما ثبت شد و در انتظار بازبینی مجدد دفتر است.",
-        RequestStatus.PaymentConfirmed => "پرداخت شما تأیید شده و درخواست در حال تکمیل است.",
+        RequestStatus.PaymentConfirmed => "پرداخت شما تأیید شده و منتظر تأیید امضا توسط مدیر دفتر است.",
         RequestStatus.AwaitingCourtFee => "شناسه پرداخت را در سامانه آپ بپردازید و از طریق تیکت به مدیر دفتر اعلام کنید.",
         RequestStatus.AwaitingSignature => "پیامک امضا را دریافت و فوراً از طریق تیکت به مدیر دفتر اعلام کنید؛ مهلت فقط ۲ دقیقه است.",
         RequestStatus.Completed => "سند نهایی در بخش درخواست‌های من قابل دانلود است.",

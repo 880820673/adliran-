@@ -57,10 +57,10 @@ export class OfficeRequestDetailComponent implements OnInit {
       case 'Revised':
         return 'بازبینی پس از اصلاح';
       case 'AwaitingCourtFee':
-        return 'در انتظار پرداخت هزینه دادرسی';
+        return 'در انتظار تأیید پرداخت هزینه دادرسی';
       case 'AwaitingSignature':
       case 'PaymentConfirmed':
-        return 'در انتظار امضای شهروند';
+        return 'در انتظار تأیید امضا';
       case 'Completed':
         return 'سند نهایی صادر شده';
       case 'Archived':
@@ -87,10 +87,10 @@ export class OfficeRequestDetailComponent implements OnInit {
       case 'Revised':
         return 'کاربر اصلاحات را ثبت کرده است؛ نتیجهٔ بازبینی را اعلام کنید.';
       case 'AwaitingCourtFee':
-        return 'پرونده تأیید شده و منتظر پرداخت هزینه دادرسی توسط شهروند است.';
+        return 'شهروند پرداخت را انجام داده و شناسه را از طریق تیکت اعلام می‌کند؛ پس از بررسی، پرداخت را تأیید کنید.';
       case 'AwaitingSignature':
       case 'PaymentConfirmed':
-        return 'شهروند پیامک امضا را از طریق تیکت اعلام می‌کند؛ برای اعلام امضا فقط ۲ دقیقه فرصت دارید.';
+        return 'شهروند دریافت پیامک را از طریق تیکت اعلام می‌کند؛ حداکثر تا ۲ دقیقه امضا را تأیید کنید.';
       case 'Completed':
         return 'سند نهایی صادر شده و پرونده قابل آرشیو است.';
       case 'Archived':
@@ -125,6 +125,11 @@ export class OfficeRequestDetailComponent implements OnInit {
   readonly canArchive = computed(() => {
     const status = this.detail()?.status;
     return status === 'Completed';
+  });
+  readonly canConfirmCourtFee = computed(() => this.detail()?.status === 'AwaitingCourtFee');
+  readonly canConfirmSignature = computed(() => {
+    const status = this.detail()?.status;
+    return status === 'AwaitingSignature' || status === 'PaymentConfirmed';
   });
   readonly hasRevision = computed(() => !!this.detail()?.revisionNote);
 
@@ -212,6 +217,22 @@ export class OfficeRequestDetailComponent implements OnInit {
         error: (error) => this.failAction(error, 'تأیید درخواست انجام نشد.'),
       });
     }
+  }
+
+  confirmCourtFee() {
+    this.busy.set(true);
+    this.api.confirmCourtFee(this.id).subscribe({
+      next: (detail) => this.afterAction(detail, 'پرداخت هزینه دادرسی تأیید شد و سند آماده امضاست.'),
+      error: (error) => this.failAction(error, 'تأیید پرداخت هزینه دادرسی انجام نشد.'),
+    });
+  }
+
+  confirmSignature() {
+    this.busy.set(true);
+    this.api.confirmSignature(this.id).subscribe({
+      next: (detail) => this.afterAction(detail, 'امضا تأیید و پرونده نهایی شد.'),
+      error: (error) => this.failAction(error, 'تأیید امضا انجام نشد.'),
+    });
   }
 
   archive() {

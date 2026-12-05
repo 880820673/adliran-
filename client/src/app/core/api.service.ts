@@ -134,14 +134,6 @@ export class ApiService {
     return this.http.post<RequestDetail>(`${API_BASE}/requests/${requestId}/pay`, {});
   }
 
-  payCourtFee(requestId: string) {
-    return this.http.post<RequestDetail>(`${API_BASE}/requests/${requestId}/pay-court-fee`, {});
-  }
-
-  sign(requestId: string) {
-    return this.http.post<RequestDetail>(`${API_BASE}/requests/${requestId}/sign`, {});
-  }
-
   contacts() {
     return this.http.get<Contact[]>(`${API_BASE}/contacts`);
   }
@@ -249,6 +241,14 @@ export class ApiService {
 
   confirmPayment(id: string) {
     return this.http.post<RequestDetail>(`${API_BASE}/office/requests/${id}/confirm-payment`, {});
+  }
+
+  confirmCourtFee(id: string) {
+    return this.http.post<RequestDetail>(`${API_BASE}/office/requests/${id}/confirm-court-fee`, {});
+  }
+
+  confirmSignature(id: string) {
+    return this.http.post<RequestDetail>(`${API_BASE}/office/requests/${id}/confirm-signature`, {});
   }
 
   archiveRequest(id: string) {

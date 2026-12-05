@@ -306,42 +306,6 @@ export class RequestDetailComponent implements OnInit {
     });
   }
 
-  payCourtFee() {
-    const request = this.request();
-    if (!request) return;
-    this.submitting.set(true);
-    this.api.payCourtFee(request.id).subscribe({
-      next: (updated) => {
-        this.request.set(updated);
-        this.submitting.set(false);
-        this.changed.emit(updated);
-        this.toast.success('هزینه دادرسی پرداخت شد و سند آماده امضاست.');
-      },
-      error: (error) => {
-        this.submitting.set(false);
-        this.toast.error(error?.error?.message ?? 'پرداخت هزینه دادرسی انجام نشد.');
-      },
-    });
-  }
-
-  sign() {
-    const request = this.request();
-    if (!request) return;
-    this.submitting.set(true);
-    this.api.sign(request.id).subscribe({
-      next: (updated) => {
-        this.request.set(updated);
-        this.submitting.set(false);
-        this.changed.emit(updated);
-        this.toast.success('سند شما امضا و نهایی شد.');
-      },
-      error: (error) => {
-        this.submitting.set(false);
-        this.toast.error(error?.error?.message ?? 'امضای سند انجام نشد.');
-      },
-    });
-  }
-
   review(approve: boolean) {
     const request = this.request();
     if (!request) return;

@@ -31,12 +31,6 @@ public static class RequestEndpoints
         group.MapPost("/{id:guid}/pay", async (Guid id, HttpContext context, RequestService requests, CancellationToken cancellationToken) =>
             Results.Ok(await requests.PayAsync(id, context.User.GetUserId(), context.User.Identity?.Name, cancellationToken)));
 
-        group.MapPost("/{id:guid}/pay-court-fee", async (Guid id, HttpContext context, RequestService requests, CancellationToken cancellationToken) =>
-            Results.Ok(await requests.PayCourtFeeAsync(id, context.User.GetUserId(), context.User.Identity?.Name, cancellationToken)));
-
-        group.MapPost("/{id:guid}/sign", async (Guid id, HttpContext context, RequestService requests, CancellationToken cancellationToken) =>
-            Results.Ok(await requests.SignAsync(id, context.User.GetUserId(), context.User.Identity?.Name, cancellationToken)));
-
         group.MapPost("/{id:guid}/resubmit", async (Guid id, HttpContext context, RequestService requests, CancellationToken cancellationToken) =>
             Results.Ok(await requests.ResubmitAsync(id, context.User.GetUserId(), context.User.Identity?.Name, cancellationToken)));
 

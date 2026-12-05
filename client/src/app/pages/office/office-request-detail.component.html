@@ -63,13 +63,25 @@
             رد درخواست
           </button>
         }
+        @if (canConfirmCourtFee()) {
+          <button type="button" class="btn btn--gold btn--sm" [disabled]="busy()" (click)="confirmCourtFee()">
+            <app-icon name="check-circle" [size]="15" />
+            تأیید پرداخت هزینه دادرسی
+          </button>
+        }
+        @if (canConfirmSignature()) {
+          <button type="button" class="btn btn--gold btn--sm" [disabled]="busy()" (click)="confirmSignature()">
+            <app-icon name="file-signature" [size]="15" />
+            تأیید امضا
+          </button>
+        }
         @if (canArchive()) {
           <button type="button" class="btn btn--ghost btn--sm" [disabled]="busy()" (click)="archive()">
             <app-icon name="archive" [size]="15" />
             آرشیو درخواست
           </button>
         }
-        @if (!canClaim() && !canReview() && !canArchive()) {
+        @if (!canClaim() && !canReview() && !canConfirmCourtFee() && !canConfirmSignature() && !canArchive()) {
           <button type="button" class="btn btn--ghost btn--sm" (click)="load()">
             <app-icon name="refresh" [size]="15" />
             بروزرسانی

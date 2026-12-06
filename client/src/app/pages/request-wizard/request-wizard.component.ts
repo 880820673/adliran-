@@ -392,26 +392,26 @@ export class RequestWizardComponent implements OnInit {
   readonly step3Title = computed(() => {
     switch (this.kind()) {
       case 'Dadkhast':
-        return 'ثبت خواسته و شرح دادخواست';
+        return 'شرح دادخواست';
       case 'Shekvaieh':
-        return 'ثبت موضوعات شکایت و شرح شکوائیه';
+        return 'شرح شکوائیه';
       case 'Layeh':
-        return 'ثبت محتوای لایحه';
+        return 'متن لایحه';
       default:
-        return 'محتوا و ضمائم';
+        return 'متن درخواست';
     }
   });
 
   readonly step3Hint = computed(() => {
     switch (this.kind()) {
       case 'Dadkhast':
-        return 'خواسته‌ها، مرجع قضایی و شرح کامل دادخواست را مشخص کنید.';
+        return 'متن کامل دادخواست را بنویسید.';
       case 'Shekvaieh':
-        return 'موضوعات شکایت، مرجع قضایی، کلانتری و شرح کامل شکایت را مشخص کنید.';
+        return 'متن کامل شکایت را بنویسید.';
       case 'Layeh':
-        return 'موضوع و متن لایحه را بنویسید.';
+        return 'متن لایحه را بنویسید.';
       default:
-        return 'موضوع، متن و مدارک پشتیبان درخواست را وارد کنید.';
+        return 'متن درخواست را وارد کنید.';
     }
   });
 
@@ -1035,11 +1035,8 @@ export class RequestWizardComponent implements OnInit {
   saveContent() {
     this.step3Submitted.set(true);
 
-    if (this.kind() === 'Dadkhast' && this.claims().length) {
-      this.contentForm.controls.subject.setValue(this.claims()[0].subject);
-    }
-    if (this.kind() === 'Shekvaieh' && this.complaintSubjects().length) {
-      this.contentForm.controls.subject.setValue(this.complaintSubjects()[0].subject);
+    if (this.kind() === 'Dadkhast' || this.kind() === 'Shekvaieh') {
+      this.contentForm.controls.subject.setValue(this.documentTitle());
     }
 
     if (!this.validateStepThree()) {
@@ -1096,19 +1093,7 @@ export class RequestWizardComponent implements OnInit {
         });
     };
 
-    const details = this.buildDetailsPayload();
-    if (!details) {
-      persistContent();
-      return;
-    }
-
-    this.api.saveDetails(id, details).subscribe({
-      next: () => persistContent(),
-      error: (error) => {
-        this.saving.set(false);
-        this.toast.error(error?.error?.message ?? 'ثبت اطلاعات درخواست انجام نشد.');
-      },
-    });
+    persistContent();
   }
 
   private validateStepThree(): boolean {
@@ -1129,87 +1114,12 @@ export class RequestWizardComponent implements OnInit {
       return false;
     }
 
-    if (this.kind() === 'Dadkhast') {
-      if (!this.claims().length) {
-        this.toast.error('حداقل یک خواسته برای دادخواست ثبت کنید.');
-        return false;
-      }
-      if (!this.hasCourt()) {
-        this.toast.error('موضوع پرونده و مرجع قضایی را تکمیل کنید.');
-        return false;
-      }
-    }
-
-    if (this.kind() === 'Shekvaieh') {
-      if (!this.complaintSubjects().length) {
-        this.toast.error('حداقل یک موضوع شکایت ثبت کنید.');
-        return false;
-      }
-      if (!this.hasCourt()) {
-        this.toast.error('مرجع قضایی محل وقوع جرم را تکمیل کنید.');
-        return false;
-      }
-      if (!this.hasPolice()) {
-        this.toast.error('کلانتری محل وقوع جرم را تکمیل کنید.');
-        return false;
-      }
-    }
-
     return true;
   }
 
   private hasCourt(): boolean {
     const v = this.caseForm.getRawValue();
     return !!v.provinceId && !!v.cityId && !!v.courtName;
-  }
-
-  private hasPolice(): boolean {
-    const v = this.caseForm.getRawValue();
-    return !!v.policeProvinceId && !!v.policeCityId && !!v.policeStation;
-  }
-
-  private buildDetailsPayload(): SaveRequestDetails | null {
-    const v = this.caseForm.getRawValue();
-
-    if (this.kind() === 'Dadkhast') {
-      return {
-        caseInfo: {
-          category: v.category || null,
-          provinceId: v.provinceId,
-          cityId: v.cityId,
-          courtName: v.courtName || null,
-        },
-        claims: this.claims().map((c) => ({
-          subject: c.subject,
-          description: c.description || null,
-          costType: c.costType,
-          amount: c.amount,
-        })),
-      };
-    }
-
-    if (this.kind() === 'Shekvaieh') {
-      return {
-        caseInfo: {
-          provinceId: v.provinceId,
-          cityId: v.cityId,
-          courtName: v.courtName || null,
-          policeProvinceId: v.policeProvinceId,
-          policeCityId: v.policeCityId,
-          policeStation: v.policeStation || null,
-        },
-        complaintSubjects: this.complaintSubjects().map((s) => ({
-          subject: s.subject,
-          crimeDate: jalaliInputToIso(s.crimeDate),
-          provinceId: s.provinceId,
-          cityId: s.cityId,
-          place: s.place || null,
-          financialLoss: s.financialLoss,
-        })),
-      };
-    }
-
-    return null;
   }
 
   saveStepThreeParties() {

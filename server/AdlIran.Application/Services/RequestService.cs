@@ -1,4 +1,4 @@
-﻿using AdlIran.Application.Abstractions;
+using AdlIran.Application.Abstractions;
 using AdlIran.Application.Common;
 using AdlIran.Application.Contracts;
 using AdlIran.Domain;
@@ -737,17 +737,6 @@ public class RequestService(IApplicationDbContext db, BaleNotificationService no
                     throw AppErrors.BadRequest("Ø­Ø¯Ø§Ù‚Ù„ ÛŒÚ© Ø®ÙˆØ§Ù†Ø¯Ù‡ Ø¨Ø±Ø§ÛŒ Ø¯Ø§Ø¯Ø®ÙˆØ§Ø³Øª Ø«Ø¨Øª Ú©Ù†ÛŒØ¯.");
                 }
 
-                if (request.Claims.Count == 0 || request.Claims.All(c => string.IsNullOrWhiteSpace(c.Subject)))
-                {
-                    throw AppErrors.BadRequest("Ø­Ø¯Ø§Ù‚Ù„ ÛŒÚ© Ø®ÙˆØ§Ø³ØªÙ‡ Ø¨Ø±Ø§ÛŒ Ø¯Ø§Ø¯Ø®ÙˆØ§Ø³Øª Ø«Ø¨Øª Ú©Ù†ÛŒØ¯.");
-                }
-
-                if (info is null || info.Category is null || info.ProvinceId is null ||
-                    info.CityId is null || string.IsNullOrWhiteSpace(info.CourtName))
-                {
-                    throw AppErrors.BadRequest("Ù…ÙˆØ¶ÙˆØ¹ Ù¾Ø±ÙˆÙ†Ø¯Ù‡ Ùˆ Ù…Ø±Ø¬Ø¹ Ù‚Ø¶Ø§ÛŒÛŒ Ø±Ø§ ØªÚ©Ù…ÛŒÙ„ Ú©Ù†ÛŒØ¯.");
-                }
-
                 break;
             }
 
@@ -756,23 +745,6 @@ public class RequestService(IApplicationDbContext db, BaleNotificationService no
                 if (!request.Parties.Any(p => p.Role == RequestPartyRole.Defendant))
                 {
                     throw AppErrors.BadRequest("Ø­Ø¯Ø§Ù‚Ù„ ÛŒÚ© Ù…Ø´ØªÚ©ÛŒâ€ŒØ¹Ù†Ù‡ Ø¨Ø±Ø§ÛŒ Ø´Ú©ÙˆØ§ÛŒÛŒÙ‡ Ø«Ø¨Øª Ú©Ù†ÛŒØ¯.");
-                }
-
-                if (request.ComplaintSubjects.Count == 0)
-                {
-                    throw AppErrors.BadRequest("Ø­Ø¯Ø§Ù‚Ù„ ÛŒÚ© Ù…ÙˆØ¶ÙˆØ¹ Ø´Ú©Ø§ÛŒØª Ø«Ø¨Øª Ú©Ù†ÛŒØ¯.");
-                }
-
-                if (info is null || info.ProvinceId is null || info.CityId is null ||
-                    string.IsNullOrWhiteSpace(info.CourtName))
-                {
-                    throw AppErrors.BadRequest("Ù…Ø±Ø¬Ø¹ Ù‚Ø¶Ø§ÛŒÛŒ Ù…Ø­Ù„ ÙˆÙ‚ÙˆØ¹ Ø¬Ø±Ù… Ø±Ø§ ØªÚ©Ù…ÛŒÙ„ Ú©Ù†ÛŒØ¯.");
-                }
-
-                if (info.PoliceProvinceId is null || info.PoliceCityId is null ||
-                    string.IsNullOrWhiteSpace(info.PoliceStation))
-                {
-                    throw AppErrors.BadRequest("Ú©Ù„Ø§Ù†ØªØ±ÛŒ Ù…Ø­Ù„ ÙˆÙ‚ÙˆØ¹ Ø¬Ø±Ù… Ø±Ø§ ØªÚ©Ù…ÛŒÙ„ Ú©Ù†ÛŒØ¯.");
                 }
 
                 break;

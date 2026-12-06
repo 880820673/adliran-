@@ -128,8 +128,40 @@ public class Request
     public List<RequestEvent> Events { get; set; } = new();
     public List<OfficeTicket> Tickets { get; set; } = new();
     public List<RequestParty> Parties { get; set; } = new();
+    public List<RequestAgent> Agents { get; set; } = new();
     public List<RequestClaim> Claims { get; set; } = new();
     public List<RequestComplaintSubject> ComplaintSubjects { get; set; } = new();
+}
+
+/// <summary>
+/// وکیل، نماینده یا قیمِ سند؛ برای همهٔ خواهان‌ها یا برای خواهان‌های انتخاب‌شده.
+/// </summary>
+public class RequestAgent
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid RequestId { get; set; }
+    public RequestAgentRole Role { get; set; } = RequestAgentRole.Lawyer;
+    public int SortOrder { get; set; }
+    public string? FirstName { get; set; }
+    public string? LastName { get; set; }
+    public string? NationalCode { get; set; }
+    public string? Mobile { get; set; }
+    public string? LicenseNumber { get; set; }
+    public string? Relation { get; set; }
+    public bool ForAllPlaintiffs { get; set; } = true;
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public Request? Request { get; set; }
+    public List<RequestAgentPlaintiff> Plaintiffs { get; set; } = new();
+}
+
+/// <summary>
+/// اتصال وکیل/نماینده/قیم به خواهان‌ها بر اساس کد ملی.
+/// </summary>
+public class RequestAgentPlaintiff
+{
+    public Guid AgentId { get; set; }
+    public string NationalCode { get; set; } = string.Empty;
+    public RequestAgent? Agent { get; set; }
 }
 
 public class RequestContact

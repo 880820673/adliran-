@@ -21,6 +21,7 @@ public static class RequestQueries
             .Include(r => r.CaseInfo).ThenInclude(c => c!.PoliceCity)
             .Include(r => r.Parties).ThenInclude(p => p.Province)
             .Include(r => r.Parties).ThenInclude(p => p.City)
+            .Include(r => r.Agents).ThenInclude(a => a.Plaintiffs)
             .Include(r => r.Claims)
             .Include(r => r.ComplaintSubjects).ThenInclude(c => c.Province)
             .Include(r => r.ComplaintSubjects).ThenInclude(c => c.City)

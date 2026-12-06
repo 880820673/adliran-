@@ -201,6 +201,7 @@ public static class Mapping
             tickets,
             request.CaseInfo.ToDto(),
             request.Parties.OrderBy(p => p.SortOrder).Select(p => p.ToDto()).ToList(),
+            request.Agents.OrderBy(a => a.SortOrder).Select(a => a.ToDto()).ToList(),
             request.Claims.OrderBy(c => c.SortOrder).Select(c => c.ToDto()).ToList(),
             request.ComplaintSubjects.OrderBy(c => c.SortOrder).Select(c => c.ToDto()).ToList());
     }
@@ -323,6 +324,30 @@ public static class Mapping
             party.RepFatherName,
             party.RepMobile,
             party.RepAddress);
+    }
+
+    public static RequestAgentDto ToDto(this RequestAgent agent)
+    {
+        var displayName = $"{agent.FirstName} {agent.LastName}".Trim();
+        if (string.IsNullOrWhiteSpace(displayName))
+        {
+            displayName = Labels.AgentRole(agent.Role);
+        }
+
+        return new RequestAgentDto(
+            agent.Id,
+            agent.Role.ToString(),
+            Labels.AgentRole(agent.Role),
+            displayName,
+            agent.FirstName,
+            agent.LastName,
+            agent.NationalCode,
+            agent.Mobile,
+            agent.LicenseNumber,
+            agent.Relation,
+            agent.ForAllPlaintiffs,
+            agent.Plaintiffs.Select(p => p.NationalCode).ToList(),
+            agent.CreatedAt);
     }
 
     public static RequestClaimDto ToDto(this RequestClaim claim) => new(

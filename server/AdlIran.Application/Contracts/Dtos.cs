@@ -142,6 +142,7 @@ public record RequestDetailDto(
     List<CitizenTicketDto> Tickets,
     RequestCaseInfoDto? CaseInfo,
     List<RequestPartyDto> Parties,
+    List<RequestAgentDto> Agents,
     List<RequestClaimDto> Claims,
     List<RequestComplaintSubjectDto> ComplaintSubjects);
 
@@ -211,6 +212,21 @@ public record RequestPartyDto(
     string? RepFatherName,
     string? RepMobile,
     string? RepAddress);
+
+public record RequestAgentDto(
+    Guid Id,
+    string Role,
+    string RoleLabel,
+    string DisplayName,
+    string? FirstName,
+    string? LastName,
+    string? NationalCode,
+    string? Mobile,
+    string? LicenseNumber,
+    string? Relation,
+    bool ForAllPlaintiffs,
+    List<string> PlaintiffNationalCodes,
+    DateTime CreatedAt);
 
 public record RequestClaimDto(
     Guid Id,
@@ -303,12 +319,24 @@ public record SaveComplaintSubjectDto(
     string? Place,
     long? FinancialLoss);
 
+public record SaveRequestAgentDto(
+    string Role,
+    string? FirstName,
+    string? LastName,
+    string? NationalCode,
+    string? Mobile,
+    string? LicenseNumber,
+    string? Relation,
+    bool ForAllPlaintiffs,
+    List<string>? PlaintiffNationalCodes);
+
 /// <summary>
 /// ذخیرهٔ گام‌های اختصاصی هر خدمت. هر بخشی که null باشد تغییر نمی‌کند.
 /// </summary>
 public record SaveRequestDetailsDto(
     SaveCaseInfoDto? CaseInfo,
     List<SavePartyDto>? Parties,
+    List<SaveRequestAgentDto>? Agents,
     List<SaveClaimDto>? Claims,
     List<SaveComplaintSubjectDto>? ComplaintSubjects);
 

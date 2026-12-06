@@ -16,6 +16,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<RequestAttachment> RequestAttachments => Set<RequestAttachment>();
     public DbSet<RequestEvent> RequestEvents => Set<RequestEvent>();
     public DbSet<RequestParty> RequestParties => Set<RequestParty>();
+    public DbSet<RequestAgent> RequestAgents => Set<RequestAgent>();
+    public DbSet<RequestAgentPlaintiff> RequestAgentPlaintiffs => Set<RequestAgentPlaintiff>();
     public DbSet<RequestClaim> RequestClaims => Set<RequestClaim>();
     public DbSet<RequestComplaintSubject> RequestComplaintSubjects => Set<RequestComplaintSubject>();
     public DbSet<RequestCaseInfo> RequestCaseInfos => Set<RequestCaseInfo>();
@@ -155,6 +157,26 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
                 .OnDelete(DeleteBehavior.Restrict);
 
             entity.HasIndex(p => new { p.RequestId, p.Role, p.SortOrder });
+        });
+
+        modelBuilder.Entity<RequestAgent>(entity =>
+        {
+            entity.HasOne(a => a.Request)
+                .WithMany(r => r.Agents)
+                .HasForeignKey(a => a.RequestId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasIndex(a => new { a.RequestId, a.Role, a.SortOrder });
+        });
+
+        modelBuilder.Entity<RequestAgentPlaintiff>(entity =>
+        {
+            entity.HasKey(p => new { p.AgentId, p.NationalCode });
+
+            entity.HasOne(p => p.Agent)
+                .WithMany(a => a.Plaintiffs)
+                .HasForeignKey(p => p.AgentId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<RequestClaim>(entity =>

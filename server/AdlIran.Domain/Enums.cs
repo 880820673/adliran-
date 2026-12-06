@@ -31,6 +31,16 @@ public enum ApplicantType
     Representative = 2
 }
 
+/// <summary>
+/// نقش وکیل، نماینده یا قیم در سند.
+/// </summary>
+public enum RequestAgentRole
+{
+    Lawyer = 1,
+    Representative = 2,
+    Guardian = 3
+}
+
 public enum RequestStatus
 {
     Draft = 0,

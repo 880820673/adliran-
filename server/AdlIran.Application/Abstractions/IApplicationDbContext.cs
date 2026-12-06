@@ -18,6 +18,8 @@ public interface IApplicationDbContext
     DbSet<RequestAttachment> RequestAttachments { get; }
     DbSet<RequestEvent> RequestEvents { get; }
     DbSet<RequestParty> RequestParties { get; }
+    DbSet<RequestAgent> RequestAgents { get; }
+    DbSet<RequestAgentPlaintiff> RequestAgentPlaintiffs { get; }
     DbSet<RequestClaim> RequestClaims { get; }
     DbSet<RequestComplaintSubject> RequestComplaintSubjects { get; }
     DbSet<RequestCaseInfo> RequestCaseInfos { get; }

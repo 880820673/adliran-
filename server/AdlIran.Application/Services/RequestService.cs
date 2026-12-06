@@ -284,6 +284,53 @@ public class RequestService(IApplicationDbContext db, BaleNotificationService no
             changed.Add("Ø·Ø±Ùâ€ŒÙ‡Ø§ÛŒ Ø³Ù†Ø¯");
         }
 
+        if (request.Agents is { } agentsInput)
+        {
+            db.RequestAgentPlaintiffs.RemoveRange(entity.Agents.SelectMany(a => a.Plaintiffs));
+            db.RequestAgents.RemoveRange(entity.Agents);
+            entity.Agents.Clear();
+
+            var sortOrder = 0;
+            foreach (var item in agentsInput)
+            {
+                var role = ParseEnum<RequestAgentRole>(item.Role, "نقش وکیل/نماینده")
+                    ?? throw AppErrors.BadRequest("نقش وکیل، نماینده یا قیم را مشخص کنید.");
+
+                var agent = new RequestAgent
+                {
+                    RequestId = entity.Id,
+                    Role = role,
+                    SortOrder = sortOrder++,
+                    FirstName = Clean(item.FirstName),
+                    LastName = Clean(item.LastName),
+                    NationalCode = Clean(item.NationalCode),
+                    Mobile = Clean(item.Mobile),
+                    LicenseNumber = Clean(item.LicenseNumber),
+                    Relation = Clean(item.Relation),
+                    ForAllPlaintiffs = item.ForAllPlaintiffs
+                };
+
+                var plaintiffCodes = (item.PlaintiffNationalCodes ?? [])
+                    .Select(Clean)
+                    .Where(code => !string.IsNullOrWhiteSpace(code))
+                    .Distinct()
+                    .ToList();
+
+                foreach (var code in plaintiffCodes)
+                {
+                    agent.Plaintiffs.Add(new RequestAgentPlaintiff
+                    {
+                        AgentId = agent.Id,
+                        NationalCode = code!
+                    });
+                }
+
+                db.RequestAgents.Add(agent);
+            }
+
+            changed.Add("وکیل و نماینده");
+        }
+
         if (request.Claims is { } claimsInput)
         {
             if (entity.Kind != RequestKind.Dadkhast)

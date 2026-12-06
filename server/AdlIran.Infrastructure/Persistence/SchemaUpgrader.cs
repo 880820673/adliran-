@@ -232,6 +232,38 @@ BEGIN
     CREATE INDEX [IX_RequestComplaintSubjects_RequestId_SortOrder] ON [RequestComplaintSubjects] ([RequestId], [SortOrder]);
     CREATE INDEX [IX_RequestComplaintSubjects_ProvinceId] ON [RequestComplaintSubjects] ([ProvinceId]);
     CREATE INDEX [IX_RequestComplaintSubjects_CityId] ON [RequestComplaintSubjects] ([CityId]);
+END
+
+IF OBJECT_ID(N'[RequestAgents]', N'U') IS NULL
+BEGIN
+    CREATE TABLE [RequestAgents] (
+        [Id] uniqueidentifier NOT NULL,
+        [RequestId] uniqueidentifier NOT NULL,
+        [Role] int NOT NULL,
+        [SortOrder] int NOT NULL,
+        [FirstName] nvarchar(max) NULL,
+        [LastName] nvarchar(max) NULL,
+        [NationalCode] nvarchar(max) NULL,
+        [Mobile] nvarchar(max) NULL,
+        [LicenseNumber] nvarchar(max) NULL,
+        [Relation] nvarchar(max) NULL,
+        [ForAllPlaintiffs] bit NOT NULL,
+        [CreatedAt] datetime2 NOT NULL,
+        CONSTRAINT [PK_RequestAgents] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_RequestAgents_Requests_RequestId] FOREIGN KEY ([RequestId]) REFERENCES [Requests] ([Id]) ON DELETE CASCADE
+    );
+
+    CREATE INDEX [IX_RequestAgents_RequestId_Role_SortOrder] ON [RequestAgents] ([RequestId], [Role], [SortOrder]);
+END
+
+IF OBJECT_ID(N'[RequestAgentPlaintiffs]', N'U') IS NULL
+BEGIN
+    CREATE TABLE [RequestAgentPlaintiffs] (
+        [AgentId] uniqueidentifier NOT NULL,
+        [NationalCode] nvarchar(20) NOT NULL,
+        CONSTRAINT [PK_RequestAgentPlaintiffs] PRIMARY KEY ([AgentId], [NationalCode]),
+        CONSTRAINT [FK_RequestAgentPlaintiffs_RequestAgents_AgentId] FOREIGN KEY ([AgentId]) REFERENCES [RequestAgents] ([Id]) ON DELETE CASCADE
+    );
 END");
 
         logger.LogInformation("Database schema is ready.");

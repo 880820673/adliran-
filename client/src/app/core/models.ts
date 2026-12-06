@@ -225,11 +225,30 @@ export interface RequestDetail {
   tickets: CitizenTicket[];
   caseInfo?: RequestCaseInfo;
   parties: RequestParty[];
+  agents: RequestAgent[];
   claims: RequestClaim[];
   complaintSubjects: RequestComplaintSubject[];
 }
 
 export type RequestPartyRoleKind = 'Defendant' | 'Witness';
+
+export type RequestAgentRoleKind = 'Lawyer' | 'Representative' | 'Guardian';
+
+export interface RequestAgent {
+  id: string;
+  role: RequestAgentRoleKind;
+  roleLabel: string;
+  displayName: string;
+  firstName?: string;
+  lastName?: string;
+  nationalCode?: string;
+  mobile?: string;
+  licenseNumber?: string;
+  relation?: string;
+  forAllPlaintiffs: boolean;
+  plaintiffNationalCodes: string[];
+  createdAt: string;
+}
 
 export type RequestPartyTypeKind = 'NaturalIranian' | 'NaturalForeign' | 'LegalIranian';
 
@@ -588,8 +607,21 @@ export interface SaveComplaintSubject {
 export interface SaveRequestDetails {
   caseInfo?: SaveCaseInfo | null;
   parties?: SaveParty[] | null;
+  agents?: SaveAgent[] | null;
   claims?: SaveClaim[] | null;
   complaintSubjects?: SaveComplaintSubject[] | null;
+}
+
+export interface SaveAgent {
+  role: string;
+  firstName?: string | null;
+  lastName?: string | null;
+  nationalCode?: string | null;
+  mobile?: string | null;
+  licenseNumber?: string | null;
+  relation?: string | null;
+  forAllPlaintiffs: boolean;
+  plaintiffNationalCodes?: string[];
 }
 
 export interface VerificationStatus {

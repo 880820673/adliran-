@@ -114,6 +114,14 @@ public static class Labels
         _ => role.ToString()
     };
 
+    public static string AgentRole(RequestAgentRole role) => role switch
+    {
+        RequestAgentRole.Lawyer => "وکیل",
+        RequestAgentRole.Representative => "نماینده",
+        RequestAgentRole.Guardian => "قیم",
+        _ => role.ToString()
+    };
+
     public static string CaseLookupModeLabel(CaseLookupMode mode) => mode switch
     {
         Domain.CaseLookupMode.FileNumber => "شماره پرونده و ردیف فرعی",

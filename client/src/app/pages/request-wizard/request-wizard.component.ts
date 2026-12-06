@@ -8,9 +8,11 @@ import {
   Attachment,
   Contact,
   Lookups,
+  RequestAgent,
   RequestDetail,
   RequestKind,
   RequestPartyTypeKind,
+  SaveAgent,
   SaveParty,
   SaveRequestDetails,
 } from '../../core/models';
@@ -88,6 +90,33 @@ export interface PlaintiffDraft {
   isSelf: boolean;
 }
 
+/** وکیل، نماینده یا قیمِ سند. */
+export interface AgentDraft {
+  role: 'Lawyer' | 'Representative' | 'Guardian';
+  firstName: string;
+  lastName: string;
+  nationalCode: string;
+  mobile: string;
+  licenseNumber: string;
+  relation: string;
+  forAllPlaintiffs: boolean;
+  plaintiffNationalCodes: string[];
+}
+
+function emptyAgent(role: AgentDraft['role']): AgentDraft {
+  return {
+    role,
+    firstName: '',
+    lastName: '',
+    nationalCode: '',
+    mobile: '',
+    licenseNumber: '',
+    relation: '',
+    forAllPlaintiffs: true,
+    plaintiffNationalCodes: [],
+  };
+}
+
 function emptyParty(role: 'Defendant' | 'Witness'): PartyDraft {
   return {
     role,
@@ -137,7 +166,7 @@ export class RequestWizardComponent implements OnInit {
   readonly mapOpen = signal(true);
   readonly focusAttachments = signal(false);
   readonly stageBoxes = [
-    { n: 1, title: 'ثبت اطلاعات درخواست', hint: 'اسناد، خواهان‌ها، طرف مقابل، وکیل، نماینده و شرح', steps: [1, 2, 3] },
+    { n: 1, title: 'ثبت اطلاعات درخواست', hint: 'اسناد، خواهان‌ها، طرف مقابل، وکیل، نماینده/قیم و شرح', steps: [1, 2, 3] },
     { n: 2, title: 'ضمائم', hint: 'بارگذاری مدارک و مستندات پشتیبان', steps: [3], focus: 'attachments' },
     { n: 3, title: 'جزئیات و پیش‌نمایش', hint: 'بازبینی اطلاعات پیش از پرداخت', steps: [4] },
     { n: 4, title: 'پرداخت جهت ارسال', hint: 'ارسال به دفاتر قضایی', steps: [5] },
@@ -177,7 +206,24 @@ export class RequestWizardComponent implements OnInit {
   readonly complaintModalOpen = signal(false);
   readonly complaintEditIndex = signal<number | null>(null);
   readonly step2Selected = signal(false);
-  readonly step3View = signal<'parties' | 'content'>('content');
+  readonly step3View = signal<'parties' | 'lawyer' | 'representative' | 'content'>('content');
+
+  // مرحلهٔ وکیل/نماینده/قیم
+  readonly agents = signal<AgentDraft[]>([]);
+  readonly agentModalOpen = signal(false);
+  readonly agentEditTarget = signal<AgentDraft | null>(null);
+
+  readonly agentForm = this.fb.nonNullable.group({
+    role: ['Lawyer' as AgentDraft['role']],
+    firstName: [''],
+    lastName: [''],
+    nationalCode: [''],
+    mobile: [''],
+    licenseNumber: [''],
+    relation: [''],
+    forAllPlaintiffs: [true],
+    plaintiffNationalCodes: this.fb.nonNullable.control<string[]>([]),
+  });
 
 
   // مرحلهٔ ۲: خواهان‌ها (شهروند ثبت‌نام‌شده و احراز‌شده)
@@ -378,6 +424,12 @@ export class RequestWizardComponent implements OnInit {
   });
 
   readonly step3HasPartyView = computed(() => this.kind() !== 'Ekharnameh');
+
+  readonly lawyerAgents = computed(() => this.agents().filter((a) => a.role === 'Lawyer'));
+
+  readonly representativeAgents = computed(() =>
+    this.agents().filter((a) => a.role !== 'Lawyer'),
+  );
 
   readonly maxContentLength = computed(() => (this.kind() === 'Layeh' ? 30000 : 10000));
 
@@ -581,6 +633,20 @@ export class RequestWizardComponent implements OnInit {
               isSelf: p.nationalCode === this.auth.user()?.nationalCode,
             })),
         );
+
+        this.agents.set(
+          detail.agents.map((a) => ({
+            role: a.role,
+            firstName: a.firstName ?? '',
+            lastName: a.lastName ?? '',
+            nationalCode: a.nationalCode ?? '',
+            mobile: a.mobile ?? '',
+            licenseNumber: a.licenseNumber ?? '',
+            relation: a.relation ?? '',
+            forAllPlaintiffs: a.forAllPlaintiffs,
+            plaintiffNationalCodes: a.plaintiffNationalCodes ?? [],
+          })),
+        );
         if (!this.plaintiffs().length) {
           this.seedPlaintiffs();
         }
@@ -609,8 +675,15 @@ export class RequestWizardComponent implements OnInit {
           })),
         );
 
-        if (requestedStep === 3 && !this.focusAttachments() && this.step3HasPartyView()) {
-          this.step3View.set(this.step3PartiesComplete() ? 'content' : 'parties');
+        if (requestedStep === 3 && !this.focusAttachments()) {
+          const s3 = this.route.snapshot.queryParamMap.get('s3');
+          if (s3 === 'parties' || s3 === 'lawyer' || s3 === 'representative' || s3 === 'content') {
+            this.step3View.set(s3);
+          } else if (this.step3HasPartyView() && !this.step3PartiesComplete()) {
+            this.step3View.set('parties');
+          } else {
+            this.step3View.set('content');
+          }
         }
 
         if (!forStepOne || detail.status !== 'Draft') {
@@ -768,6 +841,7 @@ export class RequestWizardComponent implements OnInit {
       policeStation: '',
     });
     this.parties.set([]);
+    this.agents.set([]);
     this.claims.set([]);
     this.complaintSubjects.set([]);
     this.selectedIds.set([]);
@@ -1165,7 +1239,7 @@ export class RequestWizardComponent implements OnInit {
     this.api.saveDetails(id, details).subscribe({
       next: () => {
         this.saving.set(false);
-        this.step3View.set('content');
+        this.step3View.set('lawyer');
         this.focusAttachments.set(false);
       },
       error: (error) => {
@@ -1175,7 +1249,48 @@ export class RequestWizardComponent implements OnInit {
     });
   }
 
-  goToStepThree(view: 'parties' | 'content') {
+  saveLawyerStep() {
+    this.persistAgents(() => {
+      this.step3View.set('representative');
+    });
+  }
+
+  saveRepresentativeStep() {
+    this.persistAgents(() => {
+      this.step3View.set('content');
+    });
+  }
+
+  private persistAgents(onSuccess: () => void) {
+    const id = this.requestId();
+    if (!id) return;
+
+    const agents: SaveAgent[] = this.agents().map((a) => ({
+      role: a.role,
+      firstName: a.firstName || null,
+      lastName: a.lastName || null,
+      nationalCode: a.nationalCode || null,
+      mobile: a.mobile || null,
+      licenseNumber: a.licenseNumber || null,
+      relation: a.relation || null,
+      forAllPlaintiffs: a.forAllPlaintiffs,
+      plaintiffNationalCodes: a.forAllPlaintiffs ? [] : a.plaintiffNationalCodes,
+    }));
+
+    this.saving.set(true);
+    this.api.saveDetails(id, { agents }).subscribe({
+      next: () => {
+        this.saving.set(false);
+        onSuccess();
+      },
+      error: (error) => {
+        this.saving.set(false);
+        this.toast.error(error?.error?.message ?? 'ثبت وکیل یا نماینده انجام نشد.');
+      },
+    });
+  }
+
+  goToStepThree(view: 'parties' | 'lawyer' | 'representative' | 'content') {
     const id = this.requestId();
     if (!id || !this.canVisitStep(3)) return;
     this.focusAttachments.set(false);
@@ -1184,6 +1299,14 @@ export class RequestWizardComponent implements OnInit {
   }
 
   backFromContent() {
+    this.step3View.set('representative');
+  }
+
+  backFromRepresentative() {
+    this.step3View.set('lawyer');
+  }
+
+  backFromLawyer() {
     if (this.step3HasPartyView()) {
       this.step3View.set('parties');
       return;
@@ -1230,9 +1353,11 @@ export class RequestWizardComponent implements OnInit {
       .subscribe({
         next: () => {
           this.saving.set(false);
-          this.step3View.set(this.kind() === 'Ekharnameh' ? 'content' : 'parties');
+          const nextView =
+            this.step3HasPartyView() && !this.step3PartiesComplete() ? 'parties' : 'lawyer';
+          this.step3View.set(nextView);
           void this.router.navigate(['/requests', id, 'wizard', 3], {
-            queryParams: { view: 'form' },
+            queryParams: { view: 'form', s3: nextView },
           });
         },
         error: (error) => {
@@ -1387,6 +1512,105 @@ export class RequestWizardComponent implements OnInit {
     if (size < 1024) return `${size} بایت`;
     if (size < 1024 * 1024) return `${(size / 1024).toFixed(0)} کیلوبایت`;
     return `${(size / (1024 * 1024)).toFixed(1)} مگابایت`;
+  }
+
+  openAgentModal(role: AgentDraft['role'], index: number | null = null) {
+    const list = role === 'Lawyer' ? this.lawyerAgents() : this.representativeAgents();
+    const target = index === null ? null : list[index] ?? null;
+    this.agentEditTarget.set(target);
+    this.agentForm.reset(emptyAgent(role));
+    if (target) {
+      this.agentForm.patchValue({
+        role: target.role,
+        firstName: target.firstName,
+        lastName: target.lastName,
+        nationalCode: target.nationalCode,
+        mobile: target.mobile,
+        licenseNumber: target.licenseNumber,
+        relation: target.relation,
+        forAllPlaintiffs: target.forAllPlaintiffs,
+        plaintiffNationalCodes: target.plaintiffNationalCodes,
+      });
+    }
+    this.agentModalOpen.set(true);
+  }
+
+  closeAgentModal() {
+    this.agentModalOpen.set(false);
+    this.agentEditTarget.set(null);
+  }
+
+  toggleAgentPlaintiff(nationalCode: string) {
+    const current = this.agentForm.controls.plaintiffNationalCodes.value;
+    this.agentForm.controls.plaintiffNationalCodes.setValue(
+      current.includes(nationalCode)
+        ? current.filter((code) => code !== nationalCode)
+        : [...current, nationalCode],
+    );
+  }
+
+  isAgentPlaintiffSelected(nationalCode: string) {
+    return this.agentForm.controls.plaintiffNationalCodes.value.includes(nationalCode);
+  }
+
+  saveAgent() {
+    const value = this.agentForm.getRawValue();
+    if (!value.firstName.trim() || !value.lastName.trim()) {
+      this.toast.error('نام و نام خانوادگی الزامی است.');
+      return;
+    }
+    if (!/^\d{10}$/.test(value.nationalCode.trim())) {
+      this.toast.error('کد ملی باید ۱۰ رقم باشد.');
+      return;
+    }
+    if (!value.forAllPlaintiffs && !value.plaintiffNationalCodes.length) {
+      this.toast.error('مشخص کنید این مورد برای کدام خواهان‌هاست.');
+      return;
+    }
+
+    const draft: AgentDraft = {
+      role: value.role,
+      firstName: value.firstName.trim(),
+      lastName: value.lastName.trim(),
+      nationalCode: value.nationalCode.trim(),
+      mobile: value.mobile.trim(),
+      licenseNumber: value.licenseNumber.trim(),
+      relation: value.relation.trim(),
+      forAllPlaintiffs: value.forAllPlaintiffs,
+      plaintiffNationalCodes: value.forAllPlaintiffs ? [] : value.plaintiffNationalCodes,
+    };
+
+    const target = this.agentEditTarget();
+    this.agents.update((items) =>
+      target ? items.map((a) => (a === target ? draft : a)) : [...items, draft],
+    );
+    this.agentModalOpen.set(false);
+    this.agentEditTarget.set(null);
+  }
+
+  removeAgent(agent: AgentDraft) {
+    this.agents.update((items) => items.filter((a) => a !== agent));
+  }
+
+  plaintiffNameByCode(code: string) {
+    return this.plaintiffs().find((p) => p.nationalCode === code)?.fullName || code;
+  }
+
+  agentRoleLabel(role: AgentDraft['role']) {
+    switch (role) {
+      case 'Lawyer':
+        return 'وکیل';
+      case 'Guardian':
+        return 'قیم';
+      default:
+        return 'نماینده';
+    }
+  }
+
+  agentPlaintiffsLabel(agent: AgentDraft) {
+    if (agent.forAllPlaintiffs) return 'همهٔ خواهان‌ها';
+    const names = agent.plaintiffNationalCodes.map((code) => this.plaintiffNameByCode(code));
+    return names.length ? names.join('، ') : 'بدون خواهان';
   }
 
   openPartyModal(role: 'Defendant' | 'Witness', index: number | null = null) {

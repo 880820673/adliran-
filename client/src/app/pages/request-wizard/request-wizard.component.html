@@ -843,17 +843,19 @@
       </div>
 
       <div class="modal-card__body">
-        @if (allContacts().length) {
+        @if (contactParties().length) {
           <div class="form-row">
             <label class="form-row__label">انتخاب از مخاطبین</label>
             <div class="form-row__control">
               <select class="select" [value]="''" (change)="pickPartyFromContact($any($event.target).value)">
                 <option value="">انتخاب مخاطب ذخیره‌شده</option>
-                @for (c of allContacts(); track c.id) {
+                @for (c of contactParties(); track c.id) {
                   <option [value]="c.id">{{ c.displayName }} · {{ c.kindLabel }}</option>
                 }
               </select>
-              <span class="form-row__hint">با انتخاب مخاطب، مشخصات او در فرم پر می‌شود.</span>
+              <span class="form-row__hint">
+                مخاطبینی که قبلاً خواهان یا طرف مقابل ثبت نشده‌اند نمایش داده می‌شوند.
+              </span>
             </div>
           </div>
         }

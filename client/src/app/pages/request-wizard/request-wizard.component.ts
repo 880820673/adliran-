@@ -233,12 +233,26 @@ export class RequestWizardComponent implements OnInit {
   readonly plaintiffSearching = signal(false);
   readonly plaintiffError = signal('');
 
-  /** مخاطبین ذخیره‌شدهٔ دارای کد ملی که هنوز خواهان نشده‌اند. */
+  /** مخاطبین ذخیره‌شدهٔ دارای کد ملی که نه خواهان‌اند و نه خوانده. */
   readonly contactPlaintiffs = computed(() => {
-    const existing = new Set(this.plaintiffs().map((p) => p.nationalCode));
-    return this.allContacts().filter(
-      (c) => !!c.nationalCode && !existing.has(c.nationalCode),
-    );
+    const plaintiffs = new Set(this.plaintiffs().map((p) => p.nationalCode).filter(Boolean));
+    const defendants = this.partyKeys('Defendant');
+    return this.allContacts().filter((c) => {
+      const key = c.nationalCode;
+      if (!key) return false;
+      return !plaintiffs.has(key) && !defendants.has(key);
+    });
+  });
+
+  /** مخاطبین قابل انتخاب به‌عنوان طرف مقابل (نه خواهان، نه طرف مقابلِ تکراری). */
+  readonly contactParties = computed(() => {
+    const plaintiffs = new Set(this.plaintiffs().map((p) => p.nationalCode).filter(Boolean));
+    const defendants = this.partyKeys('Defendant');
+    return this.allContacts().filter((c) => {
+      const key = this.contactKey(c);
+      if (!key) return true;
+      return !plaintiffs.has(key) && !defendants.has(key);
+    });
   });
 
   readonly plaintiffForm = this.fb.nonNullable.group({
@@ -447,6 +461,24 @@ export class RequestWizardComponent implements OnInit {
   readonly defendantParties = computed(() => this.parties().filter((p) => p.role === 'Defendant'));
 
   readonly witnessParties = computed(() => this.parties().filter((p) => p.role === 'Witness'));
+
+  /** کلید یکتای هویتی هر طرف: کد ملی برای حقیقی، شناسهٔ ملی برای حقوقی. */
+  private partyKeyOf(p: { nationalCode?: string; legalId?: string }): string {
+    return (p.nationalCode || p.legalId || '').trim();
+  }
+
+  private contactKey(c: Contact): string {
+    return (c.nationalCode || c.fidaCode || '').trim();
+  }
+
+  private partyKeys(role: PartyDraft['role']): Set<string> {
+    return new Set(
+      this.parties()
+        .filter((p) => p.role === role)
+        .map((p) => this.partyKeyOf(p))
+        .filter(Boolean),
+    );
+  }
 
   readonly step2Valid = computed(() => this.plaintiffs().length > 0);
 
@@ -1366,6 +1398,13 @@ export class RequestWizardComponent implements OnInit {
           return;
         }
 
+        if (this.partyKeys('Defendant').has(res.nationalCode)) {
+          this.plaintiffError.set(
+            'این شخص قبلاً به‌عنوان طرف مقابل ثبت شده و نمی‌تواند خواهان باشد.',
+          );
+          return;
+        }
+
         const fullName = res.fullName ?? `${res.firstName ?? ''} ${res.lastName ?? ''}`.trim();
         this.plaintiffs.update((items) => [
           ...items,
@@ -1390,13 +1429,14 @@ export class RequestWizardComponent implements OnInit {
 
   /** انتخاب خواهان از مخاطبین ذخیره‌شده؛ سپس همان اعتبارسنجی کد ملی انجام می‌شود. */
   pickPlaintiffFromContact(id: string) {
-    const contact = this.allContacts().find((c) => c.id === id);
+    const contact = this.contactPlaintiffs().find((c) => c.id === id);
     if (!contact?.nationalCode) return;
     this.plaintiffForm.controls.nationalCode.setValue(contact.nationalCode);
     this.addPlaintiff();
   }
 
-  removePlaintiff(nationalCode: string) {    this.plaintiffs.update((items) => items.filter((p) => p.nationalCode !== nationalCode));
+  removePlaintiff(nationalCode: string) {
+    this.plaintiffs.update((items) => items.filter((p) => p.nationalCode !== nationalCode));
   }
 
   plaintiffIsSelf(nationalCode: string) {
@@ -1595,8 +1635,11 @@ export class RequestWizardComponent implements OnInit {
 
   /** پر کردن فرم طرف مقابل از یک مخاطب ذخیره‌شده. */
   pickPartyFromContact(id: string) {
-    const contact = this.allContacts().find((c) => c.id === id);
-    if (!contact) return;
+    const contact = this.contactParties().find((c) => c.id === id);
+    if (!contact) {
+      this.toast.error('این مخاطب قبلاً به‌عنوان خواهان یا طرف مقابل ثبت شده است.');
+      return;
+    }
 
     const type: RequestPartyTypeKind =
       contact.kind === 'IranianLegal'
@@ -1646,6 +1689,26 @@ export class RequestWizardComponent implements OnInit {
 
     const index = this.partyEditIndex();
     const role = draft.role;
+
+    // یک شخص نمی‌تواند هم‌زمان خواهان و طرف مقابل باشد (و نه تکراری در یک نقش).
+    const key = this.partyKeyOf(draft);
+    if (key) {
+      if (this.plaintiffs().some((p) => p.nationalCode === key)) {
+        this.toast.error('این شخص قبلاً به‌عنوان خواهان ثبت شده و نمی‌تواند طرف مقابل باشد.');
+        return;
+      }
+
+      const roleItems = this.parties().filter((p) => p.role === role);
+      const target = index === null ? null : roleItems[index];
+      const duplicate = this.parties().some(
+        (p) => p !== target && this.partyKeyOf(p) === key,
+      );
+      if (duplicate) {
+        this.toast.error('این شخص قبلاً در لیست طرف مقابل ثبت شده است.');
+        return;
+      }
+    }
+
     this.parties.update((items) => {
       if (index === null) {
         return [...items, draft];

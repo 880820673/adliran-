@@ -352,6 +352,12 @@ export class RequestDetailComponent implements OnInit {
     return 'todo';
   }
 
+  private stripHtml(html: string): string {
+    const holder = document.createElement('div');
+    holder.innerHTML = html;
+    return (holder.textContent ?? '').replace(/\u00a0/g, ' ').trim();
+  }
+
   downloadFinal() {
     const request = this.request();
     if (!request) return;
@@ -360,7 +366,7 @@ export class RequestDetailComponent implements OnInit {
       `کد رهگیری: ${request.trackingCode}`,
       `درخواست‌دهنده: ${request.citizen.fullName}`,
       `موضوع: ${request.subject ?? '-'}`,
-      `متن: ${request.content ?? '-'}`,
+      `متن: ${request.content ? this.stripHtml(request.content) : '-'}`,
       `مبلغ: ${request.amount.toLocaleString('fa-IR')} تومان`,
       'هزینه دادرسی: طبق محاسبه سامانه دادگستری',
       `تاریخ ثبت: ${new Date(request.createdAt).toLocaleDateString('fa-IR')}`,

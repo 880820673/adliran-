@@ -334,7 +334,7 @@
           <small>موضوع</small>
           <strong>{{ req.subject || 'ثبت نشده' }}</strong>
         </div>
-        <div class="content-box content-box--preview">{{ req.content || 'محتوایی برای این درخواست ثبت نشده است.' }}</div>
+        <div class="content-box content-box--preview" [innerHTML]="req.content || 'محتوایی برای این درخواست ثبت نشده است.'"></div>
         <div class="preview-card__files">
           <span class="preview-card__files-title">
             <app-icon name="paperclip" [size]="14" />

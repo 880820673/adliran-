@@ -881,18 +881,15 @@
               }
 
               <div class="form-row form-row--stack">
-                <label class="form-row__label" for="content">
+                <label class="form-row__label">
                   محتوای درخواست
                   <span class="req">*</span>
                 </label>
                 <div class="form-row__control">
-                  <textarea
-                    id="content"
-                    class="textarea wizard__content"
+                  <app-simple-editor
                     formControlName="content"
-                    [attr.maxlength]="maxContentLength()"
-                    placeholder="متن درخواست را اینجا بنویسید..."
-                  ></textarea>
+                    [placeholder]="'متن درخواست را اینجا بنویسید...'"
+                  />
                   <div class="content-meta">
                     <span>{{ contentLength() | faNum }} از {{ fa(maxContentLength()) }} کاراکتر</span>
                     <button type="button" class="ai-link" (click)="checkWithAi()">

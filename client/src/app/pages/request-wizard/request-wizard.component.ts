@@ -34,6 +34,7 @@ import { jalaliInputToIso, isoToJalaliInput, toPersianDigits } from '../../core/
 import { ToastService } from '../../core/toast.service';
 import { ContactModalComponent } from '../../shared/contact-modal.component';
 import { IconComponent } from '../../shared/icon.component';
+import { SimpleEditorComponent } from '../../shared/simple-editor.component';
 import { FaNumberPipe } from '../../shared/pipes';
 import { RequestDetailComponent } from '../request-detail/request-detail.component';
 
@@ -148,7 +149,7 @@ function emptyParty(role: 'Defendant' | 'Witness'): PartyDraft {
 
 @Component({
   selector: 'app-request-wizard',
-  imports: [ReactiveFormsModule, ContactModalComponent, IconComponent, FaNumberPipe, RequestDetailComponent],
+  imports: [ReactiveFormsModule, ContactModalComponent, IconComponent, FaNumberPipe, RequestDetailComponent, SimpleEditorComponent],
   templateUrl: './request-wizard.component.html',
   styleUrl: './request-wizard.component.scss',
 })
@@ -501,7 +502,16 @@ export class RequestWizardComponent implements OnInit {
     initialValue: this.contentForm.controls.content.value,
   });
 
-  readonly contentLength = computed(() => this.contentValue().length);
+  /** متن خالصِ ادیتور (بدون تگ) برای شمارش کاراکتر و اعتبارسنجی. */
+  readonly contentText = computed(() => {
+    const html = this.contentValue();
+    if (!html) return '';
+    const holder = document.createElement('div');
+    holder.innerHTML = html;
+    return (holder.textContent ?? '').replace(/\u00a0/g, ' ').trim();
+  });
+
+  readonly contentLength = computed(() => this.contentText().length);
 
   ngOnInit() {
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
@@ -1104,6 +1114,11 @@ export class RequestWizardComponent implements OnInit {
   private validateStepThree(): boolean {
     if (this.contentForm.invalid) {
       this.toast.error('موضوع و محتوای درخواست را تکمیل کنید.');
+      return false;
+    }
+
+    if (!this.contentText()) {
+      this.toast.error('متن درخواست را وارد کنید.');
       return false;
     }
 

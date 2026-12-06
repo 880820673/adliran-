@@ -407,8 +407,8 @@
             <div class="form-block__head">
               <span class="form-block__num">۰۳</span>
               <div>
-                <h2>{{ kind() === 'Dadkhast' ? 'خوانده‌ها' : 'مشتکی‌عنه‌ها' }} و مطلعان</h2>
-                <p>طرف مقابل سند و در صورت نیاز مطلعان یا گواهان را ثبت کنید.</p>
+                <h2>{{ kind() === 'Dadkhast' ? 'خوانده‌ها' : 'مشتکی‌عنه‌ها' }}</h2>
+                <p>طرف مقابل سند را ثبت کنید؛ مطلع و گواه بعداً در بخش ضمائم اضافه می‌شود.</p>
               </div>
             </div>
 
@@ -443,38 +443,6 @@
                     </div>
                   } @else {
                     <p class="form-row__hint">حداقل یک مورد الزامی است.</p>
-                  }
-                </div>
-
-                <div class="contacts-block">
-                  <div class="contacts-block__head">
-                    <h3>مطلع و گواه <small>(اختیاری)</small></h3>
-                    <button type="button" class="btn btn--ghost btn--sm" (click)="openPartyModal('Witness')">
-                      <app-icon name="plus" [size]="15" />
-                      افزودن
-                    </button>
-                  </div>
-
-                  @if (witnessParties().length) {
-                    <div class="selected-contacts">
-                      @for (party of witnessParties(); track $index; let i = $index) {
-                        <div class="selected-contact">
-                          <span class="selected-contact__avatar">{{ (party.firstName || party.companyName || 'م').charAt(0) }}</span>
-                          <div class="selected-contact__text">
-                            <strong>{{ party.firstName ? party.firstName + ' ' + party.lastName : party.companyName }}</strong>
-                            <small>{{ party.mobile || party.nationalCode || '—' }}</small>
-                          </div>
-                          <button type="button" class="icon-btn" (click)="openPartyModal('Witness', i)" aria-label="ویرایش">
-                            <app-icon name="pen" [size]="15" />
-                          </button>
-                          <button type="button" class="icon-btn" (click)="removeParty('Witness', i)" aria-label="حذف">
-                            <app-icon name="x" [size]="16" />
-                          </button>
-                        </div>
-                      }
-                    </div>
-                  } @else {
-                    <p class="form-row__hint">مطلع یا گواهی ثبت نشده است.</p>
                   }
                 </div>
               </div>

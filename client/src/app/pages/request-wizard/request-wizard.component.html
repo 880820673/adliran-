@@ -79,13 +79,18 @@
               <button type="button" [class.is-active]="step() === 2" [disabled]="!canVisitStep(2)" (click)="goToStep(2)">
                 ۲ · خواهان‌ها
               </button>
+              @if (step3HasPartyView()) {
+                <button type="button" [class.is-active]="step() === 3 && step3View() === 'parties' && !focusAttachments()" [disabled]="!canVisitStep(3)" (click)="goToStepThree('parties')">
+                  ۳ · {{ kind() === 'Layeh' ? 'اطلاعات پرونده' : 'طرف مقابل' }}
+                </button>
+              }
               <button
                 type="button"
-                [class.is-active]="step() === 3 && !focusAttachments()"
+                [class.is-active]="step() === 3 && step3View() === 'content' && !focusAttachments()"
                 [disabled]="!canVisitStep(3)"
-                (click)="goToStep(3)"
+                (click)="goToStepThree('content')"
               >
-                ۳ · موضوع و شرح
+                {{ step3HasPartyView() ? '۴ · شرح' : '۳ · شرح' }}
               </button>
             </div>
         }
@@ -289,6 +294,29 @@
           </div>
         </div>
 
+        <div class="form-block wizard-foot">
+          <div class="form-foot">
+            <span class="form-foot__meta">مرحله ۲ از ۸ · {{ step2Title() }}</span>
+            <div class="form-foot__actions">
+              <button type="button" class="btn btn--ghost" (click)="backToStart()">مرحله قبل</button>
+              <button type="button" class="btn btn--gold" [disabled]="saving()" (click)="saveStepTwo()">
+                {{ saving() ? 'در حال ثبت...' : 'ثبت و ادامه' }}
+                @if (!saving()) {
+                  <app-icon name="arrow-left" [size]="17" />
+                }
+              </button>
+            </div>
+          </div>
+        </div>
+      }
+
+      @if (step() === 3 && step3View() === 'parties') {
+        <header class="workbench__head">
+          <span class="workbench__eyebrow">ثبت پرونده · {{ documentTitle() }}</span>
+          <h1>{{ step3PartyTitle() }}</h1>
+          <p>{{ step3PartyHint() }}</p>
+        </header>
+
         @if (kind() === 'Layeh') {
           <div class="form-block" [formGroup]="caseForm">
             <div class="form-block__head">
@@ -456,10 +484,10 @@
 
         <div class="form-block wizard-foot">
           <div class="form-foot">
-            <span class="form-foot__meta">مرحله ۲ از ۸ · {{ step2Title() }}</span>
+            <span class="form-foot__meta">مرحله ۳ از ۸ · {{ step3PartyTitle() }}</span>
             <div class="form-foot__actions">
-              <button type="button" class="btn btn--ghost" (click)="backToStart()">مرحله قبل</button>
-              <button type="button" class="btn btn--gold" [disabled]="saving()" (click)="saveStepTwo()">
+              <button type="button" class="btn btn--ghost" (click)="backToContacts()">مرحله قبل</button>
+              <button type="button" class="btn btn--gold" [disabled]="saving()" (click)="saveStepThreeParties()">
                 {{ saving() ? 'در حال ثبت...' : 'ثبت و ادامه' }}
                 @if (!saving()) {
                   <app-icon name="arrow-left" [size]="17" />
@@ -470,7 +498,7 @@
         </div>
       }
 
-      @if (step() === 3) {
+      @if (step() === 3 && step3View() === 'content') {
         <form [formGroup]="contentForm" (ngSubmit)="saveContent()" novalidate>
           <div class="form-block">
             <div class="form-block__head">
@@ -724,10 +752,10 @@
 
             <div class="form-foot">
               <span class="form-foot__meta">
-                {{ focusAttachments() ? 'مرحله ۲ از ۸ · ضمائم' : 'مرحله ۱ از ۸ · موضوع و شرح' }}
+                {{ focusAttachments() ? 'مرحله ۲ از ۸ · ضمائم' : (step3HasPartyView() ? 'مرحله ۴ از ۸ · موضوع و شرح' : 'مرحله ۳ از ۸ · موضوع و شرح') }}
               </span>
               <div class="form-foot__actions">
-                <button type="button" class="btn btn--ghost" (click)="focusAttachments() ? goToStep(3) : backToContacts()">مرحله قبل</button>
+                <button type="button" class="btn btn--ghost" (click)="focusAttachments() ? goToStepThree('content') : backFromContent()">مرحله قبل</button>
                 <button type="submit" class="btn btn--gold" [disabled]="saving()">
                   @if (saving()) {
                     در حال ثبت...

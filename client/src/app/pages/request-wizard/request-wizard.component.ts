@@ -177,6 +177,8 @@ export class RequestWizardComponent implements OnInit {
   readonly complaintModalOpen = signal(false);
   readonly complaintEditIndex = signal<number | null>(null);
   readonly step2Selected = signal(false);
+  readonly step3View = signal<'parties' | 'content'>('content');
+
 
   // مرحلهٔ ۲: خواهان‌ها (شهروند ثبت‌نام‌شده و احراز‌شده)
   readonly plaintiffs = signal<PlaintiffDraft[]>([]);
@@ -326,29 +328,11 @@ export class RequestWizardComponent implements OnInit {
     }
   });
 
-  readonly step2Title = computed(() => {
-    switch (this.kind()) {
-      case 'Layeh':
-        return 'خواهان‌ها و اطلاعات پرونده';
-      case 'Dadkhast':
-      case 'Shekvaieh':
-        return 'خواهان‌ها و طرف‌های سند';
-      default:
-        return 'خواهان‌های سند';
-    }
-  });
+  readonly step2Title = computed(() => 'خواهان‌های سند');
 
-  readonly step2Hint = computed(() => {
-    switch (this.kind()) {
-      case 'Layeh':
-        return 'خواهان‌های لایحه و شمارهٔ پروندهٔ مرتبط را مشخص کنید. لایحه طرف مقابل ندارد.';
-      case 'Dadkhast':
-      case 'Shekvaieh':
-        return 'خواهان‌ها، طرف مقابل و در صورت نیاز مطلعان یا گواهان را مشخص کنید.';
-      default:
-        return 'خواهان‌های این سند را مشخص کنید؛ خودتان به‌صورت پیش‌فرض اضافه شده‌اید.';
-    }
-  });
+  readonly step2Hint = computed(
+    () => 'خواهان‌های این سند را مشخص کنید؛ خودتان به‌صورت پیش‌فرض اضافه شده‌اید.',
+  );
 
   readonly step3Title = computed(() => {
     switch (this.kind()) {
@@ -376,28 +360,32 @@ export class RequestWizardComponent implements OnInit {
     }
   });
 
+  readonly step3PartyTitle = computed(() =>
+    this.kind() === 'Layeh' ? 'اطلاعات پرونده' : 'طرف مقابل سند',
+  );
+
+  readonly step3PartyHint = computed(() => {
+    switch (this.kind()) {
+      case 'Layeh':
+        return 'شمارهٔ پرونده و مرجع قضایی مرتبط با این لایحه را مشخص کنید. لایحه طرف مقابل ندارد.';
+      case 'Dadkhast':
+        return 'خوانده‌ها و در صورت نیاز مطلعان یا گواهان را ثبت کنید.';
+      case 'Shekvaieh':
+        return 'مشتکی‌عنه‌ها و در صورت نیاز مطلعان یا گواهان را ثبت کنید.';
+      default:
+        return 'این سند طرف مقابل ندارد.';
+    }
+  });
+
+  readonly step3HasPartyView = computed(() => this.kind() !== 'Ekharnameh');
+
   readonly maxContentLength = computed(() => (this.kind() === 'Layeh' ? 30000 : 10000));
 
   readonly defendantParties = computed(() => this.parties().filter((p) => p.role === 'Defendant'));
 
   readonly witnessParties = computed(() => this.parties().filter((p) => p.role === 'Witness'));
 
-  readonly step2Valid = computed(() => {
-    if (!this.plaintiffs().length) return false;
-    if (this.kind() === 'Layeh') {
-      const v = this.caseValue();
-      if (!v.lookupMode) return false;
-      const numberOk =
-        v.lookupMode === 'FileNumber'
-          ? !!v.caseNumber && !!v.caseSubRow
-          : !!v.archiveNumber;
-      return numberOk && !!v.provinceId && !!v.cityId && !!v.courtName;
-    }
-    if (this.kindHasParties()) {
-      return this.defendantParties().length > 0;
-    }
-    return true;
-  });
+  readonly step2Valid = computed(() => this.plaintiffs().length > 0);
 
   readonly applicantForm = this.fb.nonNullable.group({
     applicantType: ['Self', Validators.required],
@@ -620,6 +608,10 @@ export class RequestWizardComponent implements OnInit {
             financialLoss: c.financialLoss ?? null,
           })),
         );
+
+        if (requestedStep === 3 && !this.focusAttachments() && this.step3HasPartyView()) {
+          this.step3View.set(this.step3PartiesComplete() ? 'content' : 'parties');
+        }
 
         if (!forStepOne || detail.status !== 'Draft') {
           const target = this.resolveStep(detail, requestedStep ?? this.step());
@@ -1121,14 +1113,9 @@ export class RequestWizardComponent implements OnInit {
     return null;
   }
 
-  saveStepTwo() {
+  saveStepThreeParties() {
     const id = this.requestId();
     if (!id) return;
-
-    if (!this.plaintiffs().length) {
-      this.toast.error('حداقل یک خواهان انتخاب کنید.');
-      return;
-    }
 
     const plaintiffParties: SaveParty[] = this.plaintiffs().map((p) => ({
       role: 'Plaintiff',
@@ -1175,16 +1162,80 @@ export class RequestWizardComponent implements OnInit {
     }
 
     this.saving.set(true);
+    this.api.saveDetails(id, details).subscribe({
+      next: () => {
+        this.saving.set(false);
+        this.step3View.set('content');
+        this.focusAttachments.set(false);
+      },
+      error: (error) => {
+        this.saving.set(false);
+        this.toast.error(error?.error?.message ?? 'ثبت اطلاعات این مرحله انجام نشد.');
+      },
+    });
+  }
+
+  goToStepThree(view: 'parties' | 'content') {
+    const id = this.requestId();
+    if (!id || !this.canVisitStep(3)) return;
+    this.focusAttachments.set(false);
+    this.step3View.set(view);
+    void this.router.navigate(['/requests', id, 'wizard', 3]);
+  }
+
+  backFromContent() {
+    if (this.step3HasPartyView()) {
+      this.step3View.set('parties');
+      return;
+    }
+    this.backToContacts();
+  }
+
+  private step3PartiesComplete(): boolean {
+    if (this.kind() === 'Layeh') {
+      const v = this.caseForm.getRawValue();
+      const numberOk =
+        v.lookupMode === 'FileNumber' ? !!v.caseNumber && !!v.caseSubRow : !!v.archiveNumber;
+      return !!v.lookupMode && numberOk && !!v.provinceId && !!v.cityId && !!v.courtName;
+    }
+    if (this.kindHasParties()) {
+      return this.defendantParties().length > 0;
+    }
+    return true;
+  }
+
+  saveStepTwo() {
+    const id = this.requestId();
+    if (!id) return;
+
+    if (!this.plaintiffs().length) {
+      this.toast.error('حداقل یک خواهان انتخاب کنید.');
+      return;
+    }
+
+    const plaintiffParties: SaveParty[] = this.plaintiffs().map((p) => ({
+      role: 'Plaintiff',
+      type: 'NaturalIranian',
+      firstName: p.firstName || null,
+      lastName: p.lastName || null,
+      nationalCode: p.nationalCode || null,
+      mobile: p.mobile || null,
+    }));
+
+    this.saving.set(true);
     this.api
-      .saveDetails(id, details)
+      .saveDetails(id, {
+        parties: [...plaintiffParties, ...this.parties().map((p) => this.toSaveParty(p))],
+      })
       .subscribe({
         next: () => {
           this.saving.set(false);
+          this.step3View.set(this.kind() === 'Ekharnameh' ? 'content' : 'parties');
           void this.router.navigate(['/requests', id, 'wizard', 3]);
         },
         error: (error) => {
           this.saving.set(false);
-          this.toast.error(error?.error?.message ?? 'ثبت اطلاعات مرحلهٔ ۲ انجام نشد.');
+          this.toast.error(error?.error?.message ?? 'ثبت خواهان‌ها انجام نشد.');
         },
       });
   }

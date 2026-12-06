@@ -137,7 +137,7 @@ export class RequestWizardComponent implements OnInit {
   readonly mapOpen = signal(true);
   readonly focusAttachments = signal(false);
   readonly stageBoxes = [
-    { n: 1, title: 'ثبت اطلاعات درخواست', hint: 'اسناد، خواهان‌ها، وکیل، نماینده و شرح', steps: [1, 2, 3] },
+    { n: 1, title: 'ثبت اطلاعات درخواست', hint: 'اسناد، خواهان‌ها، طرف مقابل، وکیل، نماینده و شرح', steps: [1, 2, 3] },
     { n: 2, title: 'ضمائم', hint: 'بارگذاری مدارک و مستندات پشتیبان', steps: [3], focus: 'attachments' },
     { n: 3, title: 'جزئیات و پیش‌نمایش', hint: 'بازبینی اطلاعات پیش از پرداخت', steps: [4] },
     { n: 4, title: 'پرداخت جهت ارسال', hint: 'ارسال به دفاتر قضایی', steps: [5] },
@@ -1231,7 +1231,9 @@ export class RequestWizardComponent implements OnInit {
         next: () => {
           this.saving.set(false);
           this.step3View.set(this.kind() === 'Ekharnameh' ? 'content' : 'parties');
-          void this.router.navigate(['/requests', id, 'wizard', 3]);
+          void this.router.navigate(['/requests', id, 'wizard', 3], {
+            queryParams: { view: 'form' },
+          });
         },
         error: (error) => {
           this.saving.set(false);

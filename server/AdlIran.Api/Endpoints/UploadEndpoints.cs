@@ -1,4 +1,5 @@
 using AdlIran.Api.Extensions;
+using AdlIran.Application.Contracts;
 using AdlIran.Application.Services;
 
 namespace AdlIran.Api.Endpoints;
@@ -28,6 +29,23 @@ public static class UploadEndpoints
                 file.ContentType,
                 file.Length,
                 stream,
+                form["title"].FirstOrDefault(),
+                cancellationToken);
+
+            return Results.Ok(result);
+        }).RequireAuthorization().WithTags("Uploads");
+
+        app.MapPut("/api/attachments/{id:guid}/title", async (
+            Guid id,
+            UpdateAttachmentTitleDto body,
+            HttpContext context,
+            AttachmentService attachments,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await attachments.UpdateTitleAsync(
+                id,
+                context.User.GetUserId(),
+                body.Title,
                 cancellationToken);
 
             return Results.Ok(result);

@@ -2,6 +2,7 @@ using AdlIran.Application.Abstractions;
 using AdlIran.Application.Common;
 using AdlIran.Application.Contracts;
 using AdlIran.Domain;
+using Microsoft.EntityFrameworkCore;
 
 namespace AdlIran.Application.Services;
 
@@ -16,6 +17,7 @@ public class AttachmentService(IApplicationDbContext db, IFileStorage fileStorag
         string? contentType,
         long length,
         Stream content,
+        string? title = null,
         CancellationToken cancellationToken = default)
     {
         if (length == 0)
@@ -43,10 +45,34 @@ public class AttachmentService(IApplicationDbContext db, IFileStorage fileStorag
             StoredName = stored.StoredName,
             ContentType = contentType ?? "application/octet-stream",
             Size = length,
-            Url = stored.Url
+            Url = stored.Url,
+            Title = string.IsNullOrWhiteSpace(title) ? null : title.Trim()
         };
 
         db.Attachments.Add(attachment);
+        await db.SaveChangesAsync(cancellationToken);
+
+        return attachment.ToDto();
+    }
+
+    public async Task<AttachmentDto> UpdateTitleAsync(
+        Guid id,
+        Guid userId,
+        string? title,
+        CancellationToken cancellationToken = default)
+    {
+        var attachment = await db.Attachments.FirstOrDefaultAsync(a => a.Id == id, cancellationToken);
+        if (attachment is null)
+        {
+            throw AppErrors.NotFound();
+        }
+
+        if (attachment.UserId != userId)
+        {
+            throw AppErrors.Forbidden();
+        }
+
+        attachment.Title = string.IsNullOrWhiteSpace(title) ? null : title.Trim();
         await db.SaveChangesAsync(cancellationToken);
 
         return attachment.ToDto();

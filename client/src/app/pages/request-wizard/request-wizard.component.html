@@ -103,6 +103,16 @@
               </button>
             </div>
         }
+        @if (activeStage() === 2 && requestId()) {
+            <div class="stage-head__substeps">
+              <button type="button" [class.is-active]="stage2View() === 'witnesses'" [disabled]="!canVisitStep(3)" (click)="goToStage2('witnesses')">
+                ۱ · مطلع و گواه
+              </button>
+              <button type="button" [class.is-active]="stage2View() === 'files'" [disabled]="!canVisitStep(3)" (click)="goToStage2('files')">
+                ۲ · فایل‌های پیوست
+              </button>
+            </div>
+        }
       </div>
 
       @if (step() === 1) {
@@ -694,19 +704,18 @@
         </div>
       }
 
-      @if (step() === 3 && step3View() === 'content') {
+      @if (step() === 3 && step3View() === 'content' && !focusAttachments()) {
         <form [formGroup]="contentForm" (ngSubmit)="saveContent()" novalidate>
           <div class="form-block">
             <div class="form-block__head">
-              <span class="form-block__num">{{ focusAttachments() ? '۰۲' : '۰۷' }}</span>
+              <span class="form-block__num">۰۷</span>
               <div>
-                <h2>{{ focusAttachments() ? 'ضمائم' : step3Title() }}</h2>
-                <p>{{ focusAttachments() ? 'مدارک و مستندات پشتیبان را بارگذاری کنید.' : step3Hint() }}</p>
+                <h2>{{ step3Title() }}</h2>
+                <p>{{ step3Hint() }}</p>
               </div>
             </div>
 
             <div class="form-block__body">
-              @if (!focusAttachments()) {
               <div class="form-row form-row--stack">
                 <label class="form-row__label">
                   محتوای درخواست
@@ -726,12 +735,208 @@
                   </div>
                 </div>
               </div>
+            </div>
 
+            <div class="form-foot">
+              <span class="form-foot__meta">
+                {{ step3HasPartyView() ? 'مرحله ۷ از ۸ · موضوع و شرح' : 'مرحله ۶ از ۸ · موضوع و شرح' }}
+              </span>
+              <div class="form-foot__actions">
+                <button type="button" class="btn btn--ghost" (click)="backFromContent()">مرحله قبل</button>
+                <button type="submit" class="btn btn--gold" [disabled]="saving()">
+                  @if (saving()) {
+                    در حال ثبت...
+                  } @else {
+                    ثبت موضوع و ادامه به ضمائم
+                    <app-icon name="arrow-left" [size]="17" />
+                  }
+                </button>
+              </div>
+            </div>
+          </div>
+        </form>
+      }
+
+      @if (step() === 3 && focusAttachments()) {
+        @if (stage2View() === 'witnesses') {
+          <header class="workbench__head">
+            <span class="workbench__eyebrow">ضمائم · {{ documentTitle() }}</span>
+            <h1>مطلع و گواه</h1>
+            <p>
+              اگر شاهد یا مطلعی برای این سند دارید، مشخصات او را ثبت کنید. این مرحله اختیاری است و
+              می‌توانید بدون افزودن موردی، به بارگذاری فایل‌ها بروید.
+            </p>
+          </header>
+
+          <form [formGroup]="documentsForm" (ngSubmit)="saveWitnessStep()">
+          <div class="form-block">
+            <div class="form-block__head">
+              <span class="form-block__num">۰۲</span>
+              <div>
+                <h2>مطلعین و گواهان <small>({{ witnessParties().length | faNum }})</small></h2>
+                <p>افزودن چند مطلع یا گواه مجاز است.</p>
+              </div>
+              <button type="button" class="btn btn--gold btn--sm form-head__action" (click)="openPartyModal('Witness')">
+                <app-icon name="plus" [size]="15" />
+                افزودن مطلع
+              </button>
+            </div>
+
+            <div class="form-block__body">
+              @if (witnessParties().length) {
+                <div class="plaintiff-list">
+                  @for (p of witnessParties(); track $index; let i = $index) {
+                    <div class="plaintiff-card">
+                      <span class="plaintiff-card__avatar">{{ (p.firstName || p.companyName || 'م').charAt(0) }}</span>
+                      <div class="plaintiff-card__text">
+                        <strong>
+                          {{ p.firstName ? p.firstName + ' ' + p.lastName : p.companyName }}
+                          <span class="plaintiff-card__self">مطلع/گواه</span>
+                        </strong>
+                        <small>
+                          {{ p.nationalCode ? 'کد ملی ' + fa(p.nationalCode) : 'شناسه ملی ' + fa(p.legalId || '—') }}{{ p.mobile ? ' · ' + fa(p.mobile) : '' }}
+                        </small>
+                        @if (p.address) {
+                          <small>{{ p.address }}</small>
+                        }
+                      </div>
+                      <button type="button" class="icon-btn" (click)="openPartyModal('Witness', i)" aria-label="ویرایش">
+                        <app-icon name="pen" [size]="15" />
+                      </button>
+                      <button type="button" class="icon-btn" (click)="removeParty('Witness', i)" aria-label="حذف">
+                        <app-icon name="x" [size]="16" />
+                      </button>
+                    </div>
+                  }
+                </div>
+              } @else {
+                <div class="plaintiff-empty">
+                  <app-icon name="users" [size]="22" />
+                  <span>مطلع یا گواهی ثبت نشده است. اگر دارید، با دکمهٔ «افزودن مطلع» اضافه کنید؛ این مرحله اختیاری است.</span>
+                </div>
+              }
+            </div>
+
+            <div class="form-block__body">
+              <div class="form-row form-row--stack">
+                <label class="form-row__label" for="otherDocuments">سایر مستندات</label>
+                <div class="form-row__control">
+                  <textarea
+                    id="otherDocuments"
+                    class="textarea"
+                    rows="3"
+                    formControlName="otherDocuments"
+                    placeholder="فهرست سایر مدارک، دلایل و مستندات خود را بنویسید..."
+                  ></textarea>
+                  <span class="form-row__hint">هر مدرک یا دلیل دیگری که در این سند به آن استناد می‌کنید.</span>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <label class="form-row__label">نظریه کارشناس</label>
+                <div class="form-row__control">
+                  <label class="checkbox">
+                    <input type="checkbox" formControlName="expertOpinionRequested" />
+                    درخواست نظریه کارشناس
+                  </label>
+                  <span class="form-row__hint">در صورت نیاز به ارجاع موضوع به کارشناس، این گزینه را انتخاب کنید.</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-foot">
+              <span class="form-foot__meta">مرحله ۲ از ۸ · مطلع و گواه</span>
+              <div class="form-foot__actions">
+                <button type="button" class="btn btn--ghost" (click)="goToStepThree('content')">مرحله قبل</button>
+                <button type="submit" class="btn btn--gold" [disabled]="saving()">
+                  {{ saving() ? 'در حال ثبت...' : 'ثبت و ادامه به فایل‌ها' }}
+                  @if (!saving()) {
+                    <app-icon name="arrow-left" [size]="17" />
+                  }
+                </button>
+              </div>
+            </div>
+          </div>
+          </form>
+        } @else {
+          <header class="workbench__head">
+            <span class="workbench__eyebrow">ضمائم · {{ documentTitle() }}</span>
+            <h1>فایل‌های پیوست</h1>
+            <p>مدارک و مستندات پشتیبان را بارگذاری کنید.</p>
+          </header>
+
+          <div class="form-block">
+            <div class="form-block__head">
+              <span class="form-block__num">۰۲</span>
+              <div>
+                <h2>فایل‌های پیوست</h2>
+                <p>JPG، PNG یا PDF · حداکثر ۵ مگابایت برای هر فایل.</p>
+              </div>
+            </div>
+
+            <div class="form-block__body">
+              @if (requiredDocSlots().length) {
+                <div class="required-docs">
+                  <div class="required-docs__head">
+                    <strong>مدارک اجباری وکیل / نماینده / قیم</strong>
+                    <small>
+                      برای هر وکیل، نماینده یا قیم باید یک مدرک با عنوان مشخص ضمیمه شود؛ بدون آن ثبت
+                      ضمائم انجام نمی‌شود.
+                    </small>
+                  </div>
+
+                  @for (slot of requiredDocSlots(); track slot.key) {
+                    <div class="required-doc" [class.required-doc--done]="slot.attachment">
+                      <span class="required-doc__icon">
+                        <app-icon [name]="slot.attachment ? 'check' : 'file-text'" [size]="16" />
+                      </span>
+                      <div class="required-doc__text">
+                        <strong>{{ slot.title }}</strong>
+                        @if (slot.attachment) {
+                          <small>{{ slot.attachment.fileName }} · {{ fileSize(slot.attachment.size) }}</small>
+                        } @else {
+                          <small class="required-doc__missing">این مدرک ضمیمه نشده است</small>
+                        }
+                      </div>
+                      @if (slot.attachment) {
+                        <a
+                          class="icon-btn"
+                          [href]="slot.attachment.url"
+                          target="_blank"
+                          rel="noopener"
+                          aria-label="مشاهده مدرک"
+                          title="مشاهده"
+                        >
+                          <app-icon name="eye" [size]="15" />
+                        </a>
+                        <button
+                          type="button"
+                          class="icon-btn"
+                          (click)="removeRequiredDoc(slot)"
+                          aria-label="حذف مدرک"
+                          title="حذف"
+                        >
+                          <app-icon name="trash" [size]="15" />
+                        </button>
+                      } @else {
+                        <label class="required-doc__pick">
+                          <app-icon name="upload" [size]="15" />
+                          بارگذاری
+                          <input
+                            type="file"
+                            hidden
+                            accept=".jpg,.jpeg,.png,.pdf"
+                            (change)="uploadRequiredDoc(slot, $event)"
+                          />
+                        </label>
+                      }
+                    </div>
+                  }
+                </div>
               }
 
-              @if (focusAttachments()) {
-                <div class="form-row form-row--stack">
-                  <label class="form-row__label">ضمائم</label>
+              <div class="form-row form-row--stack">
+                <label class="form-row__label">سایر ضمائم</label>
                 <div class="form-row__control">
                   <label
                     class="dropzone"
@@ -749,14 +954,21 @@
                     }
                   </label>
 
-                  @if (attachments().length) {
+                  @if (generalAttachments().length) {
                     <div class="attachments">
-                      @for (file of attachments(); track file.id) {
+                      @for (file of generalAttachments(); track file.id) {
                         <div class="attachment">
                           <span class="attachment__icon"><app-icon name="paperclip" [size]="16" /></span>
                           <div class="attachment__text">
-                            <strong>{{ file.fileName }}</strong>
-                            <small>{{ fileSize(file.size) }}</small>
+                            <input
+                              class="attachment__title"
+                              type="text"
+                              [value]="file.title || file.fileName"
+                              placeholder="عنوان ضمیمه"
+                              aria-label="عنوان ضمیمه"
+                              (change)="setAttachmentTitle(file, $any($event.target).value)"
+                            />
+                            <small>{{ file.fileName }} · {{ fileSize(file.size) }}</small>
                           </div>
                           <button type="button" class="icon-btn" (click)="removeAttachment(file.id)" aria-label="حذف">
                             <app-icon name="trash" [size]="15" />
@@ -767,38 +979,28 @@
                   }
                 </div>
               </div>
-              }
             </div>
 
             <div class="form-foot">
-              <span class="form-foot__meta">
-                {{ focusAttachments() ? 'مرحله ۲ از ۸ · ضمائم' : (step3HasPartyView() ? 'مرحله ۷ از ۸ · موضوع و شرح' : 'مرحله ۶ از ۸ · موضوع و شرح') }}
-              </span>
+              <span class="form-foot__meta">مرحله ۲ از ۸ · فایل‌های پیوست</span>
               <div class="form-foot__actions">
-                <button type="button" class="btn btn--ghost" (click)="focusAttachments() ? goToStepThree('content') : backFromContent()">مرحله قبل</button>
-                <button type="submit" class="btn btn--gold" [disabled]="saving()">
-                  @if (saving()) {
-                    در حال ثبت...
-                  } @else if (focusAttachments()) {
-                    ثبت ضمائم و ادامه
-                    <app-icon name="arrow-left" [size]="17" />
-                  } @else {
-                    ثبت موضوع و ادامه به ضمائم
+                <button type="button" class="btn btn--ghost" (click)="goToStage2('witnesses')">مرحله قبل</button>
+                <button type="button" class="btn btn--gold" [disabled]="saving()" (click)="saveAttachmentsStep()">
+                  {{ saving() ? 'در حال ثبت...' : 'ثبت ضمائم و ادامه' }}
+                  @if (!saving()) {
                     <app-icon name="arrow-left" [size]="17" />
                   }
                 </button>
               </div>
             </div>
           </div>
-        </form>
+        }
       }
 
       @if (step() === 4) {
-        <app-request-detail
-          [embedded]="true"
-          [showAction]="false"
-          (loaded)="onDetailLoaded($event)"
-        />
+        @if (requestId(); as rid) {
+          <app-petition-document [requestId]="rid" />
+        }
 
         <div class="form-foot stage-foot">
           <span class="form-foot__meta">مرحله ۳ از ۸ · جزئیات و پیش‌نمایش</span>

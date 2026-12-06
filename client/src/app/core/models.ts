@@ -148,6 +148,7 @@ export interface Attachment {
   size: number;
   url: string;
   contentType: string;
+  title?: string | null;
   createdAt: string;
 }
 
@@ -228,6 +229,8 @@ export interface RequestDetail {
   agents: RequestAgent[];
   claims: RequestClaim[];
   complaintSubjects: RequestComplaintSubject[];
+  otherDocuments?: string;
+  expertOpinionRequested: boolean;
 }
 
 export type RequestPartyRoleKind = 'Defendant' | 'Witness';

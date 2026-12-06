@@ -101,6 +101,21 @@ BEGIN
     EXEC(N'ALTER TABLE [Users] ADD [IdentityVerifiedAt] datetime2 NULL');
 END
 
+IF COL_LENGTH(N'Requests', N'OtherDocuments') IS NULL
+BEGIN
+    EXEC(N'ALTER TABLE [Requests] ADD [OtherDocuments] nvarchar(max) NULL');
+END
+
+IF COL_LENGTH(N'Requests', N'ExpertOpinionRequested') IS NULL
+BEGIN
+    EXEC(N'ALTER TABLE [Requests] ADD [ExpertOpinionRequested] bit NOT NULL CONSTRAINT [DF_Requests_ExpertOpinionRequested] DEFAULT 0');
+END
+
+IF COL_LENGTH(N'Attachments', N'Title') IS NULL
+BEGIN
+    EXEC(N'ALTER TABLE [Attachments] ADD [Title] nvarchar(200) NULL');
+END
+
 IF OBJECT_ID(N'[IdentityVerifications]', N'U') IS NULL
 BEGIN
     CREATE TABLE [IdentityVerifications] (

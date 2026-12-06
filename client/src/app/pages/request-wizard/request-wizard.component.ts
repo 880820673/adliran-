@@ -13,6 +13,8 @@ import {
   RequestKind,
   RequestPartyTypeKind,
   SaveAgent,
+  SaveClaim,
+  SaveComplaintSubject,
   SaveParty,
   SaveRequestDetails,
 } from '../../core/models';
@@ -36,6 +38,7 @@ import { ContactModalComponent } from '../../shared/contact-modal.component';
 import { IconComponent } from '../../shared/icon.component';
 import { SimpleEditorComponent } from '../../shared/simple-editor.component';
 import { FaNumberPipe } from '../../shared/pipes';
+import { PetitionDocumentComponent } from '../../shared/petition-document.component';
 import { RequestDetailComponent } from '../request-detail/request-detail.component';
 
 export interface PartyDraft {
@@ -104,6 +107,15 @@ export interface AgentDraft {
   plaintiffNationalCodes: string[];
 }
 
+/** مدرک اجباری هر وکیل/نماینده/قیم در مرحلهٔ ضمائم. */
+export interface RequiredDocSlot {
+  key: string;
+  role: AgentDraft['role'];
+  roleLabel: string;
+  title: string;
+  attachment: Attachment | null;
+}
+
 function emptyAgent(role: AgentDraft['role']): AgentDraft {
   return {
     role,
@@ -149,7 +161,7 @@ function emptyParty(role: 'Defendant' | 'Witness'): PartyDraft {
 
 @Component({
   selector: 'app-request-wizard',
-  imports: [ReactiveFormsModule, ContactModalComponent, IconComponent, FaNumberPipe, RequestDetailComponent, SimpleEditorComponent],
+  imports: [ReactiveFormsModule, ContactModalComponent, IconComponent, FaNumberPipe, RequestDetailComponent, SimpleEditorComponent, PetitionDocumentComponent],
   templateUrl: './request-wizard.component.html',
   styleUrl: './request-wizard.component.scss',
 })
@@ -166,9 +178,11 @@ export class RequestWizardComponent implements OnInit {
   readonly step = signal(1);
   readonly mapOpen = signal(true);
   readonly focusAttachments = signal(false);
+  /** دو زیرمرحلهٔ «ضمائم»: ثبت مطلع و گواه، سپس فایل‌های پیوست. */
+  readonly stage2View = signal<'witnesses' | 'files'>('witnesses');
   readonly stageBoxes = [
     { n: 1, title: 'ثبت اطلاعات درخواست', hint: 'اسناد، خواهان‌ها، طرف مقابل، وکیل، نماینده، قیم و شرح', steps: [1, 2, 3] },
-    { n: 2, title: 'ضمائم', hint: 'بارگذاری مدارک و مستندات پشتیبان', steps: [3], focus: 'attachments' },
+    { n: 2, title: 'ضمائم', hint: 'ثبت مطلع و گواه، سپس بارگذاری فایل‌های پیوست', steps: [3], focus: 'attachments' },
     { n: 3, title: 'جزئیات و پیش‌نمایش', hint: 'بازبینی اطلاعات پیش از پرداخت', steps: [4] },
     { n: 4, title: 'پرداخت جهت ارسال', hint: 'ارسال به دفاتر قضایی', steps: [5] },
     { n: 5, title: 'بررسی دفتر', hint: 'پذیرش و بررسی دفتر قضایی', steps: [6] },
@@ -456,6 +470,32 @@ export class RequestWizardComponent implements OnInit {
 
   readonly guardianAgents = computed(() => this.agents().filter((a) => a.role === 'Guardian'));
 
+  /** برای هر وکیل/نماینده/قیم یک مدرک با عنوان مشخص در ضمائم لازم است. */
+  readonly requiredDocSlots = computed<RequiredDocSlot[]>(() => {
+    const attachments = this.attachments();
+    return this.agents().map((agent, index) => {
+      const roleLabel =
+        agent.role === 'Lawyer' ? 'وکیل' : agent.role === 'Representative' ? 'نماینده' : 'قیم';
+      const prefix =
+        agent.role === 'Lawyer'
+          ? 'وکالت‌نامه وکیل'
+          : agent.role === 'Representative'
+            ? 'مدارک نمایندگی'
+            : 'مدارک قیمومت';
+      const name = `${agent.firstName} ${agent.lastName}`.trim();
+      const title = name ? `${prefix} — ${name}` : prefix;
+      const attachment =
+        attachments.find((item) => (item.title ?? '').trim() === title) ?? null;
+      return { key: `${agent.role}-${index}`, role: agent.role, roleLabel, title, attachment };
+    });
+  });
+
+  /** ضمائم عمومی (به‌جز مدارک اجباری وکیل/نماینده/قیم). */
+  readonly generalAttachments = computed(() => {
+    const requiredTitles = new Set(this.requiredDocSlots().map((slot) => slot.title));
+    return this.attachments().filter((item) => !requiredTitles.has((item.title ?? '').trim()));
+  });
+
   readonly maxContentLength = computed(() => (this.kind() === 'Layeh' ? 30000 : 10000));
 
   readonly defendantParties = computed(() => this.parties().filter((p) => p.role === 'Defendant'));
@@ -488,6 +528,12 @@ export class RequestWizardComponent implements OnInit {
     noOfficeCode: [false],
     powerOfAttorneyUrl: [''],
     representativeDocUrl: [''],
+  });
+
+  /** سایر مستندات و درخواست نظریه کارشناس — در زیرمرحلهٔ «مطلع و گواه» از ضمائم. */
+  readonly documentsForm = this.fb.nonNullable.group({
+    otherDocuments: [''],
+    expertOpinionRequested: [false],
   });
 
   readonly applicantValue = toSignal(this.applicantForm.valueChanges, {
@@ -576,6 +622,9 @@ export class RequestWizardComponent implements OnInit {
         const requested = this.normalizeStep(Number(params.get('step') ?? 2));
         this.step.set(requested);
         this.focusAttachments.set(this.route.snapshot.queryParamMap.get('focus') === 'attachments');
+        this.stage2View.set(
+          this.route.snapshot.queryParamMap.get('s2') === 'files' ? 'files' : 'witnesses',
+        );
         this.mapOpen.set(this.route.snapshot.queryParamMap.get('view') !== 'form');
         this.loadLookups();
         this.loadContacts();
@@ -585,7 +634,11 @@ export class RequestWizardComponent implements OnInit {
 
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
       if (this.route.snapshot.paramMap.get('id') && this.step() === 3) {
-        this.focusAttachments.set(params.get('focus') === 'attachments');
+        const focus = params.get('focus') === 'attachments';
+        this.focusAttachments.set(focus);
+        if (focus) {
+          this.stage2View.set(params.get('s2') === 'files' ? 'files' : 'witnesses');
+        }
       }
     });
   }
@@ -625,6 +678,10 @@ export class RequestWizardComponent implements OnInit {
           noOfficeCode: !detail.officeCode,
           powerOfAttorneyUrl: detail.powerOfAttorneyUrl ?? '',
           representativeDocUrl: detail.representativeDocUrl ?? '',
+        });
+        this.documentsForm.patchValue({
+          otherDocuments: detail.otherDocuments ?? '',
+          expertOpinionRequested: detail.expertOpinionRequested ?? false,
         });
 
         this.caseForm.patchValue({
@@ -843,19 +900,20 @@ export class RequestWizardComponent implements OnInit {
     }
     if (!this.canOpenStage(box)) return;
 
-    const current = this.step();
-    const target =
-      box.focus === 'attachments'
-        ? 3
-        : box.steps[0] === 1 && current >= 1 && current <= 3
-          ? current
-          : box.steps[0];
+    const target = box.focus === 'attachments' ? 3 : box.steps[0];
 
     this.mapOpen.set(false);
+    const stage2 = this.focusAttachments() ? this.stage2View() : 'witnesses';
     this.focusAttachments.set(box.focus === 'attachments');
-    void this.router.navigate(['/requests', id, 'wizard', target], {
-      queryParams: box.focus ? { focus: box.focus } : {},
-    });
+    if (box.focus === 'attachments') {
+      this.stage2View.set(stage2);
+    }
+    const queryParams: Record<string, string> = { view: 'form' };
+    if (box.focus === 'attachments') {
+      queryParams['focus'] = 'attachments';
+      queryParams['s2'] = stage2;
+    }
+    void this.router.navigate(['/requests', id, 'wizard', target], { queryParams });
   }
 
   goToStep(step: number) {
@@ -877,6 +935,10 @@ export class RequestWizardComponent implements OnInit {
       noOfficeCode: false,
       powerOfAttorneyUrl: '',
       representativeDocUrl: '',
+    });
+    this.documentsForm.reset({
+      otherDocuments: '',
+      expertOpinionRequested: false,
     });
     this.contentForm.reset({ subject: '', content: '' });
     this.caseForm.reset({
@@ -1026,16 +1088,9 @@ export class RequestWizardComponent implements OnInit {
   onFiles(files: FileList | null) {
     if (!files?.length) return;
     for (const file of Array.from(files)) {
-      if (file.size > 5 * 1024 * 1024) {
-        this.toast.error(`حجم فایل «${file.name}» بیشتر از ۵ مگابایت است.`);
-        continue;
-      }
-      if (!/\.(jpg|jpeg|png|pdf)$/i.test(file.name)) {
-        this.toast.error(`فرمت فایل «${file.name}» مجاز نیست.`);
-        continue;
-      }
+      if (!this.validateUpload(file)) continue;
       this.uploading.set(true);
-      this.api.upload(file).subscribe({
+      this.api.upload(file, file.name).subscribe({
         next: (attachment) => {
           this.uploading.set(false);
           this.attachments.update((items) => [...items, attachment]);
@@ -1046,6 +1101,66 @@ export class RequestWizardComponent implements OnInit {
         },
       });
     }
+  }
+
+  /** بارگذاری مدرک اجباری مربوط به یک وکیل/نماینده/قیم با عنوان ثابت. */
+  uploadRequiredDoc(slot: RequiredDocSlot, event: Event) {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file || !this.validateUpload(file)) return;
+
+    this.uploading.set(true);
+    this.api.upload(file, slot.title).subscribe({
+      next: (attachment) => {
+        this.uploading.set(false);
+        this.attachments.update((items) => [
+          ...items.filter((item) => (item.title ?? '').trim() !== slot.title),
+          attachment,
+        ]);
+        this.toast.success('مدرک ضمیمه شد.');
+      },
+      error: (error) => {
+        this.uploading.set(false);
+        this.toast.error(error?.error?.message ?? 'بارگذاری فایل انجام نشد.');
+      },
+    });
+  }
+
+  removeRequiredDoc(slot: RequiredDocSlot) {
+    if (!slot.attachment) return;
+    const id = slot.attachment.id;
+    this.attachments.update((items) => items.filter((item) => item.id !== id));
+  }
+
+  /** تغییر عنوان یک ضمیمه و ذخیرهٔ آن روی سرور. */
+  setAttachmentTitle(file: Attachment, value: string) {
+    const title = value.trim() || null;
+    this.attachments.update((items) =>
+      items.map((item) => (item.id === file.id ? { ...item, title } : item)),
+    );
+    this.api.updateAttachmentTitle(file.id, title).subscribe({
+      next: (updated) => {
+        this.attachments.update((items) =>
+          items.map((item) => (item.id === updated.id ? updated : item)),
+        );
+      },
+      error: (error) => {
+        this.toast.error(error?.error?.message ?? 'ثبت عنوان مدرک انجام نشد.');
+      },
+    });
+  }
+
+  private validateUpload(file: File): boolean {
+    if (file.size > 5 * 1024 * 1024) {
+      this.toast.error(`حجم فایل «${file.name}» بیشتر از ۵ مگابایت است.`);
+      return false;
+    }
+    if (!/\.(jpg|jpeg|png|pdf)$/i.test(file.name)) {
+      this.toast.error(`فرمت فایل «${file.name}» مجاز نیست.`);
+      return false;
+    }
+    return true;
   }
 
   onFileInput(event: Event) {
@@ -1107,15 +1222,10 @@ export class RequestWizardComponent implements OnInit {
             }
 
             this.saving.set(false);
-            if (this.focusAttachments()) {
-              this.toast.success('ضمائم ثبت شد. لطفاً اطلاعات را بررسی و پرداخت را انجام دهید.');
-              void this.router.navigate(['/requests', id, 'wizard', 4]);
-              return;
-            }
-            this.toast.success('موضوع و شرح ثبت شد. اکنون ضمائم و مدارک پشتیبان را اضافه کنید.');
-            this.focusAttachments.set(true);
+            this.toast.success('موضوع و شرح ثبت شد. اکنون مطلع و گواه را اضافه کنید.');
+            this.stage2View.set('witnesses');
             void this.router.navigate(['/requests', id, 'wizard', 3], {
-              queryParams: { focus: 'attachments' },
+              queryParams: { focus: 'attachments', s2: 'witnesses' },
             });
           },
           error: (error) => {
@@ -1169,6 +1279,8 @@ export class RequestWizardComponent implements OnInit {
 
     const details: SaveRequestDetails = {
       parties: [...plaintiffParties, ...this.parties().map((p) => this.toSaveParty(p))],
+      claims: this.claimsPayload(),
+      ...(this.kind() === 'Shekvaieh' ? { complaintSubjects: this.complaintSubjectsPayload() } : {}),
     };
 
     if (this.kind() === 'Layeh') {
@@ -1271,6 +1383,16 @@ export class RequestWizardComponent implements OnInit {
     void this.router.navigate(['/requests', id, 'wizard', 3]);
   }
 
+  goToStage2(view: 'witnesses' | 'files') {
+    const id = this.requestId();
+    if (!id || !this.canVisitStep(3)) return;
+    this.stage2View.set(view);
+    this.focusAttachments.set(true);
+    void this.router.navigate(['/requests', id, 'wizard', 3], {
+      queryParams: { focus: 'attachments', s2: view },
+    });
+  }
+
   backFromContent() {
     this.step3View.set('guardian');
   }
@@ -1304,6 +1426,106 @@ export class RequestWizardComponent implements OnInit {
     return true;
   }
 
+  /** زیرمرحلهٔ اول ضمائم: ثبت مطلع و گواه (اختیاری) و رفتن به بارگذاری فایل‌ها. */
+  saveWitnessStep() {
+    const id = this.requestId();
+    if (!id) return;
+
+    const plaintiffParties: SaveParty[] = this.plaintiffs().map((p) => ({
+      role: 'Plaintiff',
+      type: 'NaturalIranian',
+      firstName: p.firstName || null,
+      lastName: p.lastName || null,
+      nationalCode: p.nationalCode || null,
+      mobile: p.mobile || null,
+    }));
+
+    this.saving.set(true);
+    this.api
+      .saveDetails(id, {
+        parties: [...plaintiffParties, ...this.parties().map((p) => this.toSaveParty(p))],
+        claims: this.claimsPayload(),
+        ...(this.kind() === 'Shekvaieh' ? { complaintSubjects: this.complaintSubjectsPayload() } : {}),
+      })
+      .subscribe({
+        next: () => {
+          const docs = this.documentsForm.getRawValue();
+          this.api
+            .saveDocuments(id, {
+              otherDocuments: docs.otherDocuments.trim() || null,
+              expertOpinionRequested: docs.expertOpinionRequested,
+            })
+            .subscribe({
+              next: () => {
+                this.saving.set(false);
+                this.toast.success('مطلع و گواه ثبت شد. اکنون فایل‌های پیوست را بارگذاری کنید.');
+                this.goToStage2('files');
+              },
+              error: (error) => {
+                this.saving.set(false);
+                this.toast.error(error?.error?.message ?? 'ثبت سایر مستندات انجام نشد.');
+              },
+            });
+        },
+        error: (error) => {
+          this.saving.set(false);
+          this.toast.error(error?.error?.message ?? 'ثبت مطلع و گواه انجام نشد.');
+        },
+      });
+  }
+
+  /** زیرمرحلهٔ دوم ضمائم: ثبت فایل‌های پیوست و رفتن به پیش‌نمایش. */
+  saveAttachmentsStep() {
+    const id = this.requestId();
+    if (!id) return;
+
+    const missing = this.requiredDocSlots().filter((slot) => !slot.attachment);
+    if (missing.length) {
+      this.toast.error(`این مدرک ضمیمه نشده است: ${missing[0].title}`);
+      return;
+    }
+
+    const detail = this.request();
+    const value = this.contentForm.getRawValue();
+    const subject = value.subject || detail?.subject || this.documentTitle();
+    const content = value.content || detail?.content || '';
+    const isRevision = detail?.status === 'NeedsRevision';
+
+    this.saving.set(true);
+    this.api
+      .saveContent(id, {
+        subject,
+        content,
+        attachmentIds: this.attachments().map((item) => item.id),
+      })
+      .subscribe({
+        next: () => {
+          if (isRevision) {
+            this.api.resubmit(id).subscribe({
+              next: () => {
+                this.saving.set(false);
+                this.toast.success('اصلاحات ثبت شد و درخواست برای بازبینی مجدد به دفتر قضایی ارسال شد.');
+                void this.router.navigate(['/requests', id, 'wizard', 6]);
+              },
+              error: (error) => {
+                this.saving.set(false);
+                this.toast.error(error?.error?.message ?? 'ارسال مجدد درخواست انجام نشد.');
+              },
+            });
+            return;
+          }
+
+          this.saving.set(false);
+          this.toast.success('ضمائم ثبت شد. لطفاً اطلاعات را بررسی و پرداخت را انجام دهید.');
+          void this.router.navigate(['/requests', id, 'wizard', 4]);
+        },
+        error: (error) => {
+          this.saving.set(false);
+          this.toast.error(error?.error?.message ?? 'ثبت ضمائم انجام نشد.');
+        },
+      });
+  }
+
   saveStepTwo() {
     const id = this.requestId();
     if (!id) return;
@@ -1326,6 +1548,8 @@ export class RequestWizardComponent implements OnInit {
     this.api
       .saveDetails(id, {
         parties: [...plaintiffParties, ...this.parties().map((p) => this.toSaveParty(p))],
+        claims: this.claimsPayload(),
+        ...(this.kind() === 'Shekvaieh' ? { complaintSubjects: this.complaintSubjectsPayload() } : {}),
       })
       .subscribe({
         next: () => {
@@ -1441,6 +1665,27 @@ export class RequestWizardComponent implements OnInit {
 
   plaintiffIsSelf(nationalCode: string) {
     return this.auth.user()?.nationalCode === nationalCode;
+  }
+
+  /** خواسته‌ها و موضوعات شکایت در همان درخواست ذخیره‌سازی می‌شوند (بدون تغییر مرحله). */
+  private claimsPayload(): SaveClaim[] {
+    return this.claims().map((claim) => ({
+      subject: claim.subject,
+      description: claim.description || null,
+      costType: claim.costType,
+      amount: claim.amount,
+    }));
+  }
+
+  private complaintSubjectsPayload(): SaveComplaintSubject[] {
+    return this.complaintSubjects().map((subject) => ({
+      subject: subject.subject,
+      crimeDate: subject.crimeDate || null,
+      provinceId: subject.provinceId,
+      cityId: subject.cityId,
+      place: subject.place || null,
+      financialLoss: subject.financialLoss,
+    }));
   }
 
   private toSaveParty(p: PartyDraft): SaveParty {

@@ -147,6 +147,19 @@
 
         <div class="content-box content-box--preview">{{ d.content || 'محتوایی برای این درخواست ثبت نشده است.' }}</div>
 
+        @if (d.otherDocuments || d.expertOpinionRequested) {
+          <div class="info-grid info-grid--compact">
+            <div class="info-field info-field--full">
+              <small>سایر مستندات</small>
+              <strong>{{ d.otherDocuments || '-' }}</strong>
+            </div>
+            <div class="info-field">
+              <small>نظریه کارشناس</small>
+              <strong>{{ d.expertOpinionRequested ? 'درخواست شده' : 'درخواست نشده' }}</strong>
+            </div>
+          </div>
+        }
+
         @if (d.revisionNote) {
           <div class="notice notice--warning">
             <app-icon name="alert-triangle" [size]="16" />

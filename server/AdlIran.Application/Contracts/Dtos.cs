@@ -73,7 +73,9 @@ public record ContactDto(
     string? Address,
     DateTime CreatedAt);
 
-public record AttachmentDto(Guid Id, string FileName, long Size, string Url, string ContentType, DateTime CreatedAt);
+public record AttachmentDto(Guid Id, string FileName, long Size, string Url, string ContentType, DateTime CreatedAt, string? Title);
+
+public record UpdateAttachmentTitleDto(string? Title);
 
 public record RequestEventDto(Guid Id, string Title, string? Description, string? Actor, DateTime CreatedAt);
 
@@ -144,7 +146,9 @@ public record RequestDetailDto(
     List<RequestPartyDto> Parties,
     List<RequestAgentDto> Agents,
     List<RequestClaimDto> Claims,
-    List<RequestComplaintSubjectDto> ComplaintSubjects);
+    List<RequestComplaintSubjectDto> ComplaintSubjects,
+    string? OtherDocuments,
+    bool ExpertOpinionRequested);
 
 public record CitizenTicketDto(
     Guid Id,
@@ -173,11 +177,14 @@ public record DashboardDto(
     int OpenRequests,
     long WalletBalance);
 
-public record CreateRequestDto(RequestKind Kind, ApplicantType ApplicantType, string? OfficeCode, string? PowerOfAttorneyUrl, string? RepresentativeDocUrl);
+public record CreateRequestDto(RequestKind Kind, ApplicantType ApplicantType, string? OfficeCode, string? PowerOfAttorneyUrl, string? RepresentativeDocUrl, string? OtherDocuments = null, bool ExpertOpinionRequested = false);
 
 public record SaveContactsDto(List<Guid> ContactIds);
 
 public record SaveContentDto(string Subject, string Content, List<Guid> AttachmentIds);
+
+/// <summary>ذخیرهٔ فیلدهای مرحلهٔ اول (سایر مستندات و درخواست نظریه کارشناس).</summary>
+public record SaveDocumentsDto(string? OtherDocuments, bool ExpertOpinionRequested);
 
 // ————— داده‌های ساختاری هر خدمت (لایحه، دادخواست، شکوائیه) —————
 

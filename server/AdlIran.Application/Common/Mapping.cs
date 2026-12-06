@@ -63,7 +63,8 @@ public static class Mapping
         attachment.Size,
         attachment.Url,
         attachment.ContentType,
-        attachment.CreatedAt);
+        attachment.CreatedAt,
+        attachment.Title);
 
     public static RequestSummaryDto ToSummary(this Request request)
     {
@@ -203,7 +204,9 @@ public static class Mapping
             request.Parties.OrderBy(p => p.SortOrder).Select(p => p.ToDto()).ToList(),
             request.Agents.OrderBy(a => a.SortOrder).Select(a => a.ToDto()).ToList(),
             request.Claims.OrderBy(c => c.SortOrder).Select(c => c.ToDto()).ToList(),
-            request.ComplaintSubjects.OrderBy(c => c.SortOrder).Select(c => c.ToDto()).ToList());
+            request.ComplaintSubjects.OrderBy(c => c.SortOrder).Select(c => c.ToDto()).ToList(),
+            request.OtherDocuments,
+            request.ExpertOpinionRequested);
     }
 
     public static OfficeTicketSummaryDto ToSummary(this OfficeTicket ticket) => new(

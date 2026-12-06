@@ -100,6 +100,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             .WithMany()
             .HasForeignKey(rc => rc.ContactId);
 
+        modelBuilder.Entity<Attachment>()
+            .Property(a => a.Title)
+            .HasMaxLength(200);
+
         modelBuilder.Entity<RequestAttachment>()
             .HasKey(ra => new { ra.RequestId, ra.AttachmentId });
 

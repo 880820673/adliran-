@@ -119,12 +119,18 @@ export class ApiService {
     officeCode?: string;
     powerOfAttorneyUrl?: string;
     representativeDocUrl?: string;
+    otherDocuments?: string;
+    expertOpinionRequested?: boolean;
   }) {
     return this.http.post<RequestDetail>(`${API_BASE}/requests`, payload);
   }
 
   saveContacts(requestId: string, contactIds: string[]) {
     return this.http.put<RequestDetail>(`${API_BASE}/requests/${requestId}/contacts`, { contactIds });
+  }
+
+  saveDocuments(requestId: string, payload: { otherDocuments?: string | null; expertOpinionRequested: boolean }) {
+    return this.http.put<RequestDetail>(`${API_BASE}/requests/${requestId}/documents`, payload);
   }
 
   saveContent(requestId: string, payload: { subject: string; content: string; attachmentIds: string[] }) {
@@ -155,10 +161,15 @@ export class ApiService {
     return this.http.delete<void>(`${API_BASE}/contacts/${id}`);
   }
 
-  upload(file: File) {
+  upload(file: File, title?: string) {
     const data = new FormData();
     data.append('file', file);
+    if (title?.trim()) data.append('title', title.trim());
     return this.http.post<Attachment>(`${API_BASE}/uploads`, data);
+  }
+
+  updateAttachmentTitle(id: string, title: string | null) {
+    return this.http.put<Attachment>(`${API_BASE}/attachments/${id}/title`, { title });
   }
 
   verificationStatus() {

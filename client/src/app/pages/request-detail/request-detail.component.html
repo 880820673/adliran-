@@ -335,6 +335,18 @@
           <strong>{{ req.subject || 'ثبت نشده' }}</strong>
         </div>
         <div class="content-box content-box--preview" [innerHTML]="req.content || 'محتوایی برای این درخواست ثبت نشده است.'"></div>
+        @if (req.otherDocuments || req.expertOpinionRequested) {
+          <div class="info-grid">
+            <div class="info-field info-field--full">
+              <small>سایر مستندات</small>
+              <strong>{{ req.otherDocuments || '-' }}</strong>
+            </div>
+            <div class="info-field">
+              <small>نظریه کارشناس</small>
+              <strong>{{ req.expertOpinionRequested ? 'درخواست شده' : 'درخواست نشده' }}</strong>
+            </div>
+          </div>
+        }
         <div class="preview-card__files">
           <span class="preview-card__files-title">
             <app-icon name="paperclip" [size]="14" />

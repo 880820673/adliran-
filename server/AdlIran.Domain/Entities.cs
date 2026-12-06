@@ -104,6 +104,8 @@ public class Request
     public string? RepresentativeDocUrl { get; set; }
     public string? Subject { get; set; }
     public string? Content { get; set; }
+    public string? OtherDocuments { get; set; }
+    public bool ExpertOpinionRequested { get; set; }
     public RequestStatus Status { get; set; } = RequestStatus.Draft;
     public int CurrentStep { get; set; } = 1;
     public long Amount { get; set; }
@@ -181,6 +183,7 @@ public class Attachment
     public string ContentType { get; set; } = string.Empty;
     public long Size { get; set; }
     public string Url { get; set; } = string.Empty;
+    public string? Title { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }
 

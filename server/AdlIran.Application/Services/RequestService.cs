@@ -47,12 +47,12 @@ public class RequestService(IApplicationDbContext db, BaleNotificationService no
     {
         if (request.ApplicantType == ApplicantType.Lawyer && string.IsNullOrWhiteSpace(request.PowerOfAttorneyUrl))
         {
-            throw AppErrors.BadRequest("Ø¨Ø±Ø§ÛŒ Ø¯Ø±Ø®ÙˆØ§Ø³Øª Ø¨Ù‡â€ŒØ¹Ù†ÙˆØ§Ù† ÙˆÚ©ÛŒÙ„ØŒ Ø¨Ø§Ø±Ú¯Ø°Ø§Ø±ÛŒ ØªØµÙˆÛŒØ± ÙˆÚ©Ø§Ù„Øªâ€ŒÙ†Ø§Ù…Ù‡ Ø§Ù„Ø²Ø§Ù…ÛŒ Ø§Ø³Øª.");
+            throw AppErrors.BadRequest("برای درخواست به‌عنوان وکیل، بارگذاری تصویر وکالت‌نامه الزامی است.");
         }
 
         if (request.ApplicantType == ApplicantType.Representative && string.IsNullOrWhiteSpace(request.RepresentativeDocUrl))
         {
-            throw AppErrors.BadRequest("Ø¨Ø±Ø§ÛŒ Ø¯Ø±Ø®ÙˆØ§Ø³Øª Ø¨Ù‡â€ŒØ¹Ù†ÙˆØ§Ù† Ù†Ù…Ø§ÛŒÙ†Ø¯Ù‡ØŒ Ø¨Ø§Ø±Ú¯Ø°Ø§Ø±ÛŒ ÙØ§ÛŒÙ„ Ù†Ù…Ø§ÛŒÙ†Ø¯Ú¯ÛŒ Ø§Ù„Ø²Ø§Ù…ÛŒ Ø§Ø³Øª.");
+            throw AppErrors.BadRequest("برای درخواست به‌عنوان نماینده، بارگذاری فایل نمایندگی الزامی است.");
         }
 
         var entity = new Request
@@ -63,6 +63,8 @@ public class RequestService(IApplicationDbContext db, BaleNotificationService no
             OfficeCode = request.OfficeCode,
             PowerOfAttorneyUrl = request.PowerOfAttorneyUrl,
             RepresentativeDocUrl = request.RepresentativeDocUrl,
+            OtherDocuments = Clean(request.OtherDocuments),
+            ExpertOpinionRequested = request.ExpertOpinionRequested,
             Amount = AmountFor(request.Kind),
             CurrentStep = 2,
             Status = RequestStatus.Draft,
@@ -72,8 +74,8 @@ public class RequestService(IApplicationDbContext db, BaleNotificationService no
         entity.Events.Add(new RequestEvent
         {
             RequestId = entity.Id,
-            Title = $"Ø«Ø¨Øª {Labels.Kind(entity.Kind)}",
-            Description = $"Ø¯Ø±Ø®ÙˆØ§Ø³Øª Ø¨Ø§ Ù†ÙˆØ¹ Ø¯Ø±Ø®ÙˆØ§Ø³Øªâ€ŒÚ©Ù†Ù†Ø¯Ù‡ Â«{Labels.Applicant(entity.ApplicantType)}Â» Ø§ÛŒØ¬Ø§Ø¯ Ø´Ø¯.",
+            Title = $"ثبت {Labels.Kind(entity.Kind)}",
+            Description = $"درخواست با نوع درخواست‌کننده «{Labels.Applicant(entity.ApplicantType)}» ایجاد شد.",
             Actor = actorName
         });
 
@@ -96,7 +98,7 @@ public class RequestService(IApplicationDbContext db, BaleNotificationService no
 
         if (entity.Status != RequestStatus.Draft && entity.Status != RequestStatus.NeedsRevision)
         {
-            throw AppErrors.BadRequest("Ø§ÛŒÙ† Ø¯Ø±Ø®ÙˆØ§Ø³Øª Ø¯ÛŒÚ¯Ø± Ù‚Ø§Ø¨Ù„ ÙˆÛŒØ±Ø§ÛŒØ´ Ù†ÛŒØ³Øª.");
+            throw AppErrors.BadRequest("این درخواست دیگر قابل ویرایش نیست.");
         }
 
         var validIds = await db.Contacts
@@ -106,7 +108,7 @@ public class RequestService(IApplicationDbContext db, BaleNotificationService no
 
         if (validIds.Count != request.ContactIds.Distinct().Count())
         {
-            throw AppErrors.BadRequest("ÛŒÚ©ÛŒ Ø§Ø² Ù…Ø®Ø§Ø·Ø¨ÛŒÙ† Ø§Ù†ØªØ®Ø§Ø¨â€ŒØ´Ø¯Ù‡ Ù…Ø¹ØªØ¨Ø± Ù†ÛŒØ³Øª.");
+            throw AppErrors.BadRequest("یکی از مخاطبین انتخاب‌شده معتبر نیست.");
         }
 
         db.RequestContacts.RemoveRange(entity.RequestContacts);
@@ -121,10 +123,33 @@ public class RequestService(IApplicationDbContext db, BaleNotificationService no
         db.RequestEvents.Add(new RequestEvent
         {
             RequestId = entity.Id,
-            Title = "Ø«Ø¨Øª Ù…Ø®Ø§Ø·Ø¨ÛŒÙ†",
-            Description = $"{validIds.Count} Ù…Ø®Ø§Ø·Ø¨ Ø¨Ø±Ø§ÛŒ Ø§ÛŒÙ† Ø¯Ø±Ø®ÙˆØ§Ø³Øª Ø«Ø¨Øª Ø´Ø¯.",
+            Title = "ثبت مخاطبین",
+            Description = $"{validIds.Count} مخاطب برای این درخواست ثبت شد.",
             Actor = actorName
         });
+
+        await db.SaveChangesAsync(cancellationToken);
+        return await LoadDetailAsync(entity.Id, cancellationToken);
+    }
+
+    public async Task<RequestDetailDto> SaveDocumentsAsync(Guid id, SaveDocumentsDto request, Guid userId, string? actorName, CancellationToken cancellationToken = default)
+    {
+        var entity = await db.Requests
+            .FirstOrDefaultAsync(r => r.Id == id && r.UserId == userId, cancellationToken);
+
+        if (entity is null)
+        {
+            throw AppErrors.NotFound();
+        }
+
+        if (entity.Status != RequestStatus.Draft && entity.Status != RequestStatus.NeedsRevision)
+        {
+            throw AppErrors.BadRequest("این درخواست دیگر قابل ویرایش نیست.");
+        }
+
+        entity.OtherDocuments = Clean(request.OtherDocuments);
+        entity.ExpertOpinionRequested = request.ExpertOpinionRequested;
+        entity.UpdatedAt = DateTime.UtcNow;
 
         await db.SaveChangesAsync(cancellationToken);
         return await LoadDetailAsync(entity.Id, cancellationToken);
@@ -143,12 +168,12 @@ public class RequestService(IApplicationDbContext db, BaleNotificationService no
 
         if (entity.Status != RequestStatus.Draft && entity.Status != RequestStatus.NeedsRevision)
         {
-            throw AppErrors.BadRequest("Ø§ÛŒÙ† Ø¯Ø±Ø®ÙˆØ§Ø³Øª Ø¯ÛŒÚ¯Ø± Ù‚Ø§Ø¨Ù„ ÙˆÛŒØ±Ø§ÛŒØ´ Ù†ÛŒØ³Øª.");
+            throw AppErrors.BadRequest("این درخواست دیگر قابل ویرایش نیست.");
         }
 
         if (string.IsNullOrWhiteSpace(request.Subject) || string.IsNullOrWhiteSpace(request.Content))
         {
-            throw AppErrors.BadRequest("Ù…ÙˆØ¶ÙˆØ¹ Ùˆ Ù…Ø­ØªÙˆØ§ÛŒ Ø¯Ø±Ø®ÙˆØ§Ø³Øª Ø§Ù„Ø²Ø§Ù…ÛŒ Ø§Ø³Øª.");
+            throw AppErrors.BadRequest("موضوع و محتوای درخواست الزامی است.");
         }
 
         var attachments = await db.Attachments
@@ -170,8 +195,8 @@ public class RequestService(IApplicationDbContext db, BaleNotificationService no
         db.RequestEvents.Add(new RequestEvent
         {
             RequestId = entity.Id,
-            Title = "Ø«Ø¨Øª Ù…ÙˆØ¶ÙˆØ¹ Ùˆ Ù…Ø­ØªÙˆØ§",
-            Description = $"Ù…ÙˆØ¶ÙˆØ¹ Â«{entity.Subject}Â» Ø«Ø¨Øª Ø´Ø¯.",
+            Title = "ثبت موضوع و محتوا",
+            Description = $"موضوع «{entity.Subject}» ثبت شد.",
             Actor = actorName
         });
 
@@ -195,7 +220,7 @@ public class RequestService(IApplicationDbContext db, BaleNotificationService no
 
         if (entity.Status != RequestStatus.Draft && entity.Status != RequestStatus.NeedsRevision)
         {
-            throw AppErrors.BadRequest("Ø§ÛŒÙ† Ø¯Ø±Ø®ÙˆØ§Ø³Øª Ø¯ÛŒÚ¯Ø± Ù‚Ø§Ø¨Ù„ ÙˆÛŒØ±Ø§ÛŒØ´ Ù†ÛŒØ³Øª.");
+            throw AppErrors.BadRequest("این درخواست دیگر قابل ویرایش نیست.");
         }
 
         var changed = new List<string>();
@@ -204,7 +229,7 @@ public class RequestService(IApplicationDbContext db, BaleNotificationService no
         {
             if (entity.Kind is not (RequestKind.Layeh or RequestKind.Dadkhast or RequestKind.Shekvaieh))
             {
-                throw AppErrors.BadRequest("Ø¨Ø®Ø´ Ø§Ø·Ù„Ø§Ø¹Ø§Øª Ù¾Ø±ÙˆÙ†Ø¯Ù‡ Ø¨Ø±Ø§ÛŒ Ø§ÛŒÙ† Ù†ÙˆØ¹ Ø¯Ø±Ø®ÙˆØ§Ø³Øª ØªØ¹Ø±ÛŒÙ Ù†Ø´Ø¯Ù‡ Ø§Ø³Øª.");
+                throw AppErrors.BadRequest("بخش اطلاعات پرونده برای این نوع درخواست تعریف نشده است.");
             }
 
             var info = entity.CaseInfo;
@@ -215,11 +240,11 @@ public class RequestService(IApplicationDbContext db, BaleNotificationService no
                 entity.CaseInfo = info;
             }
 
-            info.LookupMode = ParseEnum<CaseLookupMode>(caseInput.LookupMode, "Ù†Ø­ÙˆÙ‡ ÙˆØ§Ú©Ø´ÛŒ Ù¾Ø±ÙˆÙ†Ø¯Ù‡");
+            info.LookupMode = ParseEnum<CaseLookupMode>(caseInput.LookupMode, "نحوه واکشی پرونده");
             info.CaseNumber = Clean(caseInput.CaseNumber);
             info.CaseSubRow = Clean(caseInput.CaseSubRow);
             info.ArchiveNumber = Clean(caseInput.ArchiveNumber);
-            info.Category = ParseEnum<CaseCategory>(caseInput.Category, "Ù…ÙˆØ¶ÙˆØ¹ Ù¾Ø±ÙˆÙ†Ø¯Ù‡");
+            info.Category = ParseEnum<CaseCategory>(caseInput.Category, "موضوع پرونده");
             info.ProvinceId = caseInput.ProvinceId;
             info.CityId = caseInput.CityId;
             info.CourtName = Clean(caseInput.CourtName);
@@ -227,14 +252,14 @@ public class RequestService(IApplicationDbContext db, BaleNotificationService no
             info.PoliceCityId = caseInput.PoliceCityId;
             info.PoliceStation = Clean(caseInput.PoliceStation);
             info.UpdatedAt = DateTime.UtcNow;
-            changed.Add("Ø§Ø·Ù„Ø§Ø¹Ø§Øª Ù¾Ø±ÙˆÙ†Ø¯Ù‡");
+            changed.Add("اطلاعات پرونده");
         }
 
         if (request.Parties is { } partiesInput)
         {
             if (entity.Kind is not (RequestKind.Dadkhast or RequestKind.Shekvaieh or RequestKind.Layeh or RequestKind.Ekharnameh))
             {
-                throw AppErrors.BadRequest("Ø¨Ø®Ø´ Ø·Ø±Ùâ€ŒÙ‡Ø§ÛŒ Ø³Ù†Ø¯ Ø¨Ø±Ø§ÛŒ Ø§ÛŒÙ† Ù†ÙˆØ¹ Ø¯Ø±Ø®ÙˆØ§Ø³Øª ØªØ¹Ø±ÛŒÙ Ù†Ø´Ø¯Ù‡ Ø§Ø³Øª.");
+                throw AppErrors.BadRequest("بخش طرف‌های سند برای این نوع درخواست تعریف نشده است.");
             }
 
             db.RequestParties.RemoveRange(entity.Parties);
@@ -243,10 +268,10 @@ public class RequestService(IApplicationDbContext db, BaleNotificationService no
             var sortOrder = 0;
             foreach (var item in partiesInput)
             {
-                var role = ParseEnum<RequestPartyRole>(item.Role, "Ù†Ù‚Ø´ Ø·Ø±Ù Ø³Ù†Ø¯")
-                    ?? throw AppErrors.BadRequest("Ù†Ù‚Ø´ Ø·Ø±Ù Ø³Ù†Ø¯ Ø±Ø§ Ù…Ø´Ø®Øµ Ú©Ù†ÛŒØ¯.");
-                var type = ParseEnum<RequestPartyType>(item.Type, "Ù†ÙˆØ¹ Ø·Ø±Ù Ø³Ù†Ø¯")
-                    ?? throw AppErrors.BadRequest("Ù†ÙˆØ¹ Ø·Ø±Ù Ø³Ù†Ø¯ Ø±Ø§ Ù…Ø´Ø®Øµ Ú©Ù†ÛŒØ¯.");
+                var role = ParseEnum<RequestPartyRole>(item.Role, "نقش طرف سند")
+                    ?? throw AppErrors.BadRequest("نقش طرف سند را مشخص کنید.");
+                var type = ParseEnum<RequestPartyType>(item.Type, "نوع طرف سند")
+                    ?? throw AppErrors.BadRequest("نوع طرف سند را مشخص کنید.");
 
                 var party = new RequestParty
                 {
@@ -281,7 +306,7 @@ public class RequestService(IApplicationDbContext db, BaleNotificationService no
                 db.RequestParties.Add(party);
             }
 
-            changed.Add("Ø·Ø±Ùâ€ŒÙ‡Ø§ÛŒ Ø³Ù†Ø¯");
+            changed.Add("طرف‌های سند");
         }
 
         if (request.Agents is { } agentsInput)
@@ -335,7 +360,7 @@ public class RequestService(IApplicationDbContext db, BaleNotificationService no
         {
             if (entity.Kind != RequestKind.Dadkhast)
             {
-                throw AppErrors.BadRequest("Ø¨Ø®Ø´ Ø®ÙˆØ§Ø³ØªÙ‡â€ŒÙ‡Ø§ Ø¨Ø±Ø§ÛŒ Ø§ÛŒÙ† Ù†ÙˆØ¹ Ø¯Ø±Ø®ÙˆØ§Ø³Øª ØªØ¹Ø±ÛŒÙ Ù†Ø´Ø¯Ù‡ Ø§Ø³Øª.");
+                throw AppErrors.BadRequest("بخش خواسته‌ها برای این نوع درخواست تعریف نشده است.");
             }
 
             db.RequestClaims.RemoveRange(entity.Claims);
@@ -344,7 +369,7 @@ public class RequestService(IApplicationDbContext db, BaleNotificationService no
             var sortOrder = 0;
             foreach (var item in claimsInput)
             {
-                var costType = ParseEnum<ClaimCostType>(item.CostType, "Ù†ÙˆØ¹ Ù‡Ø²ÛŒÙ†Ù‡") ?? ClaimCostType.Fixed;
+                var costType = ParseEnum<ClaimCostType>(item.CostType, "نوع هزینه") ?? ClaimCostType.Fixed;
                 var claim = new RequestClaim
                 {
                     RequestId = entity.Id,
@@ -358,14 +383,14 @@ public class RequestService(IApplicationDbContext db, BaleNotificationService no
                 db.RequestClaims.Add(claim);
             }
 
-            changed.Add("Ø®ÙˆØ§Ø³ØªÙ‡");
+            changed.Add("خواسته");
         }
 
         if (request.ComplaintSubjects is { } subjectsInput)
         {
             if (entity.Kind != RequestKind.Shekvaieh)
             {
-                throw AppErrors.BadRequest("Ø¨Ø®Ø´ Ù…ÙˆØ¶ÙˆØ¹Ø§Øª Ø´Ú©Ø§ÛŒØª Ø¨Ø±Ø§ÛŒ Ø§ÛŒÙ† Ù†ÙˆØ¹ Ø¯Ø±Ø®ÙˆØ§Ø³Øª ØªØ¹Ø±ÛŒÙ Ù†Ø´Ø¯Ù‡ Ø§Ø³Øª.");
+                throw AppErrors.BadRequest("بخش موضوعات شکایت برای این نوع درخواست تعریف نشده است.");
             }
 
             db.RequestComplaintSubjects.RemoveRange(entity.ComplaintSubjects);
@@ -389,12 +414,12 @@ public class RequestService(IApplicationDbContext db, BaleNotificationService no
                 db.RequestComplaintSubjects.Add(subject);
             }
 
-            changed.Add("Ù…ÙˆØ¶ÙˆØ¹Ø§Øª Ø´Ú©Ø§ÛŒØª");
+            changed.Add("موضوعات شکایت");
         }
 
         if (changed.Count == 0)
         {
-            throw AppErrors.BadRequest("Ø¯Ø§Ø¯Ù‡â€ŒØ§ÛŒ Ø¨Ø±Ø§ÛŒ Ø°Ø®ÛŒØ±Ù‡ Ø§Ø±Ø³Ø§Ù„ Ù†Ø´Ø¯Ù‡ Ø§Ø³Øª.");
+            throw AppErrors.BadRequest("داده‌ای برای ذخیره ارسال نشده است.");
         }
 
         entity.CurrentStep = Math.Max(entity.CurrentStep, 3);
@@ -403,8 +428,8 @@ public class RequestService(IApplicationDbContext db, BaleNotificationService no
         db.RequestEvents.Add(new RequestEvent
         {
             RequestId = entity.Id,
-            Title = "Ø«Ø¨Øª Ø§Ø·Ù„Ø§Ø¹Ø§Øª Ø¯Ø±Ø®ÙˆØ§Ø³Øª",
-            Description = $"Ù…ÙˆØ§Ø±Ø¯ Ø«Ø¨Øªâ€ŒØ´Ø¯Ù‡: {string.Join("ØŒ ", changed)}.",
+            Title = "ثبت اطلاعات درخواست",
+            Description = $"موارد ثبت‌شده: {string.Join("، ", changed)}.",
             Actor = actorName
         });
 
@@ -424,7 +449,7 @@ public class RequestService(IApplicationDbContext db, BaleNotificationService no
 
         if (!Enum.TryParse<TEnum>(value.Trim(), true, out var parsed) || !Enum.IsDefined(parsed))
         {
-            throw AppErrors.BadRequest($"{label} Ù…Ø¹ØªØ¨Ø± Ù†ÛŒØ³Øª.");
+            throw AppErrors.BadRequest($"{label} معتبر نیست.");
         }
 
         return parsed;
@@ -441,7 +466,7 @@ public class RequestService(IApplicationDbContext db, BaleNotificationService no
 
         if (!entity.IsPaid && entity.Status != RequestStatus.Draft && entity.Status != RequestStatus.AwaitingPayment)
         {
-            throw AppErrors.BadRequest("Ø§ÛŒÙ† Ø¯Ø±Ø®ÙˆØ§Ø³Øª Ø¯Ø± ÙˆØ¶Ø¹ÛŒØª Ù‚Ø§Ø¨Ù„ Ù¾Ø±Ø¯Ø§Ø®Øª Ù†ÛŒØ³Øª.");
+            throw AppErrors.BadRequest("این درخواست در وضعیت قابل پرداخت نیست.");
         }
 
         if (entity.UserId != userId)
@@ -451,7 +476,7 @@ public class RequestService(IApplicationDbContext db, BaleNotificationService no
 
         if (entity.RequestContacts.Count == 0 && entity.Kind == RequestKind.Ekharnameh)
         {
-            throw AppErrors.BadRequest("Ø­Ø¯Ø§Ù‚Ù„ ÛŒÚ© Ù…Ø®Ø§Ø·Ø¨ Ø¨Ø±Ø§ÛŒ Ø¯Ø±Ø®ÙˆØ§Ø³Øª Ø«Ø¨Øª Ú©Ù†ÛŒØ¯.");
+            throw AppErrors.BadRequest("حداقل یک مخاطب برای درخواست ثبت کنید.");
         }
 
         ValidateReadyToSubmit(entity);
@@ -466,8 +491,8 @@ public class RequestService(IApplicationDbContext db, BaleNotificationService no
         db.RequestEvents.Add(new RequestEvent
         {
             RequestId = entity.Id,
-            Title = "Ù¾Ø±Ø¯Ø§Ø®Øª Ù‡Ø²ÛŒÙ†Ù‡ Ø®Ø¯Ù…Ø§Øª",
-            Description = $"Ù…Ø¨Ù„Øº {entity.Amount:N0} ØªÙˆÙ…Ø§Ù† Ù¾Ø±Ø¯Ø§Ø®Øª Ùˆ Ø¯Ø±Ø®ÙˆØ§Ø³Øª Ø¨Ù‡ Ø¯ÙØ§ØªØ± Ù‚Ø¶Ø§ÛŒÛŒ Ø§Ø±Ø³Ø§Ù„ Ø´Ø¯.",
+            Title = "پرداخت هزینه خدمات",
+            Description = $"مبلغ {entity.Amount:N0} تومان پرداخت و درخواست به دفاتر قضایی ارسال شد.",
             Actor = actorName
         });
 
@@ -490,12 +515,12 @@ public class RequestService(IApplicationDbContext db, BaleNotificationService no
 
         if (entity.Status != RequestStatus.NeedsRevision)
         {
-            throw AppErrors.BadRequest("Ø§ÛŒÙ† Ø¯Ø±Ø®ÙˆØ§Ø³Øª Ø¯Ø± ÙˆØ¶Ø¹ÛŒØª Ù†ÛŒØ§Ø²Ù…Ù†Ø¯ ÙˆÛŒØ±Ø§ÛŒØ´ Ù†ÛŒØ³Øª.");
+            throw AppErrors.BadRequest("این درخواست در وضعیت نیازمند ویرایش نیست.");
         }
 
         if (string.IsNullOrWhiteSpace(entity.Subject) || string.IsNullOrWhiteSpace(entity.Content))
         {
-            throw AppErrors.BadRequest("Ù…ÙˆØ¶ÙˆØ¹ Ùˆ Ù…Ø­ØªÙˆØ§ÛŒ Ø¯Ø±Ø®ÙˆØ§Ø³Øª Ø±Ø§ ØªÚ©Ù…ÛŒÙ„ Ú©Ù†ÛŒØ¯.");
+            throw AppErrors.BadRequest("موضوع و محتوای درخواست را تکمیل کنید.");
         }
 
         entity.Status = RequestStatus.Revised;
@@ -504,8 +529,8 @@ public class RequestService(IApplicationDbContext db, BaleNotificationService no
         db.RequestEvents.Add(new RequestEvent
         {
             RequestId = entity.Id,
-            Title = "Ø§Ø±Ø³Ø§Ù„ Ù…Ø¬Ø¯Ø¯ Ù¾Ø³ Ø§Ø² ÙˆÛŒØ±Ø§ÛŒØ´",
-            Description = "Ø§Ø·Ù„Ø§Ø¹Ø§Øª Ø¯Ø±Ø®ÙˆØ§Ø³Øª ØªÙˆØ³Ø· Ù…ØªÙ‚Ø§Ø¶ÛŒ Ø§ØµÙ„Ø§Ø­ Ùˆ Ø¨Ø±Ø§ÛŒ Ø¨Ø§Ø²Ø¨ÛŒÙ†ÛŒ Ù…Ø¬Ø¯Ø¯ Ø¨Ù‡ Ø¯ÙØªØ± Ø§Ø±Ø³Ø§Ù„ Ø´Ø¯.",
+            Title = "ارسال مجدد پس از ویرایش",
+            Description = "اطلاعات درخواست توسط متقاضی اصلاح و برای بازبینی مجدد به دفتر ارسال شد.",
             Actor = actorName
         });
 
@@ -552,14 +577,14 @@ public class RequestService(IApplicationDbContext db, BaleNotificationService no
 
         if (ticket.Status == TicketStatus.Closed)
         {
-            throw AppErrors.BadRequest("Ø§ÛŒÙ† ØªÛŒÚ©Øª Ø¨Ø³ØªÙ‡ Ø´Ø¯Ù‡ Ø§Ø³Øª Ùˆ Ø§Ù…Ú©Ø§Ù† Ø§Ø±Ø³Ø§Ù„ Ù¾ÛŒØ§Ù… Ù†Ø¯Ø§Ø±Ø¯.");
+            throw AppErrors.BadRequest("این تیکت بسته شده است و امکان ارسال پیام ندارد.");
         }
 
         var body = input.Body?.Trim() ?? string.Empty;
         var attachmentIds = input.AttachmentIds?.Distinct().ToList() ?? [];
         if (body.Length == 0 && attachmentIds.Count == 0)
         {
-            throw AppErrors.BadRequest("Ù…ØªÙ† Ù¾ÛŒØ§Ù… ÛŒØ§ Ø­Ø¯Ø§Ù‚Ù„ ÛŒÚ© ÙØ§ÛŒÙ„ Ø±Ø§ ÙˆØ§Ø±Ø¯ Ú©Ù†ÛŒØ¯.");
+            throw AppErrors.BadRequest("متن پیام یا حداقل یک فایل را وارد کنید.");
         }
 
         var attachments = attachmentIds.Count == 0
@@ -570,7 +595,7 @@ public class RequestService(IApplicationDbContext db, BaleNotificationService no
 
         if (attachments.Count != attachmentIds.Count)
         {
-            throw AppErrors.BadRequest("Ø¨Ø±Ø®ÛŒ Ø§Ø² ÙØ§ÛŒÙ„â€ŒÙ‡Ø§ÛŒ Ø§Ù†ØªØ®Ø§Ø¨â€ŒØ´Ø¯Ù‡ Ù…Ø¹ØªØ¨Ø± Ù†ÛŒØ³ØªÙ†Ø¯.");
+            throw AppErrors.BadRequest("برخی از فایل‌های انتخاب‌شده معتبر نیستند.");
         }
 
         var message = new TicketMessage
@@ -578,7 +603,7 @@ public class RequestService(IApplicationDbContext db, BaleNotificationService no
             TicketId = ticket.Id,
             Author = TicketAuthor.Citizen,
             AuthorId = userId,
-            AuthorName = actorName ?? "Ø¯Ø±Ø®ÙˆØ§Ø³Øªâ€ŒØ¯Ù‡Ù†Ø¯Ù‡",
+            AuthorName = actorName ?? "درخواست‌دهنده",
             Body = body,
             CreatedAt = DateTime.UtcNow
         };
@@ -697,7 +722,7 @@ public class RequestService(IApplicationDbContext db, BaleNotificationService no
     {
         if (string.IsNullOrWhiteSpace(request.Subject) || string.IsNullOrWhiteSpace(request.Content))
         {
-            throw AppErrors.BadRequest("Ù…ÙˆØ¶ÙˆØ¹ Ùˆ Ù…Ø­ØªÙˆØ§ÛŒ Ø¯Ø±Ø®ÙˆØ§Ø³Øª Ø±Ø§ ØªÚ©Ù…ÛŒÙ„ Ú©Ù†ÛŒØ¯.");
+            throw AppErrors.BadRequest("موضوع و محتوای درخواست را تکمیل کنید.");
         }
 
         var info = request.CaseInfo;
@@ -708,23 +733,23 @@ public class RequestService(IApplicationDbContext db, BaleNotificationService no
             {
                 if (info is null || info.LookupMode is null)
                 {
-                    throw AppErrors.BadRequest("Ø§Ø·Ù„Ø§Ø¹Ø§Øª Ù¾Ø±ÙˆÙ†Ø¯Ù‡â€ŒÛŒ Ù…Ø±ØªØ¨Ø· Ø±Ø§ ØªÚ©Ù…ÛŒÙ„ Ú©Ù†ÛŒØ¯.");
+                    throw AppErrors.BadRequest("اطلاعات پرونده‌ی مرتبط را تکمیل کنید.");
                 }
 
                 if (info.LookupMode == CaseLookupMode.FileNumber &&
                     (string.IsNullOrWhiteSpace(info.CaseNumber) || string.IsNullOrWhiteSpace(info.CaseSubRow)))
                 {
-                    throw AppErrors.BadRequest("Ø´Ù…Ø§Ø±Ù‡ Ù¾Ø±ÙˆÙ†Ø¯Ù‡ Ùˆ Ø±Ø¯ÛŒÙ ÙØ±Ø¹ÛŒ Ø§Ù„Ø²Ø§Ù…ÛŒ Ø§Ø³Øª.");
+                    throw AppErrors.BadRequest("شماره پرونده و ردیف فرعی الزامی است.");
                 }
 
                 if (info.LookupMode == CaseLookupMode.ArchiveNumber && string.IsNullOrWhiteSpace(info.ArchiveNumber))
                 {
-                    throw AppErrors.BadRequest("Ø´Ù…Ø§Ø±Ù‡ Ø¨Ø§ÛŒÚ¯Ø§Ù†ÛŒ Ø§Ù„Ø²Ø§Ù…ÛŒ Ø§Ø³Øª.");
+                    throw AppErrors.BadRequest("شماره بایگانی الزامی است.");
                 }
 
                 if (info.ProvinceId is null || info.CityId is null || string.IsNullOrWhiteSpace(info.CourtName))
                 {
-                    throw AppErrors.BadRequest("Ø§Ø³ØªØ§Ù†ØŒ Ø´Ù‡Ø± Ùˆ Ù…Ø±Ø¬Ø¹ Ù‚Ø¶Ø§ÛŒÛŒ Ù¾Ø±ÙˆÙ†Ø¯Ù‡ Ø±Ø§ Ø§Ù†ØªØ®Ø§Ø¨ Ú©Ù†ÛŒØ¯.");
+                    throw AppErrors.BadRequest("استان، شهر و مرجع قضایی پرونده را انتخاب کنید.");
                 }
 
                 break;
@@ -734,7 +759,7 @@ public class RequestService(IApplicationDbContext db, BaleNotificationService no
             {
                 if (!request.Parties.Any(p => p.Role == RequestPartyRole.Defendant))
                 {
-                    throw AppErrors.BadRequest("Ø­Ø¯Ø§Ù‚Ù„ ÛŒÚ© Ø®ÙˆØ§Ù†Ø¯Ù‡ Ø¨Ø±Ø§ÛŒ Ø¯Ø§Ø¯Ø®ÙˆØ§Ø³Øª Ø«Ø¨Øª Ú©Ù†ÛŒØ¯.");
+                    throw AppErrors.BadRequest("حداقل یک خوانده برای دادخواست ثبت کنید.");
                 }
 
                 break;
@@ -744,7 +769,7 @@ public class RequestService(IApplicationDbContext db, BaleNotificationService no
             {
                 if (!request.Parties.Any(p => p.Role == RequestPartyRole.Defendant))
                 {
-                    throw AppErrors.BadRequest("Ø­Ø¯Ø§Ù‚Ù„ ÛŒÚ© Ù…Ø´ØªÚ©ÛŒâ€ŒØ¹Ù†Ù‡ Ø¨Ø±Ø§ÛŒ Ø´Ú©ÙˆØ§ÛŒÛŒÙ‡ Ø«Ø¨Øª Ú©Ù†ÛŒØ¯.");
+                    throw AppErrors.BadRequest("حداقل یک مشتکی‌عنه برای شکواییه ثبت کنید.");
                 }
 
                 break;

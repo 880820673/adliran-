@@ -74,7 +74,7 @@
         @if (activeStage() === 1 && requestId()) {
             <div class="stage-head__substeps">
               <button type="button" [class.is-active]="step() === 1 && !focusAttachments()" (click)="goToStep(1)">
-                ۱ · درخواست‌کننده
+                ۱ · اسناد
               </button>
               <button type="button" [class.is-active]="step() === 2" [disabled]="!canVisitStep(2)" (click)="goToStep(2)">
                 ۲ · طرف‌های سند
@@ -93,91 +93,108 @@
 
       @if (step() === 1) {
         <header class="workbench__head">
-          <span class="workbench__eyebrow">ثبت درخواست · {{ kindLabel() }}</span>
-          <h1>مشخصات درخواست‌کننده</h1>
-          <p>نوع درخواست‌کننده را مشخص کنید تا مسیر ثبت برای شما آماده شود.</p>
+          <span class="workbench__eyebrow">ثبت پرونده · {{ documentTitle() }}</span>
+          <h1>{{ documentTitle() }}</h1>
+          <p>
+            این همان سندی است که از منو انتخاب کردید. برای تکمیل، خواهان‌ها، وکیل، نماینده و شرح این سند را در
+            مراحل بعد وارد می‌کنید.
+          </p>
         </header>
       }
 
       @if (step() === 1) {
-        @if (showTip()) {
-          <div class="tip-bar">
-            <span class="tip-bar__icon"><app-icon name="sparkles" [size]="16" /></span>
-            <span>مطمئن نیستید {{ kindLabel() }} همان کاری است که لازم دارید؟</span>
-            <a routerLink="/advisor" class="tip-bar__link">
-              از مشاور بپرسید
-              <app-icon name="chevron-left" [size]="13" />
-            </a>
-            <button type="button" class="icon-btn tip-bar__close" (click)="showTip.set(false)" aria-label="بستن">
-              <app-icon name="x" [size]="14" />
-            </button>
-          </div>
-        }
-
-        @if (lookups(); as lk) {
+        @if (lookups()) {
           <form [formGroup]="applicantForm" (ngSubmit)="submitStepOne()" novalidate>
             <div class="form-block">
               <div class="form-block__head">
                 <span class="form-block__num">۰۱</span>
                 <div>
-                  <h2>مشخصات پایه</h2>
-                  <p>نوع درخواست‌کننده و دفتر مقصد را تعیین کنید.</p>
+                  <h2>سند انتخاب‌شده</h2>
+                  <p>عنوان این سند همان آیتمی است که از منو انتخاب کرده‌اید.</p>
                 </div>
               </div>
 
               <div class="form-block__body">
-                <div class="form-row">
-                  <label class="form-row__label" for="applicantType">
-                    نوع درخواست‌کننده
-                    <span class="req">*</span>
-                  </label>
-                  <div class="form-row__control">
-                    <select id="applicantType" class="select" formControlName="applicantType">
-                      @for (item of lk.applicantTypes; track item.value) {
-                        <option [value]="item.value">{{ item.label }}</option>
-                      }
-                    </select>
+                <div class="doc-hero">
+                  <span class="doc-hero__icon"><app-icon name="file-text" [size]="24" /></span>
+                  <div class="doc-hero__text">
+                    <strong>{{ documentTitle() }}</strong>
+                    <p>{{ documentHint() }}</p>
+                    <div class="doc-hero__tags">
+                      <span><app-icon name="scale" [size]="14" /> با وکیل (اختیاری)</span>
+                      <span><app-icon name="users" [size]="14" /> با نماینده (اختیاری)</span>
+                    </div>
                   </div>
+                  <button type="button" class="btn btn--ghost btn--sm doc-hero__change" (click)="changeDocument()">
+                    تغییر سند
+                  </button>
                 </div>
 
-                @if (applicantType() === 'Lawyer' || applicantType() === 'Representative') {
-                  <div class="form-row">
-                    <label class="form-row__label" for="applicantDoc">
-                      {{ applicantType() === 'Lawyer' ? 'تصویر وکالت‌نامه' : 'فایل نمایندگی' }}
-                      <span class="req">*</span>
-                    </label>
-                    <div class="form-row__control">
-                      <label class="doc-upload" for="applicantDoc">
-                        <input
-                          id="applicantDoc"
-                          type="file"
-                          hidden
-                          accept=".jpg,.jpeg,.png,.pdf"
-                          (change)="onApplicantFile($event)"
-                        />
-                        <span class="doc-upload__icon"><app-icon name="upload" [size]="19" /></span>
-                        <span class="doc-upload__text">
-                          <strong>{{ docName() || 'فایل را انتخاب کنید' }}</strong>
-                          <small>JPG، PNG یا PDF · حداکثر ۵ مگابایت</small>
-                        </span>
-                        <span class="doc-upload__action">انتخاب فایل</span>
-                      </label>
-                      @if (uploadingDoc()) {
-                        <span class="form-row__hint">در حال بارگذاری...</span>
-                      }
-                      @if (applicantDocUrl()) {
-                        <span class="uploaded-note">
-                          <app-icon name="check-circle" [size]="15" />
-                          فایل با موفقیت بارگذاری شد
-                        </span>
-                      } @else if (step1Submitted() && applicantDocMissing()) {
-                        <span class="form-row__hint form-row__hint--error">
-                          بارگذاری
-                          {{ applicantType() === 'Lawyer' ? 'تصویر وکالت‌نامه' : 'فایل نمایندگی' }}
-                          برای ادامه به مرحله بعد الزامی است.
-                        </span>
-                      }
+                @if (kind() === 'Dadkhast') {
+                  <div class="contacts-block doc-claims">
+                    <div class="contacts-block__head">
+                      <h3>خواسته‌ها <small>({{ claims().length | faNum }})</small></h3>
+                      <button type="button" class="btn btn--ghost btn--sm" (click)="openClaimModal()">
+                        <app-icon name="plus" [size]="15" />
+                        افزودن خواسته
+                      </button>
                     </div>
+                    <p class="doc-claims__lead">هر تعداد خواسته می‌توانید اضافه کنید؛ مثل مطالبه وجه، تأمین دلیل و هر خواستهٔ دیگر.</p>
+                    @if (claims().length) {
+                      <div class="selected-contacts">
+                        @for (claim of claims(); track $index; let i = $index) {
+                          <div class="selected-contact">
+                            <span class="selected-contact__avatar">{{ i + 1 | faNum }}</span>
+                            <div class="selected-contact__text">
+                              <strong>{{ claim.subject }}</strong>
+                              <small>{{ claim.costType === 'Fixed' ? 'مبلغ معین' : claim.costType === 'RealEstate' ? 'مال غیر منقول' : 'مال منقول' }} · {{ fa(claim.amount ?? 0) }} ریال</small>
+                            </div>
+                            <button type="button" class="icon-btn" (click)="openClaimModal(i)" aria-label="ویرایش">
+                              <app-icon name="pen" [size]="15" />
+                            </button>
+                            <button type="button" class="icon-btn" (click)="removeClaim(i)" aria-label="حذف">
+                              <app-icon name="x" [size]="16" />
+                            </button>
+                          </div>
+                        }
+                      </div>
+                    } @else {
+                      <p class="form-row__hint">هنوز خواسته‌ای اضافه نشده است.</p>
+                    }
+                  </div>
+                }
+
+                @if (kind() === 'Shekvaieh') {
+                  <div class="contacts-block doc-claims">
+                    <div class="contacts-block__head">
+                      <h3>موضوعات شکایت <small>({{ complaintSubjects().length | faNum }})</small></h3>
+                      <button type="button" class="btn btn--ghost btn--sm" (click)="openComplaintModal()">
+                        <app-icon name="plus" [size]="15" />
+                        افزودن موضوع
+                      </button>
+                    </div>
+                    <p class="doc-claims__lead">هر تعداد موضوع شکایت می‌توانید اضافه کنید.</p>
+                    @if (complaintSubjects().length) {
+                      <div class="selected-contacts">
+                        @for (item of complaintSubjects(); track $index; let i = $index) {
+                          <div class="selected-contact">
+                            <span class="selected-contact__avatar">{{ i + 1 | faNum }}</span>
+                            <div class="selected-contact__text">
+                              <strong>{{ item.subject }}</strong>
+                              <small>{{ item.crimeDate }} · {{ item.place }}</small>
+                            </div>
+                            <button type="button" class="icon-btn" (click)="openComplaintModal(i)" aria-label="ویرایش">
+                              <app-icon name="pen" [size]="15" />
+                            </button>
+                            <button type="button" class="icon-btn" (click)="removeComplaintSubject(i)" aria-label="حذف">
+                              <app-icon name="x" [size]="16" />
+                            </button>
+                          </div>
+                        }
+                      </div>
+                    } @else {
+                      <p class="form-row__hint">هنوز موضوعی اضافه نشده است.</p>
+                    }
                   </div>
                 }
 
@@ -205,7 +222,7 @@
               </div>
 
               <div class="form-foot">
-                <span class="form-foot__meta">مرحله ۱ از ۸ · اطلاعات درخواست‌کننده</span>
+                <span class="form-foot__meta">مرحله ۱ از ۸ · سند انتخاب‌شده</span>
                 <div class="form-foot__actions">
                   <button type="submit" class="btn btn--gold" [disabled]="saving()">
                     {{ saving() ? 'در حال ثبت...' : 'ادامه' }}
@@ -1019,3 +1036,4 @@
     </div>
   </div>
 }
+

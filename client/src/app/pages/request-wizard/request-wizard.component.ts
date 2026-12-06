@@ -1,7 +1,7 @@
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
 import {
@@ -14,7 +14,7 @@ import {
   SaveParty,
   SaveRequestDetails,
 } from '../../core/models';
-import { KIND_LABEL } from '../../core/request-kinds';
+import { KIND_LABEL, REQUEST_KINDS } from '../../core/request-kinds';
 import {
   CASE_CATEGORIES,
   CASE_LOOKUP_MODES,
@@ -109,7 +109,7 @@ function emptyParty(role: 'Defendant' | 'Witness'): PartyDraft {
 
 @Component({
   selector: 'app-request-wizard',
-  imports: [ReactiveFormsModule, RouterLink, ContactModalComponent, IconComponent, FaNumberPipe, RequestDetailComponent],
+  imports: [ReactiveFormsModule, ContactModalComponent, IconComponent, FaNumberPipe, RequestDetailComponent],
   templateUrl: './request-wizard.component.html',
   styleUrl: './request-wizard.component.scss',
 })
@@ -127,7 +127,7 @@ export class RequestWizardComponent implements OnInit {
   readonly mapOpen = signal(true);
   readonly focusAttachments = signal(false);
   readonly stageBoxes = [
-    { n: 1, title: 'ثبت اطلاعات درخواست', hint: 'درخواست‌کننده، طرف‌های سند، موضوع و شرح', steps: [1, 2, 3] },
+    { n: 1, title: 'ثبت اطلاعات درخواست', hint: 'اسناد، خواهان‌ها، وکیل، نماینده و شرح', steps: [1, 2, 3] },
     { n: 2, title: 'ضمائم', hint: 'بارگذاری مدارک و مستندات پشتیبان', steps: [3], focus: 'attachments' },
     { n: 3, title: 'جزئیات و پیش‌نمایش', hint: 'بازبینی اطلاعات پیش از پرداخت', steps: [4] },
     { n: 4, title: 'پرداخت جهت ارسال', hint: 'ارسال به دفاتر قضایی', steps: [5] },
@@ -167,6 +167,29 @@ export class RequestWizardComponent implements OnInit {
   readonly complaintModalOpen = signal(false);
   readonly complaintEditIndex = signal<number | null>(null);
   readonly step2Selected = signal(false);
+
+  // مرحلهٔ ۱: همان سندی که از منو انتخاب شده؛ عنوان سند دقیقاً نام آیتم منو است.
+  readonly documentTitles: Record<RequestKind, string> = {
+    Dadkhast: 'دادخواست بدوی',
+    Shekvaieh: 'شکوائیه',
+    Layeh: 'ارسال لایحه',
+    Ekharnameh: 'اظهارنامه',
+  };
+
+  readonly documentTitle = computed(() => this.documentTitles[this.kind()] ?? this.kindLabel());
+
+  readonly documentHint = computed(() => {
+    switch (this.kind()) {
+      case 'Dadkhast':
+        return 'می‌توانید چند خواسته (مطالبه وجه، تأمین دلیل و هر خواستهٔ دیگر) برای این دادخواست ثبت کنید.';
+      case 'Shekvaieh':
+        return 'می‌توانید چند موضوع شکایت برای این شکوائیه ثبت کنید.';
+      case 'Layeh':
+        return 'موضوع و متن این لایحه در مراحل بعد وارد می‌شود.';
+      default:
+        return 'موضوع و متن این اظهارنامه در مراحل بعد وارد می‌شود.';
+    }
+  });
 
   readonly partyForm = this.fb.nonNullable.group({
     role: ['Defendant'],
@@ -398,7 +421,7 @@ export class RequestWizardComponent implements OnInit {
       const id = params.get('id');
 
       if (kindParam) {
-        this.kind.set(kindParam as RequestKind);
+        this.kind.set(this.parseKind(kindParam));
         this.step.set(1);
         this.focusAttachments.set(false);
         const draft = this.route.snapshot.queryParamMap.get('draft');
@@ -555,6 +578,11 @@ export class RequestWizardComponent implements OnInit {
     });
   }
 
+  private parseKind(value: string | null): RequestKind {
+    const normalized = (value ?? '').toLowerCase();
+    return REQUEST_KINDS.find((item) => item.kind.toLowerCase() === normalized)?.kind ?? 'Ekharnameh';
+  }
+
   private normalizeStep(value: number) {
     if (!Number.isFinite(value)) return 2;
     return Math.min(Math.max(Math.trunc(value), 1), 9);
@@ -703,23 +731,8 @@ export class RequestWizardComponent implements OnInit {
 
   submitStepOne() {
     this.step1Submitted.set(true);
+
     const value = this.applicantForm.getRawValue();
-
-    if (!value.applicantType) {
-      this.toast.error('نوع درخواست‌کننده را انتخاب کنید.');
-      return;
-    }
-
-    if (value.applicantType === 'Lawyer' && !value.powerOfAttorneyUrl) {
-      this.toast.error('برای درخواست به‌عنوان وکیل، تصویر وکالت‌نامه را بارگذاری کنید.');
-      return;
-    }
-
-    if (value.applicantType === 'Representative' && !value.representativeDocUrl) {
-      this.toast.error('برای درخواست به‌عنوان نماینده، فایل نمایندگی را بارگذاری کنید.');
-      return;
-    }
-
     if (!value.noOfficeCode && value.officeCode && !/^\d{4}$/.test(value.officeCode)) {
       this.toast.error('کد دفتر معرف باید ۴ رقم باشد.');
       return;
@@ -736,17 +749,16 @@ export class RequestWizardComponent implements OnInit {
     this.api
       .createRequest({
         kind: this.kind(),
-        applicantType: value.applicantType,
+        applicantType: 'Self',
         officeCode: value.noOfficeCode ? undefined : value.officeCode || undefined,
-        powerOfAttorneyUrl: value.powerOfAttorneyUrl || undefined,
-        representativeDocUrl: value.representativeDocUrl || undefined,
       })
       .subscribe({
         next: (detail) => {
           this.saving.set(false);
           this.requestId.set(detail.id);
           this.request.set(detail);
-          this.toast.success(`${this.kindLabel()} جدید ایجاد شد. ${this.step2Hint()}`);
+          this.kind.set(detail.kind);
+          this.toast.success(`${this.documentTitle()} جدید ایجاد شد. ${this.step2Hint()}`);
           void this.router.navigate(['/requests', detail.id, 'wizard', 2], {
             queryParams: { view: 'form' },
           });
@@ -756,6 +768,10 @@ export class RequestWizardComponent implements OnInit {
           this.toast.error(error?.error?.message ?? 'ایجاد درخواست انجام نشد.');
         },
       });
+  }
+
+  changeDocument() {
+    void this.router.navigate(['/requests/new']);
   }
 
   onApplicantFile(event: Event) {

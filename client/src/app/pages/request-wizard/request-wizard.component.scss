@@ -998,3 +998,90 @@
     padding: 13px 14px;
   }
 }
+
+/* مرحلهٔ ۱: سند انتخاب‌شده */
+.doc-hero {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin: 6px 0 4px;
+  padding: 18px;
+  border: 1px solid #d9ece7;
+  border-radius: 18px;
+  background: linear-gradient(135deg, var(--primary-50), #fbfdfc 70%);
+}
+
+.doc-hero__icon {
+  width: 52px;
+  height: 52px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 15px;
+  background: #fff;
+  border: 1px solid #d5ebe5;
+  color: var(--primary);
+}
+
+.doc-hero__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.doc-hero__text strong {
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.3px;
+  color: var(--ink);
+}
+
+.doc-hero__text p {
+  font-size: 11.5px;
+  line-height: 1.9;
+  color: var(--muted);
+}
+
+.doc-hero__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.doc-hero__tags span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #fff;
+  border: 1px solid #d9ece7;
+  color: var(--primary-700);
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.doc-hero__change {
+  flex-shrink: 0;
+}
+
+@media (max-width: 900px) {
+  .doc-hero {
+    flex-direction: column;
+    gap: 12px;
+  }
+}
+
+.doc-claims {
+  margin-top: 14px;
+}
+
+.doc-claims__lead {
+  margin-bottom: 12px;
+  font-size: 10.5px;
+  line-height: 1.8;
+  color: var(--muted-2);
+}

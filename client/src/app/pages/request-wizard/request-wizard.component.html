@@ -950,6 +950,21 @@
       </div>
 
       <div class="modal-card__body">
+        @if (allContacts().length) {
+          <div class="form-row">
+            <label class="form-row__label">انتخاب از مخاطبین</label>
+            <div class="form-row__control">
+              <select class="select" [value]="''" (change)="pickPartyFromContact($any($event.target).value)">
+                <option value="">انتخاب مخاطب ذخیره‌شده</option>
+                @for (c of allContacts(); track c.id) {
+                  <option [value]="c.id">{{ c.displayName }} · {{ c.kindLabel }}</option>
+                }
+              </select>
+              <span class="form-row__hint">با انتخاب مخاطب، مشخصات او در فرم پر می‌شود.</span>
+            </div>
+          </div>
+        }
+
         <div class="form-row">
           <label class="form-row__label">نوع <span class="req">*</span></label>
           <div class="form-row__control">
@@ -1198,6 +1213,23 @@
       </div>
 
       <div class="modal-card__body">
+        @if (contactPlaintiffs().length) {
+          <div class="form-row">
+            <label class="form-row__label">انتخاب از مخاطبین</label>
+            <div class="form-row__control">
+              <select class="select" [value]="''" (change)="pickPlaintiffFromContact($any($event.target).value)">
+                <option value="">انتخاب مخاطب ذخیره‌شده</option>
+                @for (c of contactPlaintiffs(); track c.id) {
+                  <option [value]="c.id">{{ c.displayName }}</option>
+                }
+              </select>
+              <span class="form-row__hint">
+                مخاطبین ذخیره‌شده که کد ملی دارند؛ اعتبار و احراز هویت هنگام افزودن بررسی می‌شود.
+              </span>
+            </div>
+          </div>
+        }
+
         <div class="form-row">
           <label class="form-row__label" for="plaintiffNc">کد ملی <span class="req">*</span></label>
           <div class="form-row__control">
@@ -1243,17 +1275,6 @@
       </div>
 
       <div class="modal-card__body">
-        <div class="form-row">
-          <label class="form-row__label">نقش</label>
-          <div class="form-row__control">
-            <select class="select" formControlName="role">
-              <option value="Lawyer">وکیل</option>
-              <option value="Representative">نماینده</option>
-              <option value="Guardian">قیم</option>
-            </select>
-          </div>
-        </div>
-
         <div class="form-row">
           <label class="form-row__label">نام <span class="req">*</span></label>
           <div class="form-row__control">

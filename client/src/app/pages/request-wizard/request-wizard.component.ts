@@ -232,6 +232,14 @@ export class RequestWizardComponent implements OnInit {
   readonly plaintiffSearching = signal(false);
   readonly plaintiffError = signal('');
 
+  /** مخاطبین ذخیره‌شدهٔ دارای کد ملی که هنوز خواهان نشده‌اند. */
+  readonly contactPlaintiffs = computed(() => {
+    const existing = new Set(this.plaintiffs().map((p) => p.nationalCode));
+    return this.allContacts().filter(
+      (c) => !!c.nationalCode && !existing.has(c.nationalCode),
+    );
+  });
+
   readonly plaintiffForm = this.fb.nonNullable.group({
     nationalCode: [''],
   });
@@ -1443,8 +1451,15 @@ export class RequestWizardComponent implements OnInit {
     });
   }
 
-  removePlaintiff(nationalCode: string) {
-    this.plaintiffs.update((items) => items.filter((p) => p.nationalCode !== nationalCode));
+  /** انتخاب خواهان از مخاطبین ذخیره‌شده؛ سپس همان اعتبارسنجی کد ملی انجام می‌شود. */
+  pickPlaintiffFromContact(id: string) {
+    const contact = this.allContacts().find((c) => c.id === id);
+    if (!contact?.nationalCode) return;
+    this.plaintiffForm.controls.nationalCode.setValue(contact.nationalCode);
+    this.addPlaintiff();
+  }
+
+  removePlaintiff(nationalCode: string) {    this.plaintiffs.update((items) => items.filter((p) => p.nationalCode !== nationalCode));
   }
 
   plaintiffIsSelf(nationalCode: string) {
@@ -1634,6 +1649,39 @@ export class RequestWizardComponent implements OnInit {
       }
     }
     this.partyModalOpen.set(true);
+  }
+
+  /** پر کردن فرم طرف مقابل از یک مخاطب ذخیره‌شده. */
+  pickPartyFromContact(id: string) {
+    const contact = this.allContacts().find((c) => c.id === id);
+    if (!contact) return;
+
+    const type: RequestPartyTypeKind =
+      contact.kind === 'IranianLegal'
+        ? 'LegalIranian'
+        : contact.kind === 'ForeignNatural'
+          ? 'NaturalForeign'
+          : 'NaturalIranian';
+
+    this.partyForm.patchValue({
+      type,
+      firstName: contact.firstName ?? '',
+      lastName: contact.lastName ?? '',
+      companyName: contact.companyName ?? '',
+      nationalCode: contact.nationalCode ?? '',
+      legalId: contact.fidaCode ?? '',
+      registrationNumber: contact.registrationNumber ?? '',
+      registrationDate: contact.registrationDate
+        ? isoToJalaliInput(contact.registrationDate)
+        : '',
+      gender: contact.gender ?? '',
+      birthDate: contact.birthDate ? isoToJalaliInput(contact.birthDate) : '',
+      fatherName: contact.fatherName ?? '',
+      mobile: contact.mobile ?? '',
+      provinceId: contact.provinceId ?? null,
+      cityId: contact.cityId ?? null,
+      address: contact.address ?? '',
+    });
   }
 
   closePartyModal() {

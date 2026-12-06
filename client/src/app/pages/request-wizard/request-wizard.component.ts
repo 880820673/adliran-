@@ -166,7 +166,7 @@ export class RequestWizardComponent implements OnInit {
   readonly mapOpen = signal(true);
   readonly focusAttachments = signal(false);
   readonly stageBoxes = [
-    { n: 1, title: 'ثبت اطلاعات درخواست', hint: 'اسناد، خواهان‌ها، طرف مقابل، وکیل، نماینده/قیم و شرح', steps: [1, 2, 3] },
+    { n: 1, title: 'ثبت اطلاعات درخواست', hint: 'اسناد، خواهان‌ها، طرف مقابل، وکیل، نماینده، قیم و شرح', steps: [1, 2, 3] },
     { n: 2, title: 'ضمائم', hint: 'بارگذاری مدارک و مستندات پشتیبان', steps: [3], focus: 'attachments' },
     { n: 3, title: 'جزئیات و پیش‌نمایش', hint: 'بازبینی اطلاعات پیش از پرداخت', steps: [4] },
     { n: 4, title: 'پرداخت جهت ارسال', hint: 'ارسال به دفاتر قضایی', steps: [5] },
@@ -206,7 +206,7 @@ export class RequestWizardComponent implements OnInit {
   readonly complaintModalOpen = signal(false);
   readonly complaintEditIndex = signal<number | null>(null);
   readonly step2Selected = signal(false);
-  readonly step3View = signal<'parties' | 'lawyer' | 'representative' | 'content'>('content');
+  readonly step3View = signal<'parties' | 'lawyer' | 'representative' | 'guardian' | 'content'>('content');
 
   // مرحلهٔ وکیل/نماینده/قیم
   readonly agents = signal<AgentDraft[]>([]);
@@ -436,8 +436,10 @@ export class RequestWizardComponent implements OnInit {
   readonly lawyerAgents = computed(() => this.agents().filter((a) => a.role === 'Lawyer'));
 
   readonly representativeAgents = computed(() =>
-    this.agents().filter((a) => a.role !== 'Lawyer'),
+    this.agents().filter((a) => a.role === 'Representative'),
   );
+
+  readonly guardianAgents = computed(() => this.agents().filter((a) => a.role === 'Guardian'));
 
   readonly maxContentLength = computed(() => (this.kind() === 'Layeh' ? 30000 : 10000));
 
@@ -685,7 +687,7 @@ export class RequestWizardComponent implements OnInit {
 
         if (requestedStep === 3 && !this.focusAttachments()) {
           const s3 = this.route.snapshot.queryParamMap.get('s3');
-          if (s3 === 'parties' || s3 === 'lawyer' || s3 === 'representative' || s3 === 'content') {
+          if (s3 === 'parties' || s3 === 'lawyer' || s3 === 'representative' || s3 === 'guardian' || s3 === 'content') {
             this.step3View.set(s3);
           } else if (this.step3HasPartyView() && !this.step3PartiesComplete()) {
             this.step3View.set('parties');
@@ -1265,6 +1267,12 @@ export class RequestWizardComponent implements OnInit {
 
   saveRepresentativeStep() {
     this.persistAgents(() => {
+      this.step3View.set('guardian');
+    });
+  }
+
+  saveGuardianStep() {
+    this.persistAgents(() => {
       this.step3View.set('content');
     });
   }
@@ -1298,7 +1306,7 @@ export class RequestWizardComponent implements OnInit {
     });
   }
 
-  goToStepThree(view: 'parties' | 'lawyer' | 'representative' | 'content') {
+  goToStepThree(view: 'parties' | 'lawyer' | 'representative' | 'guardian' | 'content') {
     const id = this.requestId();
     if (!id || !this.canVisitStep(3)) return;
     this.focusAttachments.set(false);
@@ -1307,6 +1315,10 @@ export class RequestWizardComponent implements OnInit {
   }
 
   backFromContent() {
+    this.step3View.set('guardian');
+  }
+
+  backFromGuardian() {
     this.step3View.set('representative');
   }
 
@@ -1530,7 +1542,12 @@ export class RequestWizardComponent implements OnInit {
   }
 
   openAgentModal(role: AgentDraft['role'], index: number | null = null) {
-    const list = role === 'Lawyer' ? this.lawyerAgents() : this.representativeAgents();
+    const list =
+      role === 'Lawyer'
+        ? this.lawyerAgents()
+        : role === 'Guardian'
+          ? this.guardianAgents()
+          : this.representativeAgents();
     const target = index === null ? null : list[index] ?? null;
     this.agentEditTarget.set(target);
     this.agentForm.reset(emptyAgent(role));

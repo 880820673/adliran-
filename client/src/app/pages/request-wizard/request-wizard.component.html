@@ -90,13 +90,16 @@
               <button type="button" [class.is-active]="step() === 3 && step3View() === 'representative' && !focusAttachments()" [disabled]="!canVisitStep(3)" (click)="goToStepThree('representative')">
                 {{ step3HasPartyView() ? '۵' : '۴' }} · نماینده
               </button>
+              <button type="button" [class.is-active]="step() === 3 && step3View() === 'guardian' && !focusAttachments()" [disabled]="!canVisitStep(3)" (click)="goToStepThree('guardian')">
+                {{ step3HasPartyView() ? '۶' : '۵' }} · قیم
+              </button>
               <button
                 type="button"
                 [class.is-active]="step() === 3 && step3View() === 'content' && !focusAttachments()"
                 [disabled]="!canVisitStep(3)"
                 (click)="goToStepThree('content')"
               >
-                {{ step3HasPartyView() ? '۶' : '۵' }} · شرح
+                {{ step3HasPartyView() ? '۷' : '۶' }} · شرح
               </button>
             </div>
         }
@@ -107,7 +110,7 @@
           <span class="workbench__eyebrow">ثبت پرونده · {{ documentTitle() }}</span>
           <h1>{{ documentTitle() }}</h1>
           <p>
-            این همان سندی است که از منو انتخاب کردید. برای تکمیل، خواهان‌ها، طرف مقابل، وکیل، نماینده/قیم و شرح این سند را در
+            این همان سندی است که از منو انتخاب کردید. برای تکمیل، خواهان‌ها، طرف مقابل، وکیل، نماینده، قیم و شرح این سند را در
             مراحل بعد وارد می‌کنید.
           </p>
         </header>
@@ -548,10 +551,10 @@
       @if (step() === 3 && step3View() === 'representative') {
         <header class="workbench__head">
           <span class="workbench__eyebrow">ثبت پرونده · {{ documentTitle() }}</span>
-          <h1>نماینده و قیم</h1>
+          <h1>نماینده</h1>
           <p>
-            اگر این سند نماینده یا قیم دارد، مشخصات او را اضافه کنید و تعیین کنید برای کدام خواهان‌هاست.
-            مدارک نمایندگی یا قیمومت در بخش ضمائم بارگذاری می‌شود.
+            اگر این سند نماینده دارد، مشخصات او را اضافه کنید و تعیین کنید برای کدام خواهان‌هاست.
+            مدارک نمایندگی در بخش ضمائم بارگذاری می‌شود.
           </p>
         </header>
 
@@ -559,23 +562,16 @@
           <div class="form-block__head">
             <span class="form-block__num">۰۵</span>
             <div>
-              <h2>نماینده‌ها و قیم‌ها <small>({{ representativeAgents().length | faNum }})</small></h2>
-              <p>افزودن چند نماینده یا قیم و انتخاب خواهان‌های هرکدام مجاز است.</p>
+              <h2>نماینده‌ها <small>({{ representativeAgents().length | faNum }})</small></h2>
+              <p>افزودن چند نماینده و انتخاب خواهان‌های هرکدام مجاز است.</p>
             </div>
+            <button type="button" class="btn btn--gold btn--sm form-head__action" (click)="openAgentModal('Representative')">
+              <app-icon name="plus" [size]="15" />
+              افزودن نماینده
+            </button>
           </div>
 
           <div class="form-block__body">
-            <div class="agent-actions">
-              <button type="button" class="btn btn--gold btn--sm" (click)="openAgentModal('Representative')">
-                <app-icon name="plus" [size]="15" />
-                افزودن نماینده
-              </button>
-              <button type="button" class="btn btn--ghost btn--sm" (click)="openAgentModal('Guardian')">
-                <app-icon name="plus" [size]="15" />
-                افزودن قیم
-              </button>
-            </div>
-
             @if (representativeAgents().length) {
               <div class="plaintiff-list">
                 @for (a of representativeAgents(); track $index; let i = $index) {
@@ -591,7 +587,7 @@
                       </small>
                       <small>برای {{ agentPlaintiffsLabel(a) }}</small>
                     </div>
-                    <button type="button" class="icon-btn" (click)="openAgentModal(a.role, i)" aria-label="ویرایش">
+                    <button type="button" class="icon-btn" (click)="openAgentModal('Representative', i)" aria-label="ویرایش">
                       <app-icon name="pen" [size]="15" />
                     </button>
                     <button type="button" class="icon-btn" (click)="removeAgent(a)" aria-label="حذف">
@@ -603,7 +599,7 @@
             } @else {
               <div class="plaintiff-empty">
                 <app-icon name="users" [size]="22" />
-                <span>نماینده یا قیمی ثبت نشده است؛ این مرحله اختیاری است.</span>
+                <span>نماینده‌ای ثبت نشده است؛ این مرحله اختیاری است.</span>
               </div>
             }
           </div>
@@ -611,10 +607,83 @@
 
         <div class="form-block wizard-foot">
           <div class="form-foot">
-            <span class="form-foot__meta">مرحله {{ step3HasPartyView() ? '۵' : '۴' }} از ۸ · نماینده و قیم</span>
+            <span class="form-foot__meta">مرحله {{ step3HasPartyView() ? '۵' : '۴' }} از ۸ · نماینده</span>
             <div class="form-foot__actions">
               <button type="button" class="btn btn--ghost" (click)="backFromRepresentative()">مرحله قبل</button>
               <button type="button" class="btn btn--gold" [disabled]="saving()" (click)="saveRepresentativeStep()">
+                {{ saving() ? 'در حال ثبت...' : 'ثبت و ادامه' }}
+                @if (!saving()) {
+                  <app-icon name="arrow-left" [size]="17" />
+                }
+              </button>
+            </div>
+          </div>
+        </div>
+      }
+
+      @if (step() === 3 && step3View() === 'guardian') {
+        <header class="workbench__head">
+          <span class="workbench__eyebrow">ثبت پرونده · {{ documentTitle() }}</span>
+          <h1>قیم</h1>
+          <p>
+            اگر برای این سند قیم (قیمومیت) وجود دارد، مشخصات او را اضافه کنید و تعیین کنید برای کدام خواهان‌هاست.
+            مدارک قیمومت در بخش ضمائم بارگذاری می‌شود.
+          </p>
+        </header>
+
+        <div class="form-block">
+          <div class="form-block__head">
+            <span class="form-block__num">۰۶</span>
+            <div>
+              <h2>قیم‌ها <small>({{ guardianAgents().length | faNum }})</small></h2>
+              <p>افزودن چند قیم و انتخاب خواهان‌های هرکدام مجاز است.</p>
+            </div>
+            <button type="button" class="btn btn--gold btn--sm form-head__action" (click)="openAgentModal('Guardian')">
+              <app-icon name="plus" [size]="15" />
+              افزودن قیم
+            </button>
+          </div>
+
+          <div class="form-block__body">
+            @if (guardianAgents().length) {
+              <div class="plaintiff-list">
+                @for (a of guardianAgents(); track $index; let i = $index) {
+                  <div class="plaintiff-card">
+                    <span class="plaintiff-card__avatar">{{ (a.firstName || 'ق').charAt(0) }}</span>
+                    <div class="plaintiff-card__text">
+                      <strong>
+                        {{ a.firstName }} {{ a.lastName }}
+                        <span class="plaintiff-card__self">{{ agentRoleLabel(a.role) }}</span>
+                      </strong>
+                      <small>
+                        کد ملی {{ fa(a.nationalCode) }}{{ a.mobile ? ' · ' + fa(a.mobile) : '' }}{{ a.relation ? ' · ' + a.relation : '' }}
+                      </small>
+                      <small>برای {{ agentPlaintiffsLabel(a) }}</small>
+                    </div>
+                    <button type="button" class="icon-btn" (click)="openAgentModal('Guardian', i)" aria-label="ویرایش">
+                      <app-icon name="pen" [size]="15" />
+                    </button>
+                    <button type="button" class="icon-btn" (click)="removeAgent(a)" aria-label="حذف">
+                      <app-icon name="x" [size]="16" />
+                    </button>
+                  </div>
+                }
+              </div>
+            } @else {
+              <div class="plaintiff-empty">
+                <app-icon name="users" [size]="22" />
+                <span>قیمی ثبت نشده است؛ این مرحله اختیاری است.</span>
+              </div>
+            }
+          </div>
+        </div>
+
+        <div class="form-block wizard-foot">
+          <div class="form-foot">
+            <span class="form-foot__meta">مرحله {{ step3HasPartyView() ? '۶' : '۵' }} از ۸ · قیم</span>
+            <div class="form-foot__actions">
+              <button type="button" class="btn btn--ghost" (click)="backFromGuardian()">مرحله قبل</button>
+              <button type="button" class="btn btn--gold" [disabled]="saving()" (click)="saveGuardianStep()">
                 {{ saving() ? 'در حال ثبت...' : 'ثبت و ادامه' }}
                 @if (!saving()) {
                   <app-icon name="arrow-left" [size]="17" />
@@ -629,7 +698,7 @@
         <form [formGroup]="contentForm" (ngSubmit)="saveContent()" novalidate>
           <div class="form-block">
             <div class="form-block__head">
-              <span class="form-block__num">{{ focusAttachments() ? '۰۲' : '۰۶' }}</span>
+              <span class="form-block__num">{{ focusAttachments() ? '۰۲' : '۰۷' }}</span>
               <div>
                 <h2>{{ focusAttachments() ? 'ضمائم' : step3Title() }}</h2>
                 <p>{{ focusAttachments() ? 'مدارک و مستندات پشتیبان را بارگذاری کنید.' : step3Hint() }}</p>
@@ -879,7 +948,7 @@
 
             <div class="form-foot">
               <span class="form-foot__meta">
-                {{ focusAttachments() ? 'مرحله ۲ از ۸ · ضمائم' : (step3HasPartyView() ? 'مرحله ۶ از ۸ · موضوع و شرح' : 'مرحله ۵ از ۸ · موضوع و شرح') }}
+                {{ focusAttachments() ? 'مرحله ۲ از ۸ · ضمائم' : (step3HasPartyView() ? 'مرحله ۷ از ۸ · موضوع و شرح' : 'مرحله ۶ از ۸ · موضوع و شرح') }}
               </span>
               <div class="form-foot__actions">
                 <button type="button" class="btn btn--ghost" (click)="focusAttachments() ? goToStepThree('content') : backFromContent()">مرحله قبل</button>

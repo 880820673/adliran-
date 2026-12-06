@@ -1,10 +1,11 @@
 namespace AdlIran.Domain;
 
 /// <summary>
-/// نقش طرف درخواست: خوانده/مشتکی‌عنه یا مطلع و گواه.
+/// نقش طرف درخواست: خواهان، خوانده/مشتکی‌عنه یا مطلع و گواه.
 /// </summary>
 public enum RequestPartyRole
 {
+    Plaintiff = 0,
     Defendant = 1,
     Witness = 2
 }

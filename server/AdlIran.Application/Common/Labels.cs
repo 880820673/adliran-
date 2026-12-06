@@ -108,6 +108,7 @@ public static class Labels
 
     public static string PartyRole(RequestPartyRole role) => role switch
     {
+        RequestPartyRole.Plaintiff => "خواهان",
         RequestPartyRole.Defendant => "طرف مقابل",
         RequestPartyRole.Witness => "مطلع و گواه",
         _ => role.ToString()

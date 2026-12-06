@@ -1085,3 +1085,109 @@
   line-height: 1.8;
   color: var(--muted-2);
 }
+
+/* مرحلهٔ ۲: خواهان‌ها */
+.form-head__action {
+  margin-inline-start: auto;
+}
+
+.form-block__head h2 small {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted-2);
+}
+
+.plaintiff-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding: 10px 0 6px;
+}
+
+.plaintiff-card {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 12px 13px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+  transition:
+    border-color 0.16s var(--ease),
+    box-shadow 0.16s var(--ease);
+}
+
+.plaintiff-card:hover {
+  border-color: #d6e6e1;
+  box-shadow: 0 14px 26px -22px rgba(22, 32, 42, 0.5);
+}
+
+.plaintiff-card__avatar {
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(150deg, #16958a, var(--primary));
+  color: #eafaf5;
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.plaintiff-card__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  line-height: 1.6;
+}
+
+.plaintiff-card__text strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.plaintiff-card__text small {
+  font-size: 10px;
+  color: var(--muted-2);
+}
+
+.plaintiff-card__self {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--primary-50);
+  color: var(--primary-700);
+  font-size: 9.5px;
+  font-weight: 700;
+}
+
+.plaintiff-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 26px 20px;
+  text-align: center;
+  border: 1.5px dashed #ddd8cb;
+  border-radius: 16px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.plaintiff-empty app-icon {
+  color: #c3bcae;
+}
+
+@media (max-width: 900px) {
+  .plaintiff-list {
+    grid-template-columns: 1fr;
+  }
+}

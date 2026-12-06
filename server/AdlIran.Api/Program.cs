@@ -159,6 +159,7 @@ app.MapUploadEndpoints();
 app.MapAdminEndpoints();
 app.MapBaleEndpoints();
 app.MapVerificationEndpoints();
+app.MapUserEndpoints();
 
 app.MapFallbackToFile("index.html");
 

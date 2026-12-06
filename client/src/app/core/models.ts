@@ -74,6 +74,18 @@ export interface AuthResult {
   requiresProfile: boolean;
 }
 
+/** نتیجهٔ جست‌وجوی کاربر با کد ملی برای انتخاب خواهان/وکیل/نماینده. */
+export interface UserLookup {
+  nationalCode: string;
+  found: boolean;
+  verified: boolean;
+  firstName?: string | null;
+  lastName?: string | null;
+  fullName?: string | null;
+  mobile?: string | null;
+  identityStatusLabel?: string | null;
+}
+
 export interface RequestCodeResult {
   mobile: string;
   exists: boolean;

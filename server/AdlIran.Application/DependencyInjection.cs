@@ -19,6 +19,7 @@ public static class DependencyInjection
         services.AddScoped<BaleService>();
         services.AddScoped<BaleNotificationService>();
         services.AddScoped<VerificationService>();
+        services.AddScoped<UserDirectoryService>();
 
         return services;
     }

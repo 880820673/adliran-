@@ -78,6 +78,16 @@ export interface ComplaintDraft {
   financialLoss: number | null;
 }
 
+/** خواهانِ سند (شهروند ثبت‌نام‌شده و احراز‌شده). */
+export interface PlaintiffDraft {
+  nationalCode: string;
+  firstName: string;
+  lastName: string;
+  fullName: string;
+  mobile: string;
+  isSelf: boolean;
+}
+
 function emptyParty(role: 'Defendant' | 'Witness'): PartyDraft {
   return {
     role,
@@ -167,6 +177,16 @@ export class RequestWizardComponent implements OnInit {
   readonly complaintModalOpen = signal(false);
   readonly complaintEditIndex = signal<number | null>(null);
   readonly step2Selected = signal(false);
+
+  // مرحلهٔ ۲: خواهان‌ها (شهروند ثبت‌نام‌شده و احراز‌شده)
+  readonly plaintiffs = signal<PlaintiffDraft[]>([]);
+  readonly plaintiffModalOpen = signal(false);
+  readonly plaintiffSearching = signal(false);
+  readonly plaintiffError = signal('');
+
+  readonly plaintiffForm = this.fb.nonNullable.group({
+    nationalCode: [''],
+  });
 
   // مرحلهٔ ۱: همان سندی که از منو انتخاب شده؛ عنوان سند دقیقاً نام آیتم منو است.
   readonly documentTitles: Record<RequestKind, string> = {
@@ -306,14 +326,10 @@ export class RequestWizardComponent implements OnInit {
     }
   });
 
-  readonly step2Title = computed(() =>
-    this.kind() === 'Layeh' ? 'ثبت اطلاعات پرونده' : 'ثبت اطلاعات طرف‌های سند',
-  );
+  readonly step2Title = computed(() => 'خواهان‌های سند');
 
-  readonly step2Hint = computed(() =>
-    this.kind() === 'Layeh'
-      ? 'شماره و مشخصات پرونده‌ی مرتبط را وارد کنید.'
-      : 'اطلاعات طرف مقابل و مطلعان را وارد کنید.',
+  readonly step2Hint = computed(
+    () => 'خواهان‌های این سند را مشخص کنید؛ خودتان به‌صورت پیش‌فرض اضافه شده‌اید.',
   );
 
   readonly step3Title = computed(() => {
@@ -433,6 +449,7 @@ export class RequestWizardComponent implements OnInit {
           this.requestId.set(null);
           this.request.set(null);
           this.resetStepOne();
+          this.seedPlaintiffs();
         }
         this.loadLookups();
         this.loadContacts();
@@ -539,6 +556,22 @@ export class RequestWizardComponent implements OnInit {
             repAddress: p.repAddress ?? '',
           })),
         );
+
+        this.plaintiffs.set(
+          detail.parties
+            .filter((p) => p.role === 'Plaintiff')
+            .map((p) => ({
+              nationalCode: p.nationalCode ?? '',
+              firstName: p.firstName ?? '',
+              lastName: p.lastName ?? '',
+              fullName: p.displayName,
+              mobile: p.mobile ?? '',
+              isSelf: p.nationalCode === this.auth.user()?.nationalCode,
+            })),
+        );
+        if (!this.plaintiffs().length) {
+          this.seedPlaintiffs();
+        }
 
         this.claims.set(
           detail.claims.map((c) => ({
@@ -1068,74 +1101,119 @@ export class RequestWizardComponent implements OnInit {
     const id = this.requestId();
     if (!id) return;
 
-    if (this.kind() === 'Layeh') {
-      const v = this.caseForm.getRawValue();
-      const numberOk =
-        v.lookupMode === 'FileNumber' ? !!v.caseNumber && !!v.caseSubRow : !!v.archiveNumber;
-
-      if (!v.lookupMode || !numberOk) {
-        this.toast.error('شماره پرونده و ردیف فرعی (یا شماره بایگانی) را تکمیل کنید.');
-        return;
-      }
-
-      if (!this.hasCourt()) {
-        this.toast.error('استان، شهر و مرجع قضایی پرونده را انتخاب کنید.');
-        return;
-      }
-
-      this.saving.set(true);
-      this.api
-        .saveDetails(id, {
-          caseInfo: {
-            lookupMode: v.lookupMode,
-            caseNumber: v.caseNumber || null,
-            caseSubRow: v.caseSubRow || null,
-            archiveNumber: v.archiveNumber || null,
-            provinceId: v.provinceId,
-            cityId: v.cityId,
-            courtName: v.courtName || null,
-          },
-        })
-        .subscribe({
-          next: () => {
-            this.saving.set(false);
-            void this.router.navigate(['/requests', id, 'wizard', 3]);
-          },
-          error: (error) => {
-            this.saving.set(false);
-            this.toast.error(error?.error?.message ?? 'ثبت اطلاعات پرونده انجام نشد.');
-          },
-        });
+    if (!this.plaintiffs().length) {
+      this.toast.error('حداقل یک خواهان انتخاب کنید.');
       return;
     }
 
-    if (this.kindHasParties()) {
-      if (!this.defendantParties().length) {
-        this.toast.error(
-          this.kind() === 'Dadkhast'
-            ? 'حداقل یک خوانده ثبت کنید.'
-            : 'حداقل یک مشتکی‌عنه ثبت کنید.',
-        );
-        return;
-      }
+    const plaintiffParties: SaveParty[] = this.plaintiffs().map((p) => ({
+      role: 'Plaintiff',
+      type: 'NaturalIranian',
+      firstName: p.firstName || null,
+      lastName: p.lastName || null,
+      nationalCode: p.nationalCode || null,
+      mobile: p.mobile || null,
+    }));
 
-      this.saving.set(true);
-      this.api
-        .saveDetails(id, { parties: this.parties().map((p) => this.toSaveParty(p)) })
-        .subscribe({
-          next: () => {
-            this.saving.set(false);
-            void this.router.navigate(['/requests', id, 'wizard', 3]);
-          },
-          error: (error) => {
-            this.saving.set(false);
-            this.toast.error(error?.error?.message ?? 'ثبت طرف‌های سند انجام نشد.');
-          },
-        });
+    this.saving.set(true);
+    this.api
+      .saveDetails(id, {
+        parties: [...plaintiffParties, ...this.parties().map((p) => this.toSaveParty(p))],
+      })
+      .subscribe({
+        next: () => {
+          this.saving.set(false);
+          void this.router.navigate(['/requests', id, 'wizard', 3]);
+        },
+        error: (error) => {
+          this.saving.set(false);
+          this.toast.error(error?.error?.message ?? 'ثبت خواهان‌ها انجام نشد.');
+        },
+      });
+  }
+
+  private seedPlaintiffs() {
+    const user = this.auth.user();
+    if (!user?.nationalCode) return;
+    this.plaintiffs.set([
+      {
+        nationalCode: user.nationalCode,
+        firstName: user.firstName ?? '',
+        lastName: user.lastName ?? '',
+        fullName: user.fullName,
+        mobile: user.mobile ?? '',
+        isSelf: true,
+      },
+    ]);
+  }
+
+  openPlaintiffModal() {
+    this.plaintiffForm.reset({ nationalCode: '' });
+    this.plaintiffError.set('');
+    this.plaintiffModalOpen.set(true);
+  }
+
+  closePlaintiffModal() {
+    this.plaintiffModalOpen.set(false);
+    this.plaintiffSearching.set(false);
+  }
+
+  addPlaintiff() {
+    const code = this.plaintiffForm.controls.nationalCode.value.trim();
+    this.plaintiffError.set('');
+
+    if (!/^\d{10}$/.test(code)) {
+      this.plaintiffError.set('کد ملی باید ۱۰ رقم باشد.');
+      return;
+    }
+    if (this.plaintiffs().some((p) => p.nationalCode === code)) {
+      this.plaintiffError.set('این کد ملی قبلاً به خواهان‌ها اضافه شده است.');
       return;
     }
 
-    this.saveContacts();
+    this.plaintiffSearching.set(true);
+    this.api.lookupUser(code).subscribe({
+      next: (res) => {
+        this.plaintiffSearching.set(false);
+        if (!res.found) {
+          this.plaintiffError.set(
+            'این کد ملی در سامانه ثبت نشده است؛ ابتدا باید در سامانه ثبت‌نام کند.',
+          );
+          return;
+        }
+        if (!res.verified) {
+          this.plaintiffError.set('احراز هویت این کد ملی در سامانه تکمیل نشده است.');
+          return;
+        }
+
+        const fullName = res.fullName ?? `${res.firstName ?? ''} ${res.lastName ?? ''}`.trim();
+        this.plaintiffs.update((items) => [
+          ...items,
+          {
+            nationalCode: res.nationalCode,
+            firstName: res.firstName ?? '',
+            lastName: res.lastName ?? '',
+            fullName,
+            mobile: res.mobile ?? '',
+            isSelf: false,
+          },
+        ]);
+        this.plaintiffModalOpen.set(false);
+        this.toast.success(`«${fullName}» به خواهان‌ها اضافه شد.`);
+      },
+      error: (error) => {
+        this.plaintiffSearching.set(false);
+        this.plaintiffError.set(error?.error?.message ?? 'بررسی کد ملی انجام نشد.');
+      },
+    });
+  }
+
+  removePlaintiff(nationalCode: string) {
+    this.plaintiffs.update((items) => items.filter((p) => p.nationalCode !== nationalCode));
+  }
+
+  plaintiffIsSelf(nationalCode: string) {
+    return this.auth.user()?.nationalCode === nationalCode;
   }
 
   private toSaveParty(p: PartyDraft): SaveParty {

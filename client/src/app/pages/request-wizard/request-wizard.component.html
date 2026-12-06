@@ -77,7 +77,7 @@
                 ۱ · اسناد
               </button>
               <button type="button" [class.is-active]="step() === 2" [disabled]="!canVisitStep(2)" (click)="goToStep(2)">
-                ۲ · طرف‌های سند
+                ۲ · خواهان‌ها
               </button>
               <button
                 type="button"
@@ -240,228 +240,59 @@
       }
 
       @if (step() === 2) {
+        <header class="workbench__head">
+          <span class="workbench__eyebrow">ثبت پرونده · {{ documentTitle() }}</span>
+          <h1>خواهان‌های این سند</h1>
+          <p>
+            خواهان شخصی است که سند به نام او ثبت می‌شود. خودِ شما به‌صورت پیش‌فرض اضافه شده و می‌توانید حذفش کنید.
+            برای افزودن دیگران، کد ملی آن‌ها باید در سامانه ثبت شده و احراز هویت شده باشد.
+          </p>
+        </header>
+
         <div class="form-block">
           <div class="form-block__head">
             <span class="form-block__num">۰۲</span>
             <div>
-              <h2>{{ step2Title() }}</h2>
-              <p>{{ step2Hint() }}</p>
+              <h2>خواهان‌ها <small>({{ plaintiffs().length | faNum }})</small></h2>
+              <p>حداقل یک خواهان الزامی است.</p>
             </div>
+            <button type="button" class="btn btn--gold btn--sm form-head__action" (click)="openPlaintiffModal()">
+              <app-icon name="plus" [size]="15" />
+              افزودن خواهان
+            </button>
           </div>
 
-          <div class="form-block__body form-block__body--flush">
-            @if (kind() === 'Layeh') {
-              <div class="stack" [formGroup]="caseForm">
-                <div class="form-row">
-                  <label class="form-row__label">نحوه واکشی پرونده</label>
-                  <div class="form-row__control">
-                    <select class="select" formControlName="lookupMode">
-                      @for (mode of caseLookupModes; track mode.value) {
-                        <option [value]="mode.value">{{ mode.label }}</option>
-                      }
-                    </select>
-                  </div>
-                </div>
-
-                @if (caseLookupMode() === 'FileNumber') {
-                  <div class="form-row">
-                    <label class="form-row__label">شماره پرونده <span class="req">*</span></label>
-                    <div class="form-row__control">
-                      <input class="input" formControlName="caseNumber" inputmode="numeric" placeholder="شماره پرونده" />
+          <div class="form-block__body">
+            @if (plaintiffs().length) {
+              <div class="plaintiff-list">
+                @for (p of plaintiffs(); track p.nationalCode; let i = $index) {
+                  <div class="plaintiff-card">
+                    <span class="plaintiff-card__avatar">{{ (p.fullName || 'م').charAt(0) }}</span>
+                    <div class="plaintiff-card__text">
+                      <strong>
+                        {{ p.fullName || 'بدون نام' }}
+                        @if (p.isSelf) {
+                          <span class="plaintiff-card__self">خودم</span>
+                        }
+                      </strong>
+                      <small>کد ملی {{ fa(p.nationalCode) }}{{ p.mobile ? ' · ' + fa(p.mobile) : '' }}</small>
                     </div>
-                  </div>
-                  <div class="form-row">
-                    <label class="form-row__label">ردیف فرعی <span class="req">*</span></label>
-                    <div class="form-row__control">
-                      <input class="input" formControlName="caseSubRow" inputmode="numeric" placeholder="ردیف فرعی" />
-                    </div>
-                  </div>
-                } @else {
-                  <div class="form-row">
-                    <label class="form-row__label">شماره بایگانی <span class="req">*</span></label>
-                    <div class="form-row__control">
-                      <input class="input" formControlName="archiveNumber" placeholder="شماره بایگانی" />
-                    </div>
+                    <button type="button" class="icon-btn" (click)="removePlaintiff(p.nationalCode)" aria-label="حذف">
+                      <app-icon name="x" [size]="16" />
+                    </button>
                   </div>
                 }
-
-                <div class="form-row">
-                  <label class="form-row__label">استان مرجع قضایی <span class="req">*</span></label>
-                  <div class="form-row__control">
-                    <select class="select" [value]="caseForm.controls.provinceId.value ?? ''" (change)="onCaseProvinceChange($any($event.target).value)">
-                      <option value="">انتخاب استان</option>
-                      @for (province of lookups()?.provinces ?? []; track province.id) {
-                        <option [value]="province.id">{{ province.name }}</option>
-                      }
-                    </select>
-                  </div>
-                </div>
-
-                <div class="form-row">
-                  <label class="form-row__label">شهر مرجع قضایی <span class="req">*</span></label>
-                  <div class="form-row__control">
-                    <select class="select" [value]="caseForm.controls.cityId.value ?? ''" (change)="onCaseCityChange($any($event.target).value)">
-                      <option value="">انتخاب شهر</option>
-                      @for (city of caseCities(); track city.id) {
-                        <option [value]="city.id">{{ city.name }}</option>
-                      }
-                    </select>
-                  </div>
-                </div>
-
-                <div class="form-row">
-                  <label class="form-row__label">مرجع قضایی <span class="req">*</span></label>
-                  <div class="form-row__control">
-                    <input class="input" formControlName="courtName" list="courtList" placeholder="نام مرجع قضایی" />
-                    <datalist id="courtList">
-                      @for (court of courtSuggestions; track court) {
-                        <option [value]="court"></option>
-                      }
-                    </datalist>
-                  </div>
-                </div>
-              </div>
-            } @else if (kindHasParties()) {
-              <div class="stack">
-                <div class="contacts-block">
-                  <div class="contacts-block__head">
-                    <h3>{{ kind() === 'Dadkhast' ? 'خوانده‌ها' : 'مشتکی‌عنه‌ها' }}</h3>
-                    <button type="button" class="btn btn--ghost btn--sm" (click)="openPartyModal('Defendant')">
-                      <app-icon name="plus" [size]="15" />
-                      افزودن
-                    </button>
-                  </div>
-
-                  @if (defendantParties().length) {
-                    <div class="selected-contacts">
-                      @for (party of defendantParties(); track $index; let i = $index) {
-                        <div class="selected-contact">
-                          <span class="selected-contact__avatar">{{ party.firstName.charAt(0) || 'م' }}</span>
-                          <div class="selected-contact__text">
-                            <strong>{{ party.firstName }} {{ party.lastName }}</strong>
-                            <small>{{ party.nationalCode || party.legalId || 'بدون شناسه' }}</small>
-                          </div>
-                          <button type="button" class="icon-btn" (click)="openPartyModal('Defendant', i)" aria-label="ویرایش">
-                            <app-icon name="pen" [size]="15" />
-                          </button>
-                          <button type="button" class="icon-btn" (click)="removeParty('Defendant', i)" aria-label="حذف">
-                            <app-icon name="x" [size]="16" />
-                          </button>
-                        </div>
-                      }
-                    </div>
-                  } @else {
-                    <p class="form-row__hint">حداقل یک مورد الزامی است.</p>
-                  }
-                </div>
-
-                <div class="contacts-block">
-                  <div class="contacts-block__head">
-                    <h3>مطلع و گواه <small>(اختیاری)</small></h3>
-                    <button type="button" class="btn btn--ghost btn--sm" (click)="openPartyModal('Witness')">
-                      <app-icon name="plus" [size]="15" />
-                      افزودن
-                    </button>
-                  </div>
-
-                  @if (witnessParties().length) {
-                    <div class="selected-contacts">
-                      @for (party of witnessParties(); track $index; let i = $index) {
-                        <div class="selected-contact">
-                          <span class="selected-contact__avatar">{{ party.firstName.charAt(0) || 'م' }}</span>
-                          <div class="selected-contact__text">
-                            <strong>{{ party.firstName }} {{ party.lastName }}</strong>
-                            <small>{{ party.mobile || party.nationalCode || '—' }}</small>
-                          </div>
-                          <button type="button" class="icon-btn" (click)="openPartyModal('Witness', i)" aria-label="ویرایش">
-                            <app-icon name="pen" [size]="15" />
-                          </button>
-                          <button type="button" class="icon-btn" (click)="removeParty('Witness', i)" aria-label="حذف">
-                            <app-icon name="x" [size]="16" />
-                          </button>
-                        </div>
-                      }
-                    </div>
-                  } @else {
-                    <p class="form-row__hint">مطلع یا گواهی ثبت نشده است.</p>
-                  }
-                </div>
               </div>
             } @else {
-            <div class="contacts-block">
-              <div class="contacts-block__head">
-                <h3>مخاطبین</h3>
-                <button type="button" class="btn btn--ghost btn--sm" (click)="openContactModal()">
-                  <app-icon name="plus" [size]="15" />
-                  افزودن مخاطب
-                </button>
+              <div class="plaintiff-empty">
+                <app-icon name="users" [size]="22" />
+                <span>هیچ خواهانی انتخاب نشده است. با دکمهٔ «افزودن خواهان» اضافه کنید.</span>
               </div>
-
-              <div class="multi-select">
-                <div class="multi-select__control" role="button" tabindex="0" (click)="dropdownOpen.set(!dropdownOpen())">
-                  <div class="multi-select__value">
-                    @if (selectedContacts().length) {
-                      @for (contact of selectedContacts(); track contact.id) {
-                        <span class="multi-tag">
-                          {{ contact.displayName }}
-                          <button type="button" (click)="$event.stopPropagation(); toggleContact(contact.id)" aria-label="حذف">
-                            <app-icon name="x" [size]="12" />
-                          </button>
-                        </span>
-                      }
-                    } @else {
-                      <span class="multi-select__placeholder">انتخاب مخاطبین</span>
-                    }
-                  </div>
-                  <app-icon name="chevron-down" [size]="17" />
-                </div>
-
-                @if (dropdownOpen()) {
-                  <div class="multi-select__menu">
-                    @for (contact of allContacts(); track contact.id) {
-                      <button type="button" class="multi-select__option" (click)="toggleContact(contact.id)">
-                        <span class="check-visual" [class.check-visual--on]="isSelected(contact.id)">
-                          @if (isSelected(contact.id)) {
-                            <app-icon name="check" [size]="12" />
-                          }
-                        </span>
-                        <span class="multi-select__option-text">
-                          <strong>{{ contact.displayName }}</strong>
-                          <small>{{ contact.kindLabel }} · {{ contact.nationalCode || contact.fidaCode || contact.mobile }}</small>
-                        </span>
-                      </button>
-                    } @empty {
-                      <div class="multi-select__empty">
-                        مخاطبی ثبت نشده است.
-                        <button type="button" class="link-btn" (click)="openContactModal()">افزودن مخاطب جدید</button>
-                      </div>
-                    }
-                  </div>
-                }
-              </div>
-
-              @if (selectedContacts().length) {
-                <div class="selected-contacts">
-                  @for (contact of selectedContacts(); track contact.id) {
-                    <div class="selected-contact">
-                      <span class="selected-contact__avatar">{{ contact.displayName.charAt(0) }}</span>
-                      <div class="selected-contact__text">
-                        <strong>{{ contact.displayName }}</strong>
-                        <small>{{ contact.kindLabel }} · {{ contact.nationalCode || contact.fidaCode || contact.mobile }}</small>
-                      </div>
-                      <button type="button" class="icon-btn" (click)="toggleContact(contact.id)" aria-label="حذف">
-                        <app-icon name="x" [size]="16" />
-                      </button>
-                    </div>
-                  }
-                </div>
-              }
-            </div>
             }
           </div>
 
           <div class="form-foot">
-            <span class="form-foot__meta">مرحله ۱ از ۸ · {{ step2Title() }}</span>
+            <span class="form-foot__meta">مرحله ۲ از ۸ · خواهان‌ها</span>
             <div class="form-foot__actions">
               <button type="button" class="btn btn--ghost" (click)="backToStart()">مرحله قبل</button>
               <button type="button" class="btn btn--gold" [disabled]="saving()" (click)="saveStepTwo()">
@@ -1032,6 +863,48 @@
       <div class="modal-card__foot">
         <button type="button" class="btn btn--ghost" (click)="closeComplaintModal()">انصراف</button>
         <button type="button" class="btn btn--gold" (click)="saveComplaintSubject()">ثبت</button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (plaintiffModalOpen()) {
+  <div class="modal-backdrop" (click)="closePlaintiffModal()">
+    <div class="modal-card" (click)="$event.stopPropagation()" [formGroup]="plaintiffForm">
+      <div class="modal-card__head">
+        <strong>افزودن خواهان</strong>
+        <button type="button" class="icon-btn" (click)="closePlaintiffModal()" aria-label="بستن">
+          <app-icon name="x" [size]="16" />
+        </button>
+      </div>
+
+      <div class="modal-card__body">
+        <div class="form-row">
+          <label class="form-row__label" for="plaintiffNc">کد ملی <span class="req">*</span></label>
+          <div class="form-row__control">
+            <input
+              id="plaintiffNc"
+              class="input"
+              formControlName="nationalCode"
+              inputmode="numeric"
+              maxlength="10"
+              placeholder="کد ملی ۱۰ رقمی"
+            />
+            <span class="form-row__hint">
+              فقط افرادی که در سامانه ثبت‌نام کرده و احراز هویت شده‌اند قابل افزودن هستند.
+            </span>
+            @if (plaintiffError()) {
+              <span class="form-row__hint form-row__hint--error">{{ plaintiffError() }}</span>
+            }
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-card__foot">
+        <button type="button" class="btn btn--ghost" (click)="closePlaintiffModal()">انصراف</button>
+        <button type="button" class="btn btn--gold" [disabled]="plaintiffSearching()" (click)="addPlaintiff()">
+          {{ plaintiffSearching() ? 'در حال بررسی...' : 'بررسی و افزودن' }}
+        </button>
       </div>
     </div>
   </div>

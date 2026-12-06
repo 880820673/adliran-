@@ -232,7 +232,7 @@ public class RequestService(IApplicationDbContext db, BaleNotificationService no
 
         if (request.Parties is { } partiesInput)
         {
-            if (entity.Kind is not (RequestKind.Dadkhast or RequestKind.Shekvaieh))
+            if (entity.Kind is not (RequestKind.Dadkhast or RequestKind.Shekvaieh or RequestKind.Layeh or RequestKind.Ekharnameh))
             {
                 throw AppErrors.BadRequest("Ø¨Ø®Ø´ Ø·Ø±Ùâ€ŒÙ‡Ø§ÛŒ Ø³Ù†Ø¯ Ø¨Ø±Ø§ÛŒ Ø§ÛŒÙ† Ù†ÙˆØ¹ Ø¯Ø±Ø®ÙˆØ§Ø³Øª ØªØ¹Ø±ÛŒÙ Ù†Ø´Ø¯Ù‡ Ø§Ø³Øª.");
             }

@@ -33,6 +33,7 @@ import {
   SaveParty,
   SaveRequestDetails,
   User,
+  UserLookup,
   VerificationStatus,
   VerificationSubmitResult,
   AdminVerification,
@@ -75,6 +76,10 @@ export class ApiService {
 
   me() {
     return this.http.get<User>(`${API_BASE}/auth/me`);
+  }
+
+  lookupUser(nationalCode: string) {
+    return this.http.get<UserLookup>(`${API_BASE}/users/lookup`, { params: { nationalCode } });
   }
 
   saveProfile(payload: {

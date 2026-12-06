@@ -1540,7 +1540,14 @@ export class RequestWizardComponent implements OnInit {
     this.agentEditTarget.set(null);
   }
 
+  onAllPlaintiffsChange() {
+    if (this.agentForm.controls.forAllPlaintiffs.value) {
+      this.agentForm.controls.plaintiffNationalCodes.setValue([]);
+    }
+  }
+
   toggleAgentPlaintiff(nationalCode: string) {
+    if (this.agentForm.controls.forAllPlaintiffs.value) return;
     const current = this.agentForm.controls.plaintiffNationalCodes.value;
     this.agentForm.controls.plaintiffNationalCodes.setValue(
       current.includes(nationalCode)

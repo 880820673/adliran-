@@ -1232,7 +1232,7 @@
 
 @if (agentModalOpen()) {
   <div class="modal-backdrop" (click)="closeAgentModal()">
-    <div class="modal-card" (click)="$event.stopPropagation()" [formGroup]="agentForm">
+    <div class="modal-card agent-modal" (click)="$event.stopPropagation()" [formGroup]="agentForm">
       <div class="modal-card__head">
         <strong>
           {{ agentForm.controls.role.value === 'Lawyer' ? 'وکیل' : agentForm.controls.role.value === 'Guardian' ? 'قیم' : 'نماینده' }}
@@ -1302,26 +1302,28 @@
           <label class="form-row__label">برای کدام خواهان‌ها؟</label>
           <div class="form-row__control">
             <label class="checkbox">
-              <input type="checkbox" formControlName="forAllPlaintiffs" />
+              <input type="checkbox" formControlName="forAllPlaintiffs" (change)="onAllPlaintiffsChange()" />
               برای همهٔ خواهان‌ها
             </label>
+            <span class="form-row__hint">
+              برای انتخاب تک‌به‌تک، تیک «برای همهٔ خواهان‌ها» را بردارید.
+            </span>
 
-            @if (!agentForm.controls.forAllPlaintiffs.value) {
-              <div class="agent-plaintiffs">
-                @for (p of plaintiffs(); track p.nationalCode) {
-                  <label class="checkbox">
-                    <input
-                      type="checkbox"
-                      [checked]="isAgentPlaintiffSelected(p.nationalCode)"
-                      (change)="toggleAgentPlaintiff(p.nationalCode)"
-                    />
-                    {{ p.fullName }}
-                  </label>
-                } @empty {
-                  <span class="form-row__hint">خواهانی انتخاب نشده است.</span>
-                }
-              </div>
-            }
+            <div class="agent-plaintiffs">
+              @for (p of plaintiffs(); track p.nationalCode) {
+                <label class="checkbox" [class.checkbox--disabled]="agentForm.controls.forAllPlaintiffs.value">
+                  <input
+                    type="checkbox"
+                    [checked]="isAgentPlaintiffSelected(p.nationalCode)"
+                    [disabled]="agentForm.controls.forAllPlaintiffs.value"
+                    (change)="toggleAgentPlaintiff(p.nationalCode)"
+                  />
+                  {{ p.fullName }}
+                </label>
+              } @empty {
+                <span class="form-row__hint">خواهانی انتخاب نشده است.</span>
+              }
+            </div>
           </div>
         </div>
       </div>

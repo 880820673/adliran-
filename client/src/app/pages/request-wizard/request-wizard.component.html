@@ -242,11 +242,8 @@
       @if (step() === 2) {
         <header class="workbench__head">
           <span class="workbench__eyebrow">ثبت پرونده · {{ documentTitle() }}</span>
-          <h1>خواهان‌های این سند</h1>
-          <p>
-            خواهان شخصی است که سند به نام او ثبت می‌شود. خودِ شما به‌صورت پیش‌فرض اضافه شده و می‌توانید حذفش کنید.
-            برای افزودن دیگران، کد ملی آن‌ها باید در سامانه ثبت شده و احراز هویت شده باشد.
-          </p>
+          <h1>{{ step2Title() }}</h1>
+          <p>{{ step2Hint() }}</p>
         </header>
 
         <div class="form-block">
@@ -290,9 +287,176 @@
               </div>
             }
           </div>
+        </div>
 
+        @if (kind() === 'Layeh') {
+          <div class="form-block" [formGroup]="caseForm">
+            <div class="form-block__head">
+              <span class="form-block__num">۰۳</span>
+              <div>
+                <h2>اطلاعات پرونده</h2>
+                <p>این لایحه به کدام پرونده مرتبط است؟</p>
+              </div>
+            </div>
+
+            <div class="form-block__body">
+              <div class="stack">
+                <div class="form-row">
+                  <label class="form-row__label">نحوه واکشی پرونده</label>
+                  <div class="form-row__control">
+                    <select class="select" formControlName="lookupMode">
+                      @for (mode of caseLookupModes; track mode.value) {
+                        <option [value]="mode.value">{{ mode.label }}</option>
+                      }
+                    </select>
+                  </div>
+                </div>
+
+                @if (caseLookupMode() === 'FileNumber') {
+                  <div class="form-row">
+                    <label class="form-row__label">شماره پرونده <span class="req">*</span></label>
+                    <div class="form-row__control">
+                      <input class="input" formControlName="caseNumber" inputmode="numeric" placeholder="شماره پرونده" />
+                    </div>
+                  </div>
+                  <div class="form-row">
+                    <label class="form-row__label">ردیف فرعی <span class="req">*</span></label>
+                    <div class="form-row__control">
+                      <input class="input" formControlName="caseSubRow" inputmode="numeric" placeholder="ردیف فرعی" />
+                    </div>
+                  </div>
+                } @else {
+                  <div class="form-row">
+                    <label class="form-row__label">شماره بایگانی <span class="req">*</span></label>
+                    <div class="form-row__control">
+                      <input class="input" formControlName="archiveNumber" placeholder="شماره بایگانی" />
+                    </div>
+                  </div>
+                }
+
+                <div class="form-row">
+                  <label class="form-row__label">استان مرجع قضایی <span class="req">*</span></label>
+                  <div class="form-row__control">
+                    <select class="select" [value]="caseForm.controls.provinceId.value ?? ''" (change)="onCaseProvinceChange($any($event.target).value)">
+                      <option value="">انتخاب استان</option>
+                      @for (province of lookups()?.provinces ?? []; track province.id) {
+                        <option [value]="province.id">{{ province.name }}</option>
+                      }
+                    </select>
+                  </div>
+                </div>
+
+                <div class="form-row">
+                  <label class="form-row__label">شهر مرجع قضایی <span class="req">*</span></label>
+                  <div class="form-row__control">
+                    <select class="select" [value]="caseForm.controls.cityId.value ?? ''" (change)="onCaseCityChange($any($event.target).value)">
+                      <option value="">انتخاب شهر</option>
+                      @for (city of caseCities(); track city.id) {
+                        <option [value]="city.id">{{ city.name }}</option>
+                      }
+                    </select>
+                  </div>
+                </div>
+
+                <div class="form-row">
+                  <label class="form-row__label">مرجع قضایی <span class="req">*</span></label>
+                  <div class="form-row__control">
+                    <input class="input" formControlName="courtName" list="courtList" placeholder="نام مرجع قضایی" />
+                    <datalist id="courtList">
+                      @for (court of courtSuggestions; track court) {
+                        <option [value]="court"></option>
+                      }
+                    </datalist>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        }
+
+        @if (kindHasParties()) {
+          <div class="form-block">
+            <div class="form-block__head">
+              <span class="form-block__num">۰۳</span>
+              <div>
+                <h2>{{ kind() === 'Dadkhast' ? 'خوانده‌ها' : 'مشتکی‌عنه‌ها' }} و مطلعان</h2>
+                <p>طرف مقابل سند و در صورت نیاز مطلعان یا گواهان را ثبت کنید.</p>
+              </div>
+            </div>
+
+            <div class="form-block__body">
+              <div class="stack">
+                <div class="contacts-block">
+                  <div class="contacts-block__head">
+                    <h3>{{ kind() === 'Dadkhast' ? 'خوانده‌ها' : 'مشتکی‌عنه‌ها' }}</h3>
+                    <button type="button" class="btn btn--ghost btn--sm" (click)="openPartyModal('Defendant')">
+                      <app-icon name="plus" [size]="15" />
+                      افزودن
+                    </button>
+                  </div>
+
+                  @if (defendantParties().length) {
+                    <div class="selected-contacts">
+                      @for (party of defendantParties(); track $index; let i = $index) {
+                        <div class="selected-contact">
+                          <span class="selected-contact__avatar">{{ (party.firstName || party.companyName || 'م').charAt(0) }}</span>
+                          <div class="selected-contact__text">
+                            <strong>{{ party.firstName ? party.firstName + ' ' + party.lastName : party.companyName }}</strong>
+                            <small>{{ party.nationalCode || party.legalId || 'بدون شناسه' }}</small>
+                          </div>
+                          <button type="button" class="icon-btn" (click)="openPartyModal('Defendant', i)" aria-label="ویرایش">
+                            <app-icon name="pen" [size]="15" />
+                          </button>
+                          <button type="button" class="icon-btn" (click)="removeParty('Defendant', i)" aria-label="حذف">
+                            <app-icon name="x" [size]="16" />
+                          </button>
+                        </div>
+                      }
+                    </div>
+                  } @else {
+                    <p class="form-row__hint">حداقل یک مورد الزامی است.</p>
+                  }
+                </div>
+
+                <div class="contacts-block">
+                  <div class="contacts-block__head">
+                    <h3>مطلع و گواه <small>(اختیاری)</small></h3>
+                    <button type="button" class="btn btn--ghost btn--sm" (click)="openPartyModal('Witness')">
+                      <app-icon name="plus" [size]="15" />
+                      افزودن
+                    </button>
+                  </div>
+
+                  @if (witnessParties().length) {
+                    <div class="selected-contacts">
+                      @for (party of witnessParties(); track $index; let i = $index) {
+                        <div class="selected-contact">
+                          <span class="selected-contact__avatar">{{ (party.firstName || party.companyName || 'م').charAt(0) }}</span>
+                          <div class="selected-contact__text">
+                            <strong>{{ party.firstName ? party.firstName + ' ' + party.lastName : party.companyName }}</strong>
+                            <small>{{ party.mobile || party.nationalCode || '—' }}</small>
+                          </div>
+                          <button type="button" class="icon-btn" (click)="openPartyModal('Witness', i)" aria-label="ویرایش">
+                            <app-icon name="pen" [size]="15" />
+                          </button>
+                          <button type="button" class="icon-btn" (click)="removeParty('Witness', i)" aria-label="حذف">
+                            <app-icon name="x" [size]="16" />
+                          </button>
+                        </div>
+                      }
+                    </div>
+                  } @else {
+                    <p class="form-row__hint">مطلع یا گواهی ثبت نشده است.</p>
+                  }
+                </div>
+              </div>
+            </div>
+          </div>
+        }
+
+        <div class="form-block wizard-foot">
           <div class="form-foot">
-            <span class="form-foot__meta">مرحله ۲ از ۸ · خواهان‌ها</span>
+            <span class="form-foot__meta">مرحله ۲ از ۸ · {{ step2Title() }}</span>
             <div class="form-foot__actions">
               <button type="button" class="btn btn--ghost" (click)="backToStart()">مرحله قبل</button>
               <button type="button" class="btn btn--gold" [disabled]="saving()" (click)="saveStepTwo()">

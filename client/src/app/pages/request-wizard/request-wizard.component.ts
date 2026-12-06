@@ -326,11 +326,29 @@ export class RequestWizardComponent implements OnInit {
     }
   });
 
-  readonly step2Title = computed(() => 'خواهان‌های سند');
+  readonly step2Title = computed(() => {
+    switch (this.kind()) {
+      case 'Layeh':
+        return 'خواهان‌ها و اطلاعات پرونده';
+      case 'Dadkhast':
+      case 'Shekvaieh':
+        return 'خواهان‌ها و طرف‌های سند';
+      default:
+        return 'خواهان‌های سند';
+    }
+  });
 
-  readonly step2Hint = computed(
-    () => 'خواهان‌های این سند را مشخص کنید؛ خودتان به‌صورت پیش‌فرض اضافه شده‌اید.',
-  );
+  readonly step2Hint = computed(() => {
+    switch (this.kind()) {
+      case 'Layeh':
+        return 'خواهان‌های لایحه و شمارهٔ پروندهٔ مرتبط را مشخص کنید. لایحه طرف مقابل ندارد.';
+      case 'Dadkhast':
+      case 'Shekvaieh':
+        return 'خواهان‌ها، طرف مقابل و در صورت نیاز مطلعان یا گواهان را مشخص کنید.';
+      default:
+        return 'خواهان‌های این سند را مشخص کنید؛ خودتان به‌صورت پیش‌فرض اضافه شده‌اید.';
+    }
+  });
 
   readonly step3Title = computed(() => {
     switch (this.kind()) {
@@ -365,6 +383,7 @@ export class RequestWizardComponent implements OnInit {
   readonly witnessParties = computed(() => this.parties().filter((p) => p.role === 'Witness'));
 
   readonly step2Valid = computed(() => {
+    if (!this.plaintiffs().length) return false;
     if (this.kind() === 'Layeh') {
       const v = this.caseValue();
       if (!v.lookupMode) return false;
@@ -374,7 +393,10 @@ export class RequestWizardComponent implements OnInit {
           : !!v.archiveNumber;
       return numberOk && !!v.provinceId && !!v.cityId && !!v.courtName;
     }
-    return this.defendantParties().length > 0;
+    if (this.kindHasParties()) {
+      return this.defendantParties().length > 0;
+    }
+    return true;
   });
 
   readonly applicantForm = this.fb.nonNullable.group({
@@ -528,33 +550,35 @@ export class RequestWizardComponent implements OnInit {
         });
 
         this.parties.set(
-          detail.parties.map((p) => ({
-            ...emptyParty(p.type === 'LegalIranian' ? 'Defendant' : 'Defendant'),
-            role: p.roleLabel.includes('گواه') ? 'Witness' : 'Defendant',
-            type: p.type,
-            firstName: p.firstName ?? '',
-            lastName: p.lastName ?? '',
-            companyName: p.companyName ?? '',
-            nationalCode: p.nationalCode ?? '',
-            legalId: p.legalId ?? '',
-            registrationNumber: p.registrationNumber ?? '',
-            registrationDate: p.registrationDate ? isoToJalaliInput(p.registrationDate) : '',
-            gender: p.gender ?? '',
-            birthDate: p.birthDate ? isoToJalaliInput(p.birthDate) : '',
-            fatherName: p.fatherName ?? '',
-            mobile: p.mobile ?? '',
-            provinceId: p.provinceId ?? null,
-            cityId: p.cityId ?? null,
-            address: p.address ?? '',
-            repFirstName: p.repFirstName ?? '',
-            repLastName: p.repLastName ?? '',
-            repNationalCode: p.repNationalCode ?? '',
-            repGender: p.repGender ?? '',
-            repBirthDate: p.repBirthDate ? isoToJalaliInput(p.repBirthDate) : '',
-            repFatherName: p.repFatherName ?? '',
-            repMobile: p.repMobile ?? '',
-            repAddress: p.repAddress ?? '',
-          })),
+          detail.parties
+            .filter((p) => p.role === 'Defendant' || p.role === 'Witness')
+            .map((p) => ({
+              ...emptyParty(p.role === 'Witness' ? 'Witness' : 'Defendant'),
+              role: p.role === 'Witness' ? 'Witness' : 'Defendant',
+              type: p.type,
+              firstName: p.firstName ?? '',
+              lastName: p.lastName ?? '',
+              companyName: p.companyName ?? '',
+              nationalCode: p.nationalCode ?? '',
+              legalId: p.legalId ?? '',
+              registrationNumber: p.registrationNumber ?? '',
+              registrationDate: p.registrationDate ? isoToJalaliInput(p.registrationDate) : '',
+              gender: p.gender ?? '',
+              birthDate: p.birthDate ? isoToJalaliInput(p.birthDate) : '',
+              fatherName: p.fatherName ?? '',
+              mobile: p.mobile ?? '',
+              provinceId: p.provinceId ?? null,
+              cityId: p.cityId ?? null,
+              address: p.address ?? '',
+              repFirstName: p.repFirstName ?? '',
+              repLastName: p.repLastName ?? '',
+              repNationalCode: p.repNationalCode ?? '',
+              repGender: p.repGender ?? '',
+              repBirthDate: p.repBirthDate ? isoToJalaliInput(p.repBirthDate) : '',
+              repFatherName: p.repFatherName ?? '',
+              repMobile: p.repMobile ?? '',
+              repAddress: p.repAddress ?? '',
+            })),
         );
 
         this.plaintiffs.set(
@@ -1115,11 +1139,44 @@ export class RequestWizardComponent implements OnInit {
       mobile: p.mobile || null,
     }));
 
+    const details: SaveRequestDetails = {
+      parties: [...plaintiffParties, ...this.parties().map((p) => this.toSaveParty(p))],
+    };
+
+    if (this.kind() === 'Layeh') {
+      const v = this.caseForm.getRawValue();
+      const numberOk =
+        v.lookupMode === 'FileNumber' ? !!v.caseNumber && !!v.caseSubRow : !!v.archiveNumber;
+
+      if (!v.lookupMode || !numberOk) {
+        this.toast.error('شماره پرونده و ردیف فرعی (یا شماره بایگانی) را تکمیل کنید.');
+        return;
+      }
+
+      if (!this.hasCourt()) {
+        this.toast.error('استان، شهر و مرجع قضایی پرونده را انتخاب کنید.');
+        return;
+      }
+
+      details.caseInfo = {
+        lookupMode: v.lookupMode,
+        caseNumber: v.caseNumber || null,
+        caseSubRow: v.caseSubRow || null,
+        archiveNumber: v.archiveNumber || null,
+        provinceId: v.provinceId,
+        cityId: v.cityId,
+        courtName: v.courtName || null,
+      };
+    } else if (this.kindHasParties() && !this.defendantParties().length) {
+      this.toast.error(
+        this.kind() === 'Dadkhast' ? 'حداقل یک خوانده ثبت کنید.' : 'حداقل یک مشتکی‌عنه ثبت کنید.',
+      );
+      return;
+    }
+
     this.saving.set(true);
     this.api
-      .saveDetails(id, {
-        parties: [...plaintiffParties, ...this.parties().map((p) => this.toSaveParty(p))],
-      })
+      .saveDetails(id, details)
       .subscribe({
         next: () => {
           this.saving.set(false);
@@ -1127,7 +1184,7 @@ export class RequestWizardComponent implements OnInit {
         },
         error: (error) => {
           this.saving.set(false);
-          this.toast.error(error?.error?.message ?? 'ثبت خواهان‌ها انجام نشد.');
+          this.toast.error(error?.error?.message ?? 'ثبت اطلاعات مرحلهٔ ۲ انجام نشد.');
         },
       });
   }

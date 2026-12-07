@@ -413,6 +413,7 @@ export class ApiService {
     isProperty: boolean;
     isActive: boolean;
     documents: string[];
+    kinds: string[];
   }) {
     return this.http.post<ClaimSubject>(`${API_BASE}/admin/claim-subjects`, payload);
   }
@@ -425,6 +426,7 @@ export class ApiService {
       isProperty: boolean;
       isActive: boolean;
       documents: string[];
+      kinds: string[];
     },
   ) {
     return this.http.put<ClaimSubject>(`${API_BASE}/admin/claim-subjects/${id}`, payload);

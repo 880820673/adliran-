@@ -1,12 +1,14 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ApiService } from '../../core/api.service';
-import { ClaimSubject } from '../../core/models';
+import { ClaimSubject, RequestKind } from '../../core/models';
+import { KIND_LABEL } from '../../core/request-kinds';
 import { ToastService } from '../../core/toast.service';
 import { IconComponent } from '../../shared/icon.component';
 import { FaNumberPipe } from '../../shared/pipes';
 
 interface SubjectForm {
   title: string;
+  kinds: RequestKind[];
   isFinancial: boolean;
   isProperty: boolean;
   isActive: boolean;
@@ -17,6 +19,7 @@ interface SubjectForm {
 function emptyForm(): SubjectForm {
   return {
     title: '',
+    kinds: ['Dadkhast'],
     isFinancial: true,
     isProperty: false,
     isActive: true,
@@ -46,6 +49,10 @@ export class AdminClaimSubjectsComponent implements OnInit {
   readonly deleting = signal<ClaimSubject | null>(null);
 
   readonly form = signal<SubjectForm>(emptyForm());
+
+  readonly kindOptions: { value: RequestKind; label: string }[] = (
+    ['Dadkhast', 'Shekvaieh', 'Layeh', 'Ekharnameh'] as RequestKind[]
+  ).map((value) => ({ value, label: KIND_LABEL[value] }));
 
   readonly filtered = computed(() => {
     const term = this.search().trim();
@@ -86,6 +93,7 @@ export class AdminClaimSubjectsComponent implements OnInit {
     this.selected.set(item);
     this.form.set({
       title: item.title,
+      kinds: [...item.kinds],
       isFinancial: item.isFinancial,
       isProperty: item.isProperty,
       isActive: item.isActive,
@@ -109,6 +117,19 @@ export class AdminClaimSubjectsComponent implements OnInit {
 
   toggle(field: 'isFinancial' | 'isProperty' | 'isActive') {
     this.form.update((current) => ({ ...current, [field]: !current[field] }));
+  }
+
+  toggleKind(kind: RequestKind) {
+    this.form.update((current) => ({
+      ...current,
+      kinds: current.kinds.includes(kind)
+        ? current.kinds.filter((item) => item !== kind)
+        : [...current.kinds, kind],
+    }));
+  }
+
+  kindLabel(kind: RequestKind): string {
+    return KIND_LABEL[kind];
   }
 
   addDocument() {
@@ -145,6 +166,10 @@ export class AdminClaimSubjectsComponent implements OnInit {
       this.toast.error('حداقل یکی از گزینه‌های «موضوع مالی» یا «موضوع ملکی» را انتخاب کنید.');
       return;
     }
+    if (!form.kinds.length) {
+      this.toast.error('حداقل یکی از اسناد (دادخواست، شکوائیه، لایحه، اظهارنامه) را انتخاب کنید.');
+      return;
+    }
 
     const payload = {
       title: form.title.trim(),
@@ -152,6 +177,7 @@ export class AdminClaimSubjectsComponent implements OnInit {
       isProperty: form.isProperty,
       isActive: form.isActive,
       documents: form.documents,
+      kinds: form.kinds,
     };
 
     this.busy.set(true);

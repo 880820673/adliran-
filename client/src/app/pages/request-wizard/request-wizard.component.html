@@ -1197,6 +1197,9 @@
                 </option>
               }
             </select>
+            @if (!claimSubjects().length) {
+              <span class="form-row__hint">برای این سند هنوز موضوعی در پنل مدیریت تعریف نشده است.</span>
+            }
           </div>
         </div>
 

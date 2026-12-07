@@ -2,7 +2,7 @@
   <header class="page-head">
     <div>
       <h1>موضوعات خواسته</h1>
-      <p>موضوعات قابل انتخاب در خواسته‌ها، نوع مالی/ملکی و منضمات اجباری هر موضوع</p>
+      <p>موضوعات قابل انتخاب در هر سند، نوع مالی/ملکی و منضمات اجباری هر موضوع</p>
     </div>
     <div class="head-actions">
       <button type="button" class="btn btn--primary btn--sm" (click)="openCreate()">
@@ -42,6 +42,7 @@
       <div class="subjects-table">
         <div class="subjects-table__head">
           <span>عنوان موضوع</span>
+          <span>سند</span>
           <span>نوع</span>
           <span>منضمات اجباری</span>
           <span>وضعیت</span>
@@ -53,6 +54,12 @@
             <span class="subject-cell">
               <span class="subject-cell__icon"><app-icon name="clipboard" [size]="16" /></span>
               <strong>{{ item.title }}</strong>
+            </span>
+
+            <span class="cell-kinds">
+              @for (kind of item.kinds; track kind) {
+                <span class="chip chip--info">{{ kindLabel(kind) }}</span>
+              }
             </span>
 
             <span class="cell-flags">
@@ -109,7 +116,7 @@
         <div>
           <h3 class="modal__title">{{ creating() ? 'افزودن موضوع خواسته' : 'ویرایش موضوع خواسته' }}</h3>
           <p class="modal__subtitle">
-            نوع مالی/ملکی و منضمات اجباری این موضوع در ویزارد اعمال می‌شود.
+            نوع سند، نوع مالی/ملکی و منضمات اجباری این موضوع در ویزارد اعمال می‌شود.
           </p>
         </div>
         <button type="button" class="modal__close" (click)="closeModal()" aria-label="بستن">
@@ -126,6 +133,25 @@
             (input)="patch('title', $any($event.target).value)"
             placeholder="مثلاً مطالبه وجه چك"
           />
+        </div>
+
+        <div class="field field--full">
+          <label class="field__label">نوع سند <span class="req">*</span></label>
+          <div class="subject-flags">
+            @for (kind of kindOptions; track kind.value) {
+              <label class="checkbox">
+                <input
+                  type="checkbox"
+                  [checked]="form().kinds.includes(kind.value)"
+                  (change)="toggleKind(kind.value)"
+                />
+                {{ kind.label }}
+              </label>
+            }
+          </div>
+          <span class="field__hint">
+            این موضوع فقط در سندهای انتخاب‌شده در ویزارد نمایش داده می‌شود.
+          </span>
         </div>
 
         <div class="field field--full">

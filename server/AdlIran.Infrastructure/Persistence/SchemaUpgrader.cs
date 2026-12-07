@@ -259,11 +259,35 @@ BEGIN
         [IsProperty] bit NOT NULL,
         [IsActive] bit NOT NULL,
         [SortOrder] int NOT NULL,
+        [ForDadkhast] bit NOT NULL CONSTRAINT [DF_ClaimSubjects_ForDadkhast] DEFAULT 1,
+        [ForShekvaieh] bit NOT NULL CONSTRAINT [DF_ClaimSubjects_ForShekvaieh] DEFAULT 0,
+        [ForLayeh] bit NOT NULL CONSTRAINT [DF_ClaimSubjects_ForLayeh] DEFAULT 0,
+        [ForEkharnameh] bit NOT NULL CONSTRAINT [DF_ClaimSubjects_ForEkharnameh] DEFAULT 0,
         [CreatedAt] datetime2 NOT NULL,
         CONSTRAINT [PK_ClaimSubjects] PRIMARY KEY ([Id])
     );
 
     CREATE INDEX [IX_ClaimSubjects_SortOrder] ON [ClaimSubjects] ([SortOrder]);
+END
+
+IF COL_LENGTH(N'ClaimSubjects', N'ForDadkhast') IS NULL
+BEGIN
+    EXEC(N'ALTER TABLE [ClaimSubjects] ADD [ForDadkhast] bit NOT NULL CONSTRAINT [DF_ClaimSubjects_ForDadkhast] DEFAULT 1');
+END
+
+IF COL_LENGTH(N'ClaimSubjects', N'ForShekvaieh') IS NULL
+BEGIN
+    EXEC(N'ALTER TABLE [ClaimSubjects] ADD [ForShekvaieh] bit NOT NULL CONSTRAINT [DF_ClaimSubjects_ForShekvaieh] DEFAULT 0');
+END
+
+IF COL_LENGTH(N'ClaimSubjects', N'ForLayeh') IS NULL
+BEGIN
+    EXEC(N'ALTER TABLE [ClaimSubjects] ADD [ForLayeh] bit NOT NULL CONSTRAINT [DF_ClaimSubjects_ForLayeh] DEFAULT 0');
+END
+
+IF COL_LENGTH(N'ClaimSubjects', N'ForEkharnameh') IS NULL
+BEGIN
+    EXEC(N'ALTER TABLE [ClaimSubjects] ADD [ForEkharnameh] bit NOT NULL CONSTRAINT [DF_ClaimSubjects_ForEkharnameh] DEFAULT 0');
 END
 
 IF OBJECT_ID(N'[ClaimSubjectDocuments]', N'U') IS NULL

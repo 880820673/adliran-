@@ -413,8 +413,11 @@ export class RequestWizardComponent implements OnInit {
   });
 
   readonly partyTypes = PARTY_TYPES;
-  /** موضوعات خواسته از پنل مدیریت (فقط موارد فعال). */
-  readonly claimSubjects = computed(() => this.lookups()?.claimSubjects ?? []);
+  /** موضوعات خواستهٔ همین سند از پنل مدیریت (فقط موارد فعال و مرتبط با نوع سند). */
+  readonly claimSubjects = computed(() => {
+    const kind = this.kind();
+    return (this.lookups()?.claimSubjects ?? []).filter((subject) => subject.kinds.includes(kind));
+  });
   readonly crimeSubjects = CRIME_SUBJECTS;
   readonly caseCategories = CASE_CATEGORIES;
   readonly caseLookupModes = CASE_LOOKUP_MODES;

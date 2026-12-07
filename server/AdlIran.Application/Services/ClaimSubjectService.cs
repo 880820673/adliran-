@@ -38,6 +38,7 @@ public class ClaimSubjectService(IApplicationDbContext db)
     {
         var title = ValidateTitle(request.Title);
         ValidateFlags(request);
+        var kinds = ParseKinds(request.Kinds);
 
         var nextOrder = await db.ClaimSubjects.AnyAsync(cancellationToken)
             ? await db.ClaimSubjects.MaxAsync(s => s.SortOrder, cancellationToken) + 1
@@ -52,6 +53,7 @@ public class ClaimSubjectService(IApplicationDbContext db)
             SortOrder = nextOrder
         };
 
+        ApplyKinds(subject, kinds);
         AddDocuments(db, subject, request.Documents);
 
         db.ClaimSubjects.Add(subject);
@@ -76,6 +78,7 @@ public class ClaimSubjectService(IApplicationDbContext db)
 
         subject.Title = ValidateTitle(request.Title);
         ValidateFlags(request);
+        ApplyKinds(subject, ParseKinds(request.Kinds));
         subject.IsFinancial = request.IsFinancial;
         subject.IsProperty = request.IsProperty;
         subject.IsActive = request.IsActive;
@@ -119,6 +122,46 @@ public class ClaimSubjectService(IApplicationDbContext db)
         }
     }
 
+    private static HashSet<RequestKind> ParseKinds(List<string>? kinds)
+    {
+        // کلاینت‌های قدیمی که فیلد نوع سند را نمی‌فرستند، دادخواست در نظر گرفته می‌شوند.
+        var values = kinds ?? [nameof(RequestKind.Dadkhast)];
+        var result = new HashSet<RequestKind>();
+
+        foreach (var value in values)
+        {
+            if (Enum.TryParse<RequestKind>(value, true, out var kind) && Enum.IsDefined(kind))
+            {
+                result.Add(kind);
+            }
+        }
+
+        if (result.Count == 0)
+        {
+            throw AppErrors.BadRequest("حداقل یکی از اسناد (دادخواست، شکوائیه، لایحه، اظهارنامه) را انتخاب کنید.");
+        }
+
+        return result;
+    }
+
+    private static void ApplyKinds(ClaimSubject subject, HashSet<RequestKind> kinds)
+    {
+        subject.ForDadkhast = kinds.Contains(RequestKind.Dadkhast);
+        subject.ForShekvaieh = kinds.Contains(RequestKind.Shekvaieh);
+        subject.ForLayeh = kinds.Contains(RequestKind.Layeh);
+        subject.ForEkharnameh = kinds.Contains(RequestKind.Ekharnameh);
+    }
+
+    private static List<string> KindsOf(ClaimSubject subject)
+    {
+        var kinds = new List<string>(4);
+        if (subject.ForDadkhast) kinds.Add(nameof(RequestKind.Dadkhast));
+        if (subject.ForShekvaieh) kinds.Add(nameof(RequestKind.Shekvaieh));
+        if (subject.ForLayeh) kinds.Add(nameof(RequestKind.Layeh));
+        if (subject.ForEkharnameh) kinds.Add(nameof(RequestKind.Ekharnameh));
+        return kinds;
+    }
+
     private static void AddDocuments(
         IApplicationDbContext db,
         ClaimSubject subject,
@@ -153,5 +196,6 @@ public class ClaimSubjectService(IApplicationDbContext db)
         subject.IsProperty,
         subject.IsActive,
         subject.SortOrder,
+        KindsOf(subject),
         subject.Documents.OrderBy(d => d.SortOrder).Select(d => d.Title).ToList());
 }

@@ -130,6 +130,19 @@ public class ClaimSubject
     public bool IsProperty { get; set; }
     public bool IsActive { get; set; } = true;
     public int SortOrder { get; set; }
+
+    /// <summary>این موضوع در دادخواست نمایش داده شود.</summary>
+    public bool ForDadkhast { get; set; }
+
+    /// <summary>این موضوع در شکوائیه نمایش داده شود.</summary>
+    public bool ForShekvaieh { get; set; }
+
+    /// <summary>این موضوع در لایحه نمایش داده شود.</summary>
+    public bool ForLayeh { get; set; }
+
+    /// <summary>این موضوع در اظهارنامه نمایش داده شود.</summary>
+    public bool ForEkharnameh { get; set; }
+
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     public List<ClaimSubjectDocument> Documents { get; set; } = new();

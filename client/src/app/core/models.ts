@@ -44,6 +44,8 @@ export interface ClaimSubject {
   isProperty: boolean;
   isActive: boolean;
   sortOrder: number;
+  /** اسنادی که این موضوع در آن‌ها نمایش داده می‌شود. */
+  kinds: RequestKind[];
   documents: string[];
 }
 

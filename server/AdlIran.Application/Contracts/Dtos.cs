@@ -26,6 +26,7 @@ public record ClaimSubjectDto(
     bool IsProperty,
     bool IsActive,
     int SortOrder,
+    List<string> Kinds,
     List<string> Documents);
 
 public record SaveClaimSubjectDto(
@@ -33,7 +34,8 @@ public record SaveClaimSubjectDto(
     bool IsFinancial,
     bool IsProperty,
     bool IsActive,
-    List<string>? Documents);
+    List<string>? Documents,
+    List<string>? Kinds);
 
 public record UserDto(
     Guid Id,

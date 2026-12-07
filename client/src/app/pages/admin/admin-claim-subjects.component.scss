@@ -61,7 +61,7 @@
 .subjects-table__head,
 .subjects-table__row {
   display: grid;
-  grid-template-columns: minmax(220px, 1.6fr) 150px minmax(180px, 1.4fr) 90px 90px;
+  grid-template-columns: minmax(220px, 1.6fr) minmax(130px, 1fr) 150px minmax(180px, 1.4fr) 90px 90px;
   align-items: center;
   gap: 12px;
   padding: 12px 18px;
@@ -116,6 +116,12 @@
 }
 
 .cell-flags {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.cell-kinds {
   display: flex;
   gap: 6px;
   flex-wrap: wrap;

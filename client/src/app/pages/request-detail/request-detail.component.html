@@ -606,8 +606,7 @@
     }
 
     @if (isManager()) {
-      @if (managerStepsOpen()) {
-        <div class="workbench manager-workbench">
+      <div class="workbench manager-workbench" [class.manager-workbench--map]="managerStepsOpen()">
         <aside class="workbench__aside">
           <div class="rail card manager-rail">
             <div class="rail__head">
@@ -1006,9 +1005,6 @@
           }
         </section>
       </div>
-      } @else {
-        <app-petition-document [requestId]="req.id" />
-      }
     }
 
     <ng-template #historyPanel>

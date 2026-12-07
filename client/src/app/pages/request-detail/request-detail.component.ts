@@ -684,7 +684,10 @@ export class RequestDetailComponent implements OnInit {
   }
 
   selectManagerStage(stage: number) {
-    if (stage <= this.managerCurrentStage()) this.managerStage.set(stage);
+    if (stage <= this.managerCurrentStage()) {
+      this.managerStage.set(stage);
+      this.managerStepsOpen.set(false);
+    }
   }
 
   copyTracking() {

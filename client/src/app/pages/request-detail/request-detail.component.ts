@@ -8,13 +8,23 @@ import { RequestDetail, CitizenTicket, Attachment, OfficeTicketSummary } from '.
 import { statusClass } from '../../core/request-kinds';
 import { ToastService } from '../../core/toast.service';
 import { IconComponent } from '../../shared/icon.component';
+import { PetitionDocumentComponent } from '../../shared/petition-document.component';
 import { JalaliDateTimePipe, JalaliLongPipe, JalaliPipe, TomanPipe } from '../../shared/pipes';
 
 type Tab = 'content' | 'info';
 
 @Component({
   selector: 'app-request-detail',
-  imports: [RouterLink, IconComponent, JalaliPipe, JalaliLongPipe, JalaliDateTimePipe, TomanPipe, NgTemplateOutlet],
+  imports: [
+    RouterLink,
+    IconComponent,
+    PetitionDocumentComponent,
+    JalaliPipe,
+    JalaliLongPipe,
+    JalaliDateTimePipe,
+    TomanPipe,
+    NgTemplateOutlet,
+  ],
   templateUrl: './request-detail.component.html',
   styleUrl: './request-detail.component.scss',
 })
@@ -135,16 +145,6 @@ export class RequestDetailComponent implements OnInit {
   readonly canReview = computed(() => {
     const status = this.request()?.status;
     return status === 'AcceptedByOffice' || status === 'Revised';
-  });
-  readonly courtFeePaid = computed(() => {
-    const status = this.request()?.status;
-    return status === 'AwaitingSignature' || status === 'Completed' || status === 'Archived';
-  });
-  readonly courtFeeLabel = computed(() => {
-    const status = this.request()?.status;
-    if (status === 'AwaitingCourtFee') return 'در انتظار پرداخت';
-    if (this.courtFeePaid()) return 'پرداخت شده';
-    return 'پس از تأیید دفتر';
   });
   readonly canConfirmCourtFee = computed(() => this.request()?.status === 'AwaitingCourtFee');
   readonly canConfirmSignature = computed(() => {

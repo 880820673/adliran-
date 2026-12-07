@@ -79,7 +79,7 @@
       </div>
     </header>
 
-    @if (!embedded()) {
+    @if (!embedded() && !isManager()) {
       <section class="track card">
         @for (label of steps; track label; let i = $index) {
           <div
@@ -345,6 +345,7 @@
       </section>
     }
 
+    @if (!isManager()) {
     <section class="preview-strip">
       <div class="preview-strip__item">
         <span class="preview-strip__icon"><app-icon name="user" [size]="16" /></span>
@@ -465,32 +466,6 @@
           }
           <div class="info-field info-field--full"><small>نشانی</small><strong>{{ req.citizen.address || '-' }}</strong></div>
         </div>
-
-        @if (isManager()) {
-          <div class="info-payments">
-            <div class="payment-box" [class.payment-box--paid]="req.isPaid">
-              <div>
-                <span>هزینه خدمات</span>
-                <strong>{{ req.amount | toman }}</strong>
-              </div>
-              <span class="chip" [class]="req.isPaid ? 'chip--success' : 'chip--warning'">
-                {{ req.isPaid ? 'پرداخت شده' : 'پرداخت نشده' }}
-              </span>
-            </div>
-            <div class="payment-box" [class.payment-box--paid]="courtFeePaid()">
-              <div>
-                <span>هزینه دادرسی</span>
-                <strong>طبق محاسبهٔ سامانه دادگستری</strong>
-              </div>
-              <span class="chip" [class]="courtFeePaid() ? 'chip--success' : 'chip--warning'">
-                {{ courtFeeLabel() }}
-              </span>
-            </div>
-          </div>
-          @if (req.paidAt) {
-            <p class="payment-date">تاریخ پرداخت هزینه خدمات: {{ req.paidAt | jalaliLong }}</p>
-          }
-        }
 
         @if (req.contacts.length || !req.parties.length) {
           <div class="info-contacts">
@@ -616,6 +591,12 @@
           </div>
         }
       </section>
+    }
+
+    }
+
+    @if (isManager()) {
+      <app-petition-document [requestId]="req.id" />
     }
 
     <ng-template #historyPanel>

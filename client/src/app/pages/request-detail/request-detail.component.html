@@ -39,8 +39,22 @@
           <span>{{ req.applicantTypeLabel }}</span>
         </p>
       </div>
-      @if (!embedded()) {
-        <div class="detail-head__actions">
+      <div class="detail-head__actions">
+        <button type="button" class="btn btn--ghost btn--sm" (click)="openHistoryModal()">
+          <app-icon name="clock" [size]="15" />
+          سوابق
+        </button>
+        <button type="button" class="btn btn--ghost btn--sm" (click)="openTicketsModal()">
+          <app-icon name="message" [size]="15" />
+          تیکت‌ها
+          @if (ticketCount()) {
+            <span class="tabs__badge">{{ ticketCount().toLocaleString('fa-IR') }}</span>
+          }
+          @if (!isManager() && newOfficeReplies()) {
+            <span class="tabs__dot" aria-label="پاسخ جدید دفتر"></span>
+          }
+        </button>
+        @if (!embedded()) {
           @if (!isManager()) {
             <a routerLink="/requests" class="btn btn--ghost btn--sm">
               <app-icon name="chevron-right" [size]="15" />
@@ -61,8 +75,8 @@
               بازگشت به کارتابل
             </a>
           }
-        </div>
-      }
+        }
+      </div>
     </header>
 
     @if (!embedded()) {
@@ -257,7 +271,7 @@
             <app-icon name="info" [size]="14" />
             برای مشاهدهٔ رمز، تب «تیکت‌ها» را باز کنید.
           </p>
-          <button type="button" class="btn btn--soft btn--sm" (click)="setTab('tickets')">
+          <button type="button" class="btn btn--soft btn--sm" (click)="openTicketsModal()">
             <app-icon name="message" [size]="14" />
             مشاهدهٔ تیکت‌ها
           </button>
@@ -376,20 +390,6 @@
       <button type="button" class="tabs__item" [class.tabs__item--active]="tab() === 'info'" (click)="setTab('info')">
         <app-icon name="user" [size]="15" />
         اطلاعات و طرفین
-      </button>
-      <button type="button" class="tabs__item" [class.tabs__item--active]="tab() === 'history'" (click)="setTab('history')">
-        <app-icon name="clock" [size]="15" />
-        سوابق
-      </button>
-      <button type="button" class="tabs__item" [class.tabs__item--active]="tab() === 'tickets'" (click)="setTab('tickets')">
-        <app-icon name="message" [size]="15" />
-        تیکت‌ها
-        @if (ticketCount()) {
-          <span class="tabs__badge">{{ ticketCount().toLocaleString('fa-IR') }}</span>
-        }
-        @if (!isManager() && newOfficeReplies()) {
-          <span class="tabs__dot" aria-label="پاسخ جدید دفتر"></span>
-        }
       </button>
     </nav>
 
@@ -618,7 +618,7 @@
       </section>
     }
 
-    @if (tab() === 'history') {
+    <ng-template #historyPanel>
       <section class="preview-card">
         @if (req.events.length) {
           <div class="timeline">
@@ -637,9 +637,9 @@
           <div class="empty-state">رویدادی برای این درخواست ثبت نشده است.</div>
         }
       </section>
-    }
+    </ng-template>
 
-    @if (tab() === 'tickets') {
+    <ng-template #ticketsPanel>
       <section class="preview-card tickets-panel">
         @if (isManager()) {
           <div class="manager-tickets">
@@ -896,8 +896,42 @@
         }
         }
       </section>
-    }
+    </ng-template>
   </div>
+
+  @if (historyModalOpen()) {
+    <div class="modal-backdrop" (click)="closeHistoryModal()">
+      <div class="modal modal--wide" (click)="$event.stopPropagation()">
+        <div class="modal__head">
+          <div>
+            <h3 class="modal__title">سوابق پرونده</h3>
+            <p class="modal__subtitle">رویدادهای ثبت‌شده برای این درخواست</p>
+          </div>
+          <button type="button" class="modal__close" (click)="closeHistoryModal()" aria-label="بستن">
+            <app-icon name="x" [size]="18" />
+          </button>
+        </div>
+        <ng-container [ngTemplateOutlet]="historyPanel" />
+      </div>
+    </div>
+  }
+
+  @if (ticketsModalOpen()) {
+    <div class="modal-backdrop" (click)="closeTicketsModal()">
+      <div class="modal modal--wide" (click)="$event.stopPropagation()">
+        <div class="modal__head">
+          <div>
+            <h3 class="modal__title">تیکت‌های پرونده</h3>
+            <p class="modal__subtitle">گفت‌وگو و پیگیری‌های مرتبط با این درخواست</p>
+          </div>
+          <button type="button" class="modal__close" (click)="closeTicketsModal()" aria-label="بستن">
+            <app-icon name="x" [size]="18" />
+          </button>
+        </div>
+        <ng-container [ngTemplateOutlet]="ticketsPanel" />
+      </div>
+    </div>
+  }
 }
 
 @if (managerModal(); as kind) {

@@ -1,4 +1,5 @@
 import { Component, DestroyRef, OnInit, computed, inject, input, output, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ApiService } from '../../core/api.service';
@@ -9,11 +10,11 @@ import { ToastService } from '../../core/toast.service';
 import { IconComponent } from '../../shared/icon.component';
 import { JalaliDateTimePipe, JalaliLongPipe, JalaliPipe, TomanPipe } from '../../shared/pipes';
 
-type Tab = 'content' | 'info' | 'tickets' | 'history';
+type Tab = 'content' | 'info';
 
 @Component({
   selector: 'app-request-detail',
-  imports: [RouterLink, IconComponent, JalaliPipe, JalaliLongPipe, JalaliDateTimePipe, TomanPipe],
+  imports: [RouterLink, IconComponent, JalaliPipe, JalaliLongPipe, JalaliDateTimePipe, TomanPipe, NgTemplateOutlet],
   templateUrl: './request-detail.component.html',
   styleUrl: './request-detail.component.scss',
 })
@@ -40,6 +41,8 @@ export class RequestDetailComponent implements OnInit {
   readonly replyUploading = signal(false);
   readonly replySending = signal(false);
   readonly ticketFormOpen = signal(false);
+  readonly historyModalOpen = signal(false);
+  readonly ticketsModalOpen = signal(false);
   readonly ticketCategory = signal('تکمیل پرداخت');
   readonly ticketSubject = signal('');
   readonly ticketDescription = signal('');
@@ -298,11 +301,28 @@ export class RequestDetailComponent implements OnInit {
     this.ticketDescription.set('');
   }
 
+  openHistoryModal() {
+    this.historyModalOpen.set(true);
+  }
+
+  closeHistoryModal() {
+    this.historyModalOpen.set(false);
+  }
+
+  openTicketsModal() {
+    this.ticketsModalOpen.set(true);
+    if (this.isManager()) this.loadOfficeTickets();
+  }
+
+  closeTicketsModal() {
+    this.ticketsModalOpen.set(false);
+  }
+
   openTicketForm(kind: 'payment' | 'signature') {
     const request = this.request();
     if (!request) return;
 
-    this.tab.set('tickets');
+    this.ticketsModalOpen.set(true);
     this.ticketFormOpen.set(true);
 
     if (kind === 'payment') {
@@ -325,7 +345,7 @@ export class RequestDetailComponent implements OnInit {
 
     setTimeout(() => {
       document.querySelector('.ticket-compose')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }, 40);
+    }, 150);
   }
 
   sendTicket() {

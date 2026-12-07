@@ -596,7 +596,405 @@
     }
 
     @if (isManager()) {
-      <app-petition-document [requestId]="req.id" />
+      <div class="workbench manager-workbench">
+        <aside class="workbench__aside">
+          <div class="rail card manager-rail">
+            <div class="rail__head">
+              <div>
+                <span class="rail__eyebrow">مسیر ثبت سند</span>
+                <strong class="rail__title">{{ req.kindLabel }}</strong>
+                <small class="rail__lead">برای مشاهدهٔ اطلاعات هر مرحله، روی آن کلیک کنید.</small>
+                <span class="rail__progress"><span [style.width.%]="managerProgress()"></span></span>
+              </div>
+            </div>
+            <ol class="rail__steps">
+              @for (box of managerStageBoxes; track box.n) {
+                <li class="rail__item">
+                  <button
+                    type="button"
+                    class="rail__step"
+                    [class.rail__step--active]="managerStageView() === box.n"
+                    [class.rail__step--done]="managerCurrentStage() > box.n"
+                    [class.rail__step--current]="managerCurrentStage() === box.n && managerStageView() !== box.n"
+                    [disabled]="box.n > managerCurrentStage()"
+                    [attr.title]="box.n > managerCurrentStage() ? 'این مرحله هنوز فعال نشده است' : null"
+                    (click)="selectManagerStage(box.n)"
+                  >
+                    <span class="rail__marker">
+                      @if (managerCurrentStage() > box.n) {
+                        <app-icon name="check" [size]="13" />
+                      } @else {
+                        {{ box.n.toLocaleString('fa-IR') }}
+                      }
+                    </span>
+                    <span class="rail__text">
+                      <strong>{{ box.title }}</strong>
+                      <small>{{ box.hint }}</small>
+                    </span>
+                    <span class="rail__go">
+                      <app-icon name="arrow-left" [size]="14" />
+                    </span>
+                  </button>
+                </li>
+              }
+            </ol>
+          </div>
+        </aside>
+
+        <section class="workbench__main">
+          <div class="manager-stage__head card">
+            <span class="manager-stage__num">{{ managerStageView().toLocaleString('fa-IR') }}</span>
+            <div class="manager-stage__text">
+              <strong>{{ managerStageBoxes[managerStageView() - 1].title }}</strong>
+              <small>{{ managerStageBoxes[managerStageView() - 1].hint }}</small>
+            </div>
+            <span class="chip chip--neutral">
+              <app-icon name="lock" [size]="12" />
+              فقط خواندنی
+            </span>
+          </div>
+
+          @switch (managerStageView()) {
+            @case (1) {
+              <div class="card manager-stage__panel">
+                <div class="info-person">
+                  <span class="info-person__avatar">{{ req.citizen.firstName.charAt(0) }}</span>
+                  <div class="info-person__text">
+                    <strong>{{ req.citizen.fullName }}</strong>
+                    <small>{{ req.citizen.mobile }} · {{ req.citizen.provinceName || '-' }}، {{ req.citizen.cityName || '-' }}</small>
+                  </div>
+                  <span class="chip chip--info">{{ req.applicantTypeLabel }}</span>
+                </div>
+
+                <div class="info-grid">
+                  <div class="info-field"><small>کد ملی</small><strong dir="ltr">{{ req.citizen.nationalCode || '-' }}</strong></div>
+                  <div class="info-field"><small>موبایل</small><strong dir="ltr">{{ req.citizen.mobile }}</strong></div>
+                  <div class="info-field"><small>نام پدر</small><strong>{{ req.citizen.fatherName || '-' }}</strong></div>
+                  <div class="info-field"><small>تاریخ تولد</small><strong>{{ req.citizen.birthDate | jalali }}</strong></div>
+                  <div class="info-field"><small>کد پستی</small><strong dir="ltr">{{ req.citizen.postalCode || '-' }}</strong></div>
+                  <div class="info-field"><small>کد دفتر معرف</small><strong dir="ltr">{{ req.officeCode || '-' }}</strong></div>
+                  <div class="info-field info-field--full"><small>نشانی</small><strong>{{ req.citizen.address || '-' }}</strong></div>
+                </div>
+
+                <div class="info-contacts">
+                  <div class="info-contacts__head">
+                    <h3>خواهان‌ها</h3>
+                    <span class="chip chip--neutral">{{ (plaintiffParties().length || 1).toLocaleString('fa-IR') }} مورد</span>
+                  </div>
+                  @if (plaintiffParties().length) {
+                    @for (party of plaintiffParties(); track party.id) {
+                      <div class="info-contact">
+                        <span class="info-contact__avatar">{{ party.displayName.charAt(0) }}</span>
+                        <div class="info-contact__text">
+                          <strong>{{ party.displayName }}</strong>
+                          <small>{{ party.typeLabel }} · {{ party.nationalCode || party.legalId || '-' }}</small>
+                          @if (party.fatherName) {
+                            <small>نام پدر: {{ party.fatherName }}</small>
+                          }
+                          @if (party.address) {
+                            <small>{{ party.address }}</small>
+                          }
+                        </div>
+                        <small class="info-contact__mobile" dir="ltr">{{ party.mobile || '-' }}</small>
+                      </div>
+                    }
+                  } @else {
+                    <div class="info-contact">
+                      <span class="info-contact__avatar">{{ req.citizen.firstName.charAt(0) }}</span>
+                      <div class="info-contact__text">
+                        <strong>{{ req.citizen.fullName }}</strong>
+                        <small>درخواست‌دهنده · {{ req.citizen.nationalCode || '-' }}</small>
+                      </div>
+                      <small class="info-contact__mobile" dir="ltr">{{ req.citizen.mobile || '-' }}</small>
+                    </div>
+                  }
+                </div>
+
+                @if (defendantParties().length) {
+                  <div class="info-contacts">
+                    <div class="info-contacts__head">
+                      <h3>طرف مقابل و مطلعان</h3>
+                      <span class="chip chip--neutral">{{ defendantParties().length.toLocaleString('fa-IR') }} مورد</span>
+                    </div>
+                    @for (party of defendantParties(); track party.id) {
+                      <div class="info-contact">
+                        <span class="info-contact__avatar">{{ party.displayName.charAt(0) }}</span>
+                        <div class="info-contact__text">
+                          <strong>{{ party.displayName }}</strong>
+                          <small>{{ party.typeLabel }} · {{ partyRoleLabel(party) }} · {{ party.nationalCode || party.legalId || '-' }}</small>
+                          @if (party.fatherName) {
+                            <small>نام پدر: {{ party.fatherName }}</small>
+                          }
+                          @if (party.address) {
+                            <small>{{ party.address }}</small>
+                          }
+                        </div>
+                        <small class="info-contact__mobile" dir="ltr">{{ party.mobile || '-' }}</small>
+                      </div>
+                    }
+                  </div>
+                }
+
+                @if (req.agents.length) {
+                  <div class="info-contacts">
+                    <div class="info-contacts__head">
+                      <h3>وکیل، نماینده و قیم</h3>
+                      <span class="chip chip--neutral">{{ req.agents.length.toLocaleString('fa-IR') }} مورد</span>
+                    </div>
+                    @for (agent of req.agents; track agent.id) {
+                      <div class="info-contact">
+                        <span class="info-contact__avatar">{{ agent.displayName.charAt(0) }}</span>
+                        <div class="info-contact__text">
+                          <strong>{{ agent.displayName }}</strong>
+                          <small>
+                            {{ agent.roleLabel }}
+                            @if (agent.licenseNumber) {
+                              · پروانه {{ agent.licenseNumber }}
+                            }
+                            @if (agent.nationalCode) {
+                              · {{ agent.nationalCode }}
+                            }
+                          </small>
+                          @if (agent.relation) {
+                            <small>{{ agent.relation }}</small>
+                          }
+                        </div>
+                        <small class="info-contact__mobile" dir="ltr">{{ agent.mobile || '-' }}</small>
+                      </div>
+                    }
+                  </div>
+                }
+
+                @if (req.caseInfo) {
+                  <div class="info-contacts">
+                    <div class="info-contacts__head">
+                      <h3>اطلاعات پرونده و مرجع قضایی</h3>
+                    </div>
+                    <div class="info-grid">
+                      @if (req.caseInfo.lookupModeLabel) {
+                        <div class="info-field"><small>نحوهٔ واکشی</small><strong>{{ req.caseInfo.lookupModeLabel }}</strong></div>
+                      }
+                      @if (req.caseInfo.caseNumber) {
+                        <div class="info-field"><small>شماره پرونده</small><strong dir="ltr">{{ req.caseInfo.caseNumber }}</strong></div>
+                      }
+                      @if (req.caseInfo.caseSubRow) {
+                        <div class="info-field"><small>ردیف فرعی</small><strong dir="ltr">{{ req.caseInfo.caseSubRow }}</strong></div>
+                      }
+                      @if (req.caseInfo.archiveNumber) {
+                        <div class="info-field"><small>شماره بایگانی</small><strong dir="ltr">{{ req.caseInfo.archiveNumber }}</strong></div>
+                      }
+                      @if (req.caseInfo.categoryLabel) {
+                        <div class="info-field"><small>موضوع پرونده</small><strong>{{ req.caseInfo.categoryLabel }}</strong></div>
+                      }
+                      @if (req.caseInfo.provinceName) {
+                        <div class="info-field"><small>استان</small><strong>{{ req.caseInfo.provinceName }}</strong></div>
+                      }
+                      @if (req.caseInfo.cityName) {
+                        <div class="info-field"><small>شهر</small><strong>{{ req.caseInfo.cityName }}</strong></div>
+                      }
+                      @if (req.caseInfo.courtName) {
+                        <div class="info-field info-field--full"><small>مرجع قضایی</small><strong>{{ req.caseInfo.courtName }}</strong></div>
+                      }
+                      @if (req.caseInfo.policeStation) {
+                        <div class="info-field info-field--full"><small>کلانتری محل وقوع جرم</small><strong>{{ req.caseInfo.policeStation }}</strong></div>
+                      }
+                    </div>
+                  </div>
+                }
+
+                <div class="preview-card__subject">
+                  <small>موضوع</small>
+                  <strong>{{ req.subject || 'ثبت نشده' }}</strong>
+                </div>
+                <div class="content-box content-box--preview" [innerHTML]="req.content || 'محتوایی برای این درخواست ثبت نشده است.'"></div>
+
+                @if (req.claims.length) {
+                  <div class="info-contacts">
+                    <div class="info-contacts__head">
+                      <h3>خواسته‌ها</h3>
+                      <span class="chip chip--neutral">{{ req.claims.length.toLocaleString('fa-IR') }} مورد</span>
+                    </div>
+                    @for (claim of req.claims; track claim.id) {
+                      <div class="info-contact">
+                        <div class="info-contact__text">
+                          <strong>{{ claim.subject }}</strong>
+                          <small>
+                            {{ claim.costTypeLabel }}
+                            @if (claim.costType !== 'None') {
+                              · {{ (claim.amount || 0).toLocaleString('fa-IR') }} ریال
+                            }
+                          </small>
+                          @if (claim.documents.length) {
+                            <small>منضمات اجباری: {{ claim.documents.join('، ') }}</small>
+                          }
+                          @if (claim.description) {
+                            <small>{{ claim.description }}</small>
+                          }
+                        </div>
+                      </div>
+                    }
+                  </div>
+                }
+
+                @if (req.complaintSubjects.length) {
+                  <div class="info-contacts">
+                    <div class="info-contacts__head">
+                      <h3>موضوعات شکایت</h3>
+                      <span class="chip chip--neutral">{{ req.complaintSubjects.length.toLocaleString('fa-IR') }} مورد</span>
+                    </div>
+                    @for (subject of req.complaintSubjects; track subject.id) {
+                      <div class="info-contact">
+                        <div class="info-contact__text">
+                          <strong>{{ subject.subject }}</strong>
+                          <small>{{ subject.place || '-' }} · {{ subject.provinceName || '-' }}</small>
+                        </div>
+                      </div>
+                    }
+                  </div>
+                }
+
+                @if (req.otherDocuments || req.expertOpinionRequested) {
+                  <div class="info-grid">
+                    @if (req.otherDocuments) {
+                      <div class="info-field info-field--full">
+                        <small>سایر مستندات</small>
+                        <strong>{{ req.otherDocuments }}</strong>
+                      </div>
+                    }
+                    <div class="info-field">
+                      <small>نظریه کارشناس</small>
+                      <strong>{{ req.expertOpinionRequested ? 'درخواست شده' : 'درخواست نشده' }}</strong>
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+
+            @case (2) {
+              <div class="card manager-stage__panel">
+                <div class="preview-card__files">
+                  <span class="preview-card__files-title">
+                    <app-icon name="paperclip" [size]="14" />
+                    مدارک و ضمائم ثبت‌شده
+                  </span>
+                  @if (req.powerOfAttorneyUrl) {
+                    <a class="file-chip" [href]="api.fileUrl(req.powerOfAttorneyUrl)" target="_blank" rel="noopener">
+                      <app-icon name="file-text" [size]="13" />
+                      وکالت‌نامه
+                    </a>
+                  }
+                  @if (req.representativeDocUrl) {
+                    <a class="file-chip" [href]="api.fileUrl(req.representativeDocUrl)" target="_blank" rel="noopener">
+                      <app-icon name="file-text" [size]="13" />
+                      مدارک نمایندگی
+                    </a>
+                  }
+                  @for (file of req.attachments; track file.id) {
+                    <a class="file-chip" [href]="api.fileUrl(file.url)" target="_blank" rel="noopener">
+                      <app-icon name="paperclip" [size]="13" />
+                      {{ file.fileName }}
+                      <small>{{ fileSize(file.size) }}</small>
+                    </a>
+                  }
+                  @if (!req.attachments.length && !req.powerOfAttorneyUrl && !req.representativeDocUrl) {
+                    <span class="docs__empty">مدرکی برای این درخواست ثبت نشده است.</span>
+                  }
+                </div>
+              </div>
+            }
+
+            @case (3) {
+              <app-petition-document [requestId]="req.id" />
+            }
+
+            @case (4) {
+              <div class="card manager-stage__panel">
+                <div class="review-pay">
+                  <div class="review-pay__item" [class.review-pay__item--paid]="req.isPaid">
+                    <div>
+                      <small>هزینه خدمات</small>
+                      <strong>{{ req.amount | toman }}</strong>
+                      @if (req.paidAt) {
+                        <span>پرداخت در {{ req.paidAt | jalaliLong }}</span>
+                      }
+                    </div>
+                    <span class="chip" [class]="req.isPaid ? 'chip--success' : 'chip--warning'">
+                      {{ req.isPaid ? 'پرداخت شده' : 'پرداخت نشده' }}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            }
+
+            @case (5) {
+              <app-petition-document [requestId]="req.id" />
+            }
+
+            @case (6) {
+              <div class="card manager-stage__panel">
+                <div class="review-pay">
+                  <div class="review-pay__item" [class.review-pay__item--paid]="courtFeePaid()">
+                    <div>
+                      <small>هزینه دادرسی</small>
+                      <strong>طبق محاسبهٔ سامانه دادگستری</strong>
+                      <span>پرداخت در سامانه آپ و تأیید مدیر دفتر</span>
+                    </div>
+                    <span class="chip" [class]="courtFeePaid() ? 'chip--success' : 'chip--warning'">
+                      {{ courtFeeLabel() }}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            }
+
+            @case (7) {
+              <div class="card manager-stage__panel">
+                <div class="info-grid">
+                  <div class="info-field">
+                    <small>وضعیت امضا</small>
+                    <strong>{{ req.signedAt ? 'امضا شده' : 'در انتظار امضا' }}</strong>
+                  </div>
+                  @if (req.signedAt) {
+                    <div class="info-field">
+                      <small>زمان امضا</small>
+                      <strong>{{ req.signedAt | jalaliDateTime }}</strong>
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+
+            @case (8) {
+              <div class="card manager-stage__panel">
+                <div class="info-grid">
+                  <div class="info-field">
+                    <small>وضعیت سند</small>
+                    <strong>{{ req.status === 'Completed' || req.status === 'Archived' ? 'صادر شده' : 'در انتظار صدور' }}</strong>
+                  </div>
+                  <div class="info-field">
+                    <small>کد رهگیری</small>
+                    <strong dir="ltr">{{ req.trackingCode }}</strong>
+                  </div>
+                  @if (req.signedAt) {
+                    <div class="info-field">
+                      <small>زمان امضا</small>
+                      <strong>{{ req.signedAt | jalaliDateTime }}</strong>
+                    </div>
+                  }
+                </div>
+                @if (req.status === 'Completed' || req.status === 'Archived') {
+                  <div class="manager-stage__actions">
+                    <button type="button" class="btn btn--gold btn--sm" (click)="downloadFinal()">
+                      <app-icon name="download" [size]="15" />
+                      دانلود سند نهایی
+                    </button>
+                  </div>
+                }
+              </div>
+            }
+          }
+        </section>
+      </div>
     }
 
     <ng-template #historyPanel>

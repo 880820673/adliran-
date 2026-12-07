@@ -152,6 +152,50 @@ export class RequestDetailComponent implements OnInit {
     return status === 'AwaitingSignature' || status === 'PaymentConfirmed';
   });
   readonly canArchive = computed(() => this.request()?.status === 'Completed');
+  readonly courtFeePaid = computed(() => {
+    const status = this.request()?.status;
+    return (
+      status === 'AwaitingSignature' ||
+      status === 'PaymentConfirmed' ||
+      status === 'Completed' ||
+      status === 'Archived'
+    );
+  });
+  readonly courtFeeLabel = computed(() => {
+    const status = this.request()?.status;
+    if (status === 'AwaitingCourtFee') return 'در انتظار پرداخت';
+    if (this.courtFeePaid()) return 'پرداخت شده';
+    return 'پس از تأیید دفتر';
+  });
+  readonly managerStageBoxes = [
+    { n: 1, title: 'ثبت اطلاعات درخواست', hint: 'اسناد، خواهان‌ها، طرف مقابل، وکیل، نماینده، قیم و شرح' },
+    { n: 2, title: 'ضمائم', hint: 'فایل‌های پیوست و مدارک بارگذاری‌شده' },
+    { n: 3, title: 'جزئیات و پیش‌نمایش', hint: 'سند ثبت‌شده و اطلاعات نهایی' },
+    { n: 4, title: 'پرداخت جهت ارسال', hint: 'هزینه خدمات و ارسال به دفاتر قضایی' },
+    { n: 5, title: 'بررسی دفتر', hint: 'پذیرش و بررسی دفتر قضایی' },
+    { n: 6, title: 'پرداخت هزینه دادرسی', hint: 'شناسه پرداخت در سامانه آپ' },
+    { n: 7, title: 'امضا', hint: 'پیامک و مهلت ۲ دقیقه' },
+    { n: 8, title: 'سند نهایی', hint: 'دریافت و دانلود سند' },
+  ];
+  readonly managerCurrentStage = computed(() => {
+    const step = this.activeStep();
+    if (step <= 3) return 1;
+    return Math.min(step - 1, 8);
+  });
+  readonly managerStage = signal<number | null>(null);
+  readonly managerStageView = computed(() => this.managerStage() ?? this.managerCurrentStage());
+  readonly managerProgress = computed(() =>
+    Math.round(((this.managerStageView() - 1) / this.managerStageBoxes.length) * 100),
+  );
+  readonly plaintiffParties = computed(
+    () => this.request()?.parties.filter((party) => party.role === 'Plaintiff') ?? [],
+  );
+  readonly defendantParties = computed(
+    () =>
+      this.request()?.parties.filter(
+        (party) => party.role === 'Defendant' || party.role === 'Witness',
+      ) ?? [],
+  );
   readonly steps = [
     'درخواست‌کننده',
     'طرف‌های سند',
@@ -636,6 +680,10 @@ export class RequestDetailComponent implements OnInit {
 
   setTab(tab: Tab) {
     this.tab.set(tab);
+  }
+
+  selectManagerStage(stage: number) {
+    if (stage <= this.managerCurrentStage()) this.managerStage.set(stage);
   }
 
   copyTracking() {

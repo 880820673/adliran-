@@ -2128,3 +2128,341 @@
   line-height: 1.9;
   color: var(--muted);
 }
+
+/* ---------- manager read-only steps rail ---------- */
+.manager-workbench {
+  margin-top: 4px;
+}
+
+.manager-rail {
+  padding: 18px 18px 16px;
+}
+
+.manager-rail .rail__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.manager-rail .rail__lead {
+  display: block;
+  margin-top: 6px;
+  font-size: 10.5px;
+  line-height: 1.9;
+  color: var(--muted-2);
+}
+
+.manager-rail .rail__progress {
+  display: block;
+  height: 5px;
+  margin-top: 12px;
+  border-radius: 999px;
+  background: #eae3d5;
+  overflow: hidden;
+}
+
+.manager-rail .rail__progress span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #d98324, #0e6b62);
+  transition: width 0.5s var(--ease);
+}
+
+.manager-rail .rail__steps {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 9px;
+  margin-top: 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.manager-rail .rail__item {
+  list-style: none;
+}
+
+.manager-rail .rail__step {
+  position: relative;
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid #e8e1d3;
+  border-radius: 14px;
+  background: #fffdf9;
+  color: inherit;
+  font-family: inherit;
+  text-align: right;
+  cursor: pointer;
+  transition:
+    background 0.18s var(--ease),
+    border-color 0.18s var(--ease),
+    box-shadow 0.18s var(--ease),
+    transform 0.18s var(--ease);
+}
+
+.manager-rail .rail__step::before {
+  display: none;
+}
+
+.manager-rail .rail__step:hover {
+  background: #fff;
+  border-color: #d9cfba;
+  transform: translateX(-2px);
+  box-shadow: 0 14px 26px -22px rgba(58, 71, 66, 0.55);
+}
+
+.manager-rail .rail__step .rail__marker {
+  width: 28px;
+  height: 28px;
+  border-radius: 10px;
+  border: 1px solid #e0d9c9;
+  background: #fbf7ee;
+  color: #948973;
+}
+
+.manager-rail .rail__step .rail__text {
+  flex: 1;
+  padding-top: 1px;
+}
+
+.manager-rail .rail__step .rail__text strong {
+  font-size: 12.5px;
+  color: #35433e;
+}
+
+.manager-rail .rail__step .rail__text small {
+  display: block;
+  margin-top: 4px;
+  font-size: 10.5px;
+  line-height: 1.9;
+  color: #8c8574;
+}
+
+.manager-rail .rail__step:disabled {
+  cursor: default;
+}
+
+.manager-rail .rail__step:disabled:not(.rail__step--done) {
+  transform: none;
+  background: #faf8f2;
+  border-style: dashed;
+  border-color: #e3dccd;
+}
+
+.manager-rail .rail__step:disabled:not(.rail__step--done) .rail__text strong {
+  color: #a49d8c;
+}
+
+.manager-rail .rail__step:disabled:not(.rail__step--done) .rail__text small {
+  color: #b8b1a2;
+}
+
+.manager-rail .rail__step:disabled:not(.rail__step--done) .rail__marker {
+  background: #f3efe4;
+  border-color: #e6dfd1;
+  color: #b1a78f;
+}
+
+.manager-rail .rail__step:disabled .rail__go {
+  opacity: 0;
+}
+
+.manager-rail .rail__step--done {
+  background: linear-gradient(180deg, #f4faf8, #eaf5f1);
+  border-color: #d2e9e2;
+}
+
+.manager-rail .rail__step--done:hover {
+  background: linear-gradient(180deg, #f8fcfa, #e6f3ee);
+  border-color: #bfdfd7;
+}
+
+.manager-rail .rail__step--done .rail__marker {
+  background: #0e6b62;
+  border-color: #0e6b62;
+  color: #fff;
+  box-shadow: 0 0 0 3px rgba(14, 107, 98, 0.08);
+}
+
+.manager-rail .rail__step--done .rail__text strong {
+  color: #23655c;
+}
+
+.manager-rail .rail__step--current {
+  border-color: #e2b374;
+  box-shadow: inset 0 0 0 1px rgba(217, 131, 36, 0.12);
+}
+
+.manager-rail .rail__step--current .rail__marker {
+  background: #fdf2e2;
+  border-color: #e2b374;
+  color: #b56f1f;
+}
+
+.manager-rail .rail__step--active,
+.manager-rail .rail__step--active:hover {
+  background:
+    radial-gradient(340px 160px at 100% 0%, rgba(24, 178, 160, 0.35), transparent 70%),
+    linear-gradient(135deg, #10756a, #0a544e);
+  border-color: #0a544e;
+  transform: translateX(-2px);
+  box-shadow: 0 20px 34px -24px rgba(7, 62, 56, 0.85);
+}
+
+.manager-rail .rail__step--active::before {
+  content: '';
+  display: block;
+  position: absolute;
+  top: 14px;
+  bottom: 14px;
+  right: 0;
+  width: 3px;
+  border-radius: 3px;
+  background: #f0b25f;
+}
+
+.manager-rail .rail__step--active .rail__marker {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.3);
+  color: #fff;
+  box-shadow: none;
+}
+
+.manager-rail .rail__step--active .rail__text strong {
+  color: #fff;
+}
+
+.manager-rail .rail__step--active .rail__text small {
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.manager-rail .rail__go {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+  color: #b3a98f;
+  opacity: 0;
+  transition: opacity 0.18s var(--ease);
+}
+
+.manager-rail .rail__step:hover .rail__go,
+.manager-rail .rail__step--active .rail__go {
+  opacity: 1;
+}
+
+.manager-rail .rail__step--active .rail__go {
+  color: #fff;
+}
+
+.manager-stage__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+  padding: 14px 18px;
+}
+
+.manager-stage__num {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--primary-50);
+  color: var(--primary-700);
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.manager-stage__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.manager-stage__text strong {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.manager-stage__text small {
+  display: block;
+  margin-top: 2px;
+  font-size: 10.5px;
+  color: var(--muted);
+}
+
+.manager-stage__panel {
+  padding: 20px;
+}
+
+.manager-stage__actions {
+  margin-top: 14px;
+}
+
+.review-pay {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+.review-pay__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--warning-bg);
+}
+
+.review-pay__item--paid {
+  background: var(--success-bg);
+}
+
+.review-pay__item small {
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.review-pay__item strong {
+  display: block;
+  margin: 3px 0;
+  font-size: 15px;
+  color: var(--ink);
+}
+
+.review-pay__item span {
+  font-size: 10.5px;
+  color: var(--muted);
+}
+
+@media (max-width: 1120px) {
+  .manager-rail .rail__steps {
+    display: flex;
+    flex-direction: row;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+
+  .manager-rail .rail__step {
+    min-width: 210px;
+  }
+
+  .manager-rail .rail__step--active {
+    transform: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .manager-stage__panel {
+    padding: 16px;
+  }
+}

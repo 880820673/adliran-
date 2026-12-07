@@ -1201,39 +1201,11 @@
         </div>
 
         <div class="form-row">
-          <label class="form-row__label">نوع موضوع <span class="req">*</span></label>
-          <div class="form-row__control">
-            <div class="claim-flags">
-              <label class="checkbox">
-                <input type="checkbox" [checked]="claimIsFinancial()" disabled />
-                موضوع مالی است
-              </label>
-              <label class="checkbox">
-                <input type="checkbox" [checked]="claimIsProperty()" disabled />
-                موضوع ملکی است
-              </label>
-            </div>
-            <span class="form-row__hint">
-              این تیک‌ها از تعریف موضوع در پنل مدیریت می‌آید و قابل تغییر نیستند. فقط مالی: «مبلغ معین» و
-              «اموال منقول» · فقط ملکی: «اموال غیرمنقول» · هر دو: هر سه گزینه.
-            </span>
-          </div>
-        </div>
-
-        <div class="form-row form-row--stack">
-          <label class="form-row__label">توضیحات <span class="req">*</span></label>
-          <div class="form-row__control">
-            <textarea class="textarea" rows="4" formControlName="description"></textarea>
-            <span class="form-row__hint">در صورتی که موضوع خواسته مرتبط با جرائم رایانه‌ای است، آدرس شعبه بانک محل افتتاح حساب را نیز ذکر کنید.</span>
-          </div>
-        </div>
-
-        <div class="form-row">
           <label class="form-row__label">نوع هزینه <span class="req">*</span></label>
           <div class="form-row__control">
             <select class="select" formControlName="costType">
               @if (!claimCostTypeOptions().length) {
-                <option value="">ابتدا نوع موضوع را انتخاب کنید</option>
+                <option value="">ابتدا موضوع را انتخاب کنید</option>
               }
               @for (type of claimCostTypeOptions(); track type.value) {
                 <option [value]="type.value">{{ type.label }}</option>
@@ -1243,8 +1215,20 @@
         </div>
 
         <div class="form-row">
-          <label class="form-row__label">بهای خواسته (ریال)</label>
-          <div class="form-row__control"><input class="input" type="number" formControlName="amount" /></div>
+          <label class="form-row__label">
+            {{ claimForm.controls.costType.value === 'RealEstate' ? 'ارزش منطقه (ریال)' : 'مبلغ (ریال)' }}
+          </label>
+          <div class="form-row__control">
+            <input class="input" type="number" formControlName="amount" />
+          </div>
+        </div>
+
+        <div class="form-row form-row--stack">
+          <label class="form-row__label">توضیحات <span class="req">*</span></label>
+          <div class="form-row__control">
+            <textarea class="textarea" rows="4" formControlName="description"></textarea>
+            <span class="form-row__hint">در صورتی که موضوع خواسته مرتبط با جرائم رایانه‌ای است، آدرس شعبه بانک محل افتتاح حساب را نیز ذکر کنید.</span>
+          </div>
         </div>
 
         <div class="form-row form-row--stack">

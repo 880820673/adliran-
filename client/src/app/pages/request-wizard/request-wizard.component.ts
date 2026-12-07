@@ -2148,14 +2148,7 @@ export class RequestWizardComponent implements OnInit {
 
   /** خلاصهٔ نوع خواسته برای نمایش در کارت. */
   claimTypeSummary(claim: ClaimDraft): string {
-    const label = CLAIM_COST_TYPES.find((type) => type.value === claim.costType)?.label ?? '';
-    const flags =
-      claim.isFinancial && claim.isProperty
-        ? 'مالی و ملکی'
-        : claim.isProperty
-          ? 'ملکی'
-          : 'مالی';
-    return label ? `${flags} · ${label}` : flags;
+    return CLAIM_COST_TYPES.find((type) => type.value === claim.costType)?.label ?? '';
   }
 
   openComplaintModal(index: number | null = null) {

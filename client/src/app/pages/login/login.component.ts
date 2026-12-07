@@ -200,17 +200,17 @@ export class LoginComponent {
   }
 
   useDemoManager() {
-    this.form.patchValue({ mobile: '09120000000', code: '123456', password: '123456' });
+    this.form.patchValue({ mobile: '09120000000', code: '', password: '' });
     this.mode.set('password');
     this.submitted.set(false);
-    this.toast.info('ورود مدیر دفتر با رمز عبور ۱۲۳۴۵۶');
+    this.toast.info('شمارهٔ مدیر دفتر وارد شد؛ رمز عبور حساب را وارد کنید.');
   }
 
   useDemoAdmin() {
-    this.form.patchValue({ mobile: '09121111111', code: '123456', password: '123456' });
+    this.form.patchValue({ mobile: '09121111111', code: '', password: '' });
     this.mode.set('password');
     this.submitted.set(false);
-    this.toast.info('ورود مدیر سامانه با رمز عبور ۱۲۳۴۵۶');
+    this.toast.info('شمارهٔ مدیر سامانه وارد شد؛ رمز عبور حساب را وارد کنید.');
   }
 
   private homePath(role: string) {

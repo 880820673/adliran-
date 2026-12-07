@@ -101,7 +101,7 @@ export const routes: Routes = [
       {
         path: 'requests/:id',
         loadComponent: () =>
-          import('./pages/office/office-request-detail.component').then((m) => m.OfficeRequestDetailComponent),
+          import('./pages/request-detail/request-detail.component').then((m) => m.RequestDetailComponent),
       },
       {
         path: 'tickets',

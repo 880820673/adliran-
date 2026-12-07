@@ -3,17 +3,17 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
-import { RequestDetail, TicketStatus, CitizenTicket, Attachment } from '../../core/models';
+import { RequestDetail, CitizenTicket, Attachment, OfficeTicketSummary } from '../../core/models';
 import { statusClass } from '../../core/request-kinds';
 import { ToastService } from '../../core/toast.service';
 import { IconComponent } from '../../shared/icon.component';
-import { JalaliLongPipe, JalaliPipe, TomanPipe } from '../../shared/pipes';
+import { JalaliDateTimePipe, JalaliLongPipe, JalaliPipe, TomanPipe } from '../../shared/pipes';
 
 type Tab = 'content' | 'info' | 'tickets' | 'history';
 
 @Component({
   selector: 'app-request-detail',
-  imports: [RouterLink, IconComponent, JalaliPipe, JalaliLongPipe, TomanPipe],
+  imports: [RouterLink, IconComponent, JalaliPipe, JalaliLongPipe, JalaliDateTimePipe, TomanPipe],
   templateUrl: './request-detail.component.html',
   styleUrl: './request-detail.component.scss',
 })
@@ -44,6 +44,12 @@ export class RequestDetailComponent implements OnInit {
   readonly ticketSubject = signal('');
   readonly ticketDescription = signal('');
   readonly ticketSending = signal(false);
+  readonly busy = signal(false);
+  readonly managerModal = signal<'revision' | 'reject' | 'approve' | 'signature' | null>(null);
+  readonly managerNote = signal('');
+  readonly signatureCode = signal('');
+  readonly officeTickets = signal<OfficeTicketSummary[]>([]);
+  readonly officeMode = this.router.url.startsWith('/office');
   readonly ticketCategories = [
     'اصلاح اطلاعات درخواست',
     'تکمیل مدارک و مستندات',
@@ -56,6 +62,93 @@ export class RequestDetailComponent implements OnInit {
   readonly isManager = computed(() => this.auth.user()?.role === 'OfficeManager');
   readonly tickets = computed(() => this.request()?.tickets ?? []);
   readonly newOfficeReplies = computed(() => this.tickets().filter((ticket) => ticket.hasNewOfficeReply).length);
+  readonly ticketCount = computed(() =>
+    this.isManager() ? this.officeTickets().length : this.tickets().length,
+  );
+
+  readonly managerActionTitle = computed(() => {
+    const request = this.request();
+    if (!request) return '';
+    if (request.status === 'AwaitingOffice' && !request.isClaimed) return 'در انتظار پذیرش دفتر';
+    switch (request.status) {
+      case 'AwaitingOffice':
+        return 'در حال بررسی در دفتر';
+      case 'AcceptedByOffice':
+        return 'بررسی نهایی در دفتر';
+      case 'Revised':
+        return 'بازبینی پس از اصلاح';
+      case 'AwaitingCourtFee':
+        return 'در انتظار تأیید پرداخت هزینه دادرسی';
+      case 'AwaitingSignature':
+      case 'PaymentConfirmed':
+        return 'در انتظار تأیید امضا';
+      case 'Completed':
+        return 'سند نهایی صادر شده';
+      case 'Archived':
+        return 'پرونده بایگانی شده';
+      case 'Rejected':
+        return 'درخواست رد شده';
+      case 'NeedsRevision':
+        return 'در انتظار اصلاح توسط شهروند';
+      default:
+        return 'پیگیری وضعیت پرونده';
+    }
+  });
+
+  readonly managerActionHint = computed(() => {
+    const request = this.request();
+    if (!request) return '';
+    if (request.status === 'AwaitingOffice' && !request.isClaimed) {
+      return 'برای شروع بررسی، درخواست را به کارتابل دفتر اضافه کنید.';
+    }
+    switch (request.status) {
+      case 'AwaitingOffice':
+      case 'AcceptedByOffice':
+        return 'مدارک و متن درخواست را بررسی کنید و نتیجه را ثبت کنید.';
+      case 'Revised':
+        return 'کاربر اصلاحات را ثبت کرده است؛ نتیجهٔ بازبینی را اعلام کنید.';
+      case 'AwaitingCourtFee':
+        return 'شهروند پرداخت را انجام داده و شناسه را از طریق تیکت اعلام می‌کند؛ پس از بررسی، پرداخت را تأیید کنید.';
+      case 'AwaitingSignature':
+      case 'PaymentConfirmed':
+        return 'شهروند دریافت پیامک را از طریق تیکت اعلام می‌کند؛ حداکثر تا ۲ دقیقه امضا را تأیید کنید.';
+      case 'Completed':
+        return 'سند نهایی صادر شده و پرونده قابل آرشیو است.';
+      case 'Archived':
+        return 'این پرونده در بایگانی دفتر قرار دارد.';
+      case 'Rejected':
+        return 'درخواست توسط دفتر رد شده است.';
+      case 'NeedsRevision':
+        return 'در انتظار ثبت اصلاحات توسط شهروند است.';
+      default:
+        return 'آخرین وضعیت پرونده از همین صفحه قابل پیگیری است.';
+    }
+  });
+
+  readonly canClaim = computed(() => {
+    const request = this.request();
+    return !!request && !request.isClaimed && request.status === 'AwaitingOffice';
+  });
+  readonly canReview = computed(() => {
+    const status = this.request()?.status;
+    return status === 'AcceptedByOffice' || status === 'Revised';
+  });
+  readonly courtFeePaid = computed(() => {
+    const status = this.request()?.status;
+    return status === 'AwaitingSignature' || status === 'Completed' || status === 'Archived';
+  });
+  readonly courtFeeLabel = computed(() => {
+    const status = this.request()?.status;
+    if (status === 'AwaitingCourtFee') return 'در انتظار پرداخت';
+    if (this.courtFeePaid()) return 'پرداخت شده';
+    return 'پس از تأیید دفتر';
+  });
+  readonly canConfirmCourtFee = computed(() => this.request()?.status === 'AwaitingCourtFee');
+  readonly canConfirmSignature = computed(() => {
+    const status = this.request()?.status;
+    return status === 'AwaitingSignature' || status === 'PaymentConfirmed';
+  });
+  readonly canArchive = computed(() => this.request()?.status === 'Completed');
   readonly steps = [
     'درخواست‌کننده',
     'طرف‌های سند',
@@ -114,7 +207,7 @@ export class RequestDetailComponent implements OnInit {
     });
   }
 
-  ticketStatusClass(status: TicketStatus) {
+  ticketStatusClass(status: string) {
     switch (status) {
       case 'Answered':
         return 'chip--success';
@@ -274,6 +367,7 @@ export class RequestDetailComponent implements OnInit {
       next: (request) => {
         this.request.set(request);
         this.loading.set(false);
+        if (this.isManager()) this.loadOfficeTickets();
         this.loaded.emit(request);
       },
       error: () => {
@@ -286,6 +380,127 @@ export class RequestDetailComponent implements OnInit {
   reload() {
     const id = this.request()?.id;
     if (id) this.load(id);
+  }
+
+  loadOfficeTickets() {
+    const id = this.request()?.id;
+    if (!id) return;
+    this.api.officeTicketsByRequest(id).subscribe({
+      next: (items) => this.officeTickets.set(items),
+      error: () => undefined,
+    });
+  }
+
+  newOfficeTicket() {
+    const id = this.request()?.id;
+    if (!id) return;
+    void this.router.navigate(['/office/tickets/new'], { queryParams: { requestId: id } });
+  }
+
+  openManagerModal(kind: 'revision' | 'reject' | 'approve' | 'signature') {
+    this.managerNote.set('');
+    this.signatureCode.set('');
+    this.managerModal.set(kind);
+  }
+
+  closeManagerModal() {
+    this.managerModal.set(null);
+    this.managerNote.set('');
+    this.signatureCode.set('');
+  }
+
+  claim() {
+    const id = this.request()?.id;
+    if (!id || this.busy()) return;
+    this.busy.set(true);
+    this.api.claimRequest(id).subscribe({
+      next: (detail) => {
+        this.busy.set(false);
+        this.request.set(detail);
+        this.changed.emit(detail);
+        this.toast.success('درخواست به کارتابل شما اضافه شد.');
+      },
+      error: (error) => {
+        this.busy.set(false);
+        this.toast.error(error?.error?.message ?? 'پذیرش درخواست انجام نشد.');
+      },
+    });
+  }
+
+  submitManagerModal() {
+    const id = this.request()?.id;
+    const kind = this.managerModal();
+    if (!id || !kind) return;
+
+    const note = this.managerNote().trim();
+    if (kind === 'revision' && !note) {
+      this.toast.error('توضیح موارد نیازمند اصلاح الزامی است.');
+      return;
+    }
+    if (kind === 'signature' && !this.signatureCode().trim()) {
+      this.toast.error('رمز تأیید امضا الزامی است.');
+      return;
+    }
+
+    this.busy.set(true);
+    if (kind === 'revision') {
+      this.api.requestRevision(id, note).subscribe({
+        next: (detail) => this.afterManagerAction(detail, 'درخواست برای اصلاح به کاربر بازگردانده شد.'),
+        error: (error) => this.failManagerAction(error, 'ثبت درخواست اصلاح انجام نشد.'),
+      });
+    } else if (kind === 'reject') {
+      this.api.rejectRequest(id, note).subscribe({
+        next: (detail) => this.afterManagerAction(detail, 'درخواست رد شد.'),
+        error: (error) => this.failManagerAction(error, 'رد درخواست انجام نشد.'),
+      });
+    } else if (kind === 'signature') {
+      this.api.confirmSignature(id, this.signatureCode().trim()).subscribe({
+        next: (detail) =>
+          this.afterManagerAction(detail, 'امضا تأیید و رمز از طریق تیکت برای شهروند اعلام شد.'),
+        error: (error) => this.failManagerAction(error, 'تأیید امضا انجام نشد.'),
+      });
+    } else {
+      this.api.review(id, true, note).subscribe({
+        next: (detail) =>
+          this.afterManagerAction(detail, 'درخواست تأیید شد و برای پرداخت هزینه دادرسی ارسال شد.'),
+        error: (error) => this.failManagerAction(error, 'تأیید درخواست انجام نشد.'),
+      });
+    }
+  }
+
+  confirmCourtFee() {
+    const id = this.request()?.id;
+    if (!id || this.busy()) return;
+    this.busy.set(true);
+    this.api.confirmCourtFee(id).subscribe({
+      next: (detail) =>
+        this.afterManagerAction(detail, 'پرداخت هزینه دادرسی تأیید شد و سند آماده امضاست.'),
+      error: (error) => this.failManagerAction(error, 'تأیید پرداخت هزینه دادرسی انجام نشد.'),
+    });
+  }
+
+  archive() {
+    const id = this.request()?.id;
+    if (!id || this.busy()) return;
+    this.busy.set(true);
+    this.api.archiveRequest(id).subscribe({
+      next: (detail) => this.afterManagerAction(detail, 'درخواست آرشیو شد.'),
+      error: (error) => this.failManagerAction(error, 'آرشیو درخواست انجام نشد.'),
+    });
+  }
+
+  private afterManagerAction(detail: RequestDetail, message: string) {
+    this.busy.set(false);
+    this.request.set(detail);
+    this.closeManagerModal();
+    this.changed.emit(detail);
+    this.loadOfficeTickets();
+    this.toast.success(message);
+  }
+
+  private failManagerAction(error: { error?: { message?: string } }, message: string) {
+    this.busy.set(false);
+    this.toast.error(error?.error?.message ?? message);
   }
 
   pay() {

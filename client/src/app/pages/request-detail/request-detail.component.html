@@ -23,6 +23,18 @@
           </button>
           <span class="detail-head__sep">·</span>
           <span>ثبت در {{ req.createdAt | jalali }}</span>
+          @if (req.signedAt) {
+            <span class="detail-head__sep">·</span>
+            <span>امضا در {{ req.signedAt | jalaliDateTime }}</span>
+          }
+          @if (isManager()) {
+            <span class="detail-head__sep">·</span>
+            <span>{{ req.citizen.fullName }}</span>
+            @if (req.officeName) {
+              <span class="detail-head__sep">·</span>
+              <span>{{ req.officeName }}</span>
+            }
+          }
           <span class="detail-head__sep">·</span>
           <span>{{ req.applicantTypeLabel }}</span>
         </p>
@@ -34,6 +46,15 @@
               <app-icon name="chevron-right" [size]="15" />
               درخواست‌های من
             </a>
+          } @else if (officeMode) {
+            <a routerLink="/office/requests" class="btn btn--ghost btn--sm">
+              <app-icon name="chevron-right" [size]="15" />
+              بازگشت به درخواست‌ها
+            </a>
+            <button type="button" class="btn btn--ghost btn--sm" (click)="newOfficeTicket()">
+              <app-icon name="plus" [size]="15" />
+              ثبت تیکت
+            </button>
           } @else {
             <a routerLink="/cartable" class="btn btn--ghost btn--sm">
               <app-icon name="chevron-right" [size]="15" />
@@ -70,26 +91,27 @@
       <section class="stage-action" [class.stage-action--manager]="isManager()">
         <div class="stage-action__text">
           <span class="stage-action__eyebrow">اقدام این مرحله</span>
-          <h2>
-            @switch (req.status) {
-              @case ('Draft') { پرداخت هزینه خدمات }
-              @case ('AwaitingPayment') { پرداخت هزینه خدمات }
-              @case ('AwaitingOffice') { در انتظار بررسی دفتر }
-              @case ('AcceptedByOffice') { در حال انجام در دفتر }
-              @case ('AwaitingCourtFee') { پرداخت هزینه دادرسی }
-              @case ('AwaitingSignature') { امضای سند }
-              @case ('PaymentConfirmed') { امضای سند }
-              @case ('Completed') { سند نهایی }
-              @case ('Rejected') { نیاز به اصلاح }
-              @case ('NeedsRevision') { نیاز به اصلاح }
-              @case ('Revised') { بازبینی پس از اصلاح }
-              @case ('Archived') { بایگانی‌شده }
-              @default { پیگیری وضعیت درخواست }
-            }
-          </h2>
           @if (isManager()) {
-            <p>بررسی نهایی این پرونده در کارتابل دفتر انجام می‌شود.</p>
+            <h2>{{ managerActionTitle() }}</h2>
+            <p>{{ managerActionHint() }}</p>
           } @else {
+            <h2>
+              @switch (req.status) {
+                @case ('Draft') { پرداخت هزینه خدمات }
+                @case ('AwaitingPayment') { پرداخت هزینه خدمات }
+                @case ('AwaitingOffice') { در انتظار بررسی دفتر }
+                @case ('AcceptedByOffice') { در حال انجام در دفتر }
+                @case ('AwaitingCourtFee') { پرداخت هزینه دادرسی }
+                @case ('AwaitingSignature') { امضای سند }
+                @case ('PaymentConfirmed') { امضای سند }
+                @case ('Completed') { سند نهایی }
+                @case ('Rejected') { نیاز به اصلاح }
+                @case ('NeedsRevision') { نیاز به اصلاح }
+                @case ('Revised') { بازبینی پس از اصلاح }
+                @case ('Archived') { بایگانی‌شده }
+                @default { پیگیری وضعیت درخواست }
+              }
+            </h2>
             @switch (req.status) {
               @case ('Draft') { <p>برای ارسال به دفاتر قضایی، هزینه خدمات را پرداخت کنید.</p> }
               @case ('AwaitingPayment') { <p>پرداخت هزینه خدمات برای ادامهٔ فرآیند الزامی است.</p> }
@@ -108,7 +130,50 @@
         </div>
         <div class="stage-action__actions">
           @if (isManager()) {
-            <a [routerLink]="['/office/requests', req.id]" class="btn btn--gold btn--sm">بررسی در دفتر</a>
+            @if (canClaim()) {
+              <button type="button" class="btn btn--gold btn--sm" [disabled]="busy()" (click)="claim()">
+                <app-icon name="check-circle" [size]="15" />
+                پذیرش درخواست
+              </button>
+            }
+            @if (canReview()) {
+              <button type="button" class="btn btn--gold btn--sm" [disabled]="busy()" (click)="openManagerModal('approve')">
+                <app-icon name="file-signature" [size]="15" />
+                تأیید و ارسال برای پرداخت
+              </button>
+              <button type="button" class="btn btn--ghost btn--sm" [disabled]="busy()" (click)="openManagerModal('revision')">
+                <app-icon name="edit" [size]="15" />
+                نیازمند اصلاح
+              </button>
+              <button type="button" class="btn btn--ghost btn--sm danger-text" [disabled]="busy()" (click)="openManagerModal('reject')">
+                <app-icon name="x" [size]="15" />
+                رد درخواست
+              </button>
+            }
+            @if (canConfirmCourtFee()) {
+              <button type="button" class="btn btn--gold btn--sm" [disabled]="busy()" (click)="confirmCourtFee()">
+                <app-icon name="check-circle" [size]="15" />
+                تأیید پرداخت هزینه دادرسی
+              </button>
+            }
+            @if (canConfirmSignature()) {
+              <button type="button" class="btn btn--gold btn--sm" [disabled]="busy()" (click)="openManagerModal('signature')">
+                <app-icon name="file-signature" [size]="15" />
+                تأیید امضا
+              </button>
+            }
+            @if (canArchive()) {
+              <button type="button" class="btn btn--ghost btn--sm" [disabled]="busy()" (click)="archive()">
+                <app-icon name="archive" [size]="15" />
+                آرشیو درخواست
+              </button>
+            }
+            @if (!canClaim() && !canReview() && !canConfirmCourtFee() && !canConfirmSignature() && !canArchive()) {
+              <button type="button" class="btn btn--ghost btn--sm" [disabled]="busy()" (click)="reload()">
+                <app-icon name="refresh" [size]="15" />
+                بروزرسانی
+              </button>
+            }
           } @else {
             @switch (req.status) {
               @case ('Draft') {
@@ -319,10 +384,10 @@
       <button type="button" class="tabs__item" [class.tabs__item--active]="tab() === 'tickets'" (click)="setTab('tickets')">
         <app-icon name="message" [size]="15" />
         تیکت‌ها
-        @if (tickets().length) {
-          <span class="tabs__badge">{{ tickets().length.toLocaleString('fa-IR') }}</span>
+        @if (ticketCount()) {
+          <span class="tabs__badge">{{ ticketCount().toLocaleString('fa-IR') }}</span>
         }
-        @if (newOfficeReplies()) {
+        @if (!isManager() && newOfficeReplies()) {
           <span class="tabs__dot" aria-label="پاسخ جدید دفتر"></span>
         }
       </button>
@@ -395,8 +460,37 @@
           <div class="info-field"><small>تاریخ تولد</small><strong>{{ req.citizen.birthDate | jalali }}</strong></div>
           <div class="info-field"><small>کد پستی</small><strong dir="ltr">{{ req.citizen.postalCode || '-' }}</strong></div>
           <div class="info-field"><small>کد دفتر معرف</small><strong dir="ltr">{{ req.officeCode || '-' }}</strong></div>
+          @if (req.signedAt) {
+            <div class="info-field"><small>زمان امضا</small><strong>{{ req.signedAt | jalaliDateTime }}</strong></div>
+          }
           <div class="info-field info-field--full"><small>نشانی</small><strong>{{ req.citizen.address || '-' }}</strong></div>
         </div>
+
+        @if (isManager()) {
+          <div class="info-payments">
+            <div class="payment-box" [class.payment-box--paid]="req.isPaid">
+              <div>
+                <span>هزینه خدمات</span>
+                <strong>{{ req.amount | toman }}</strong>
+              </div>
+              <span class="chip" [class]="req.isPaid ? 'chip--success' : 'chip--warning'">
+                {{ req.isPaid ? 'پرداخت شده' : 'پرداخت نشده' }}
+              </span>
+            </div>
+            <div class="payment-box" [class.payment-box--paid]="courtFeePaid()">
+              <div>
+                <span>هزینه دادرسی</span>
+                <strong>طبق محاسبهٔ سامانه دادگستری</strong>
+              </div>
+              <span class="chip" [class]="courtFeePaid() ? 'chip--success' : 'chip--warning'">
+                {{ courtFeeLabel() }}
+              </span>
+            </div>
+          </div>
+          @if (req.paidAt) {
+            <p class="payment-date">تاریخ پرداخت هزینه خدمات: {{ req.paidAt | jalaliLong }}</p>
+          }
+        }
 
         @if (req.contacts.length || !req.parties.length) {
           <div class="info-contacts">
@@ -547,6 +641,39 @@
 
     @if (tab() === 'tickets') {
       <section class="preview-card tickets-panel">
+        @if (isManager()) {
+          <div class="manager-tickets">
+            <div class="manager-tickets__head">
+              <div>
+                <strong>تیکت‌های مرتبط</strong>
+                <small>گفت‌وگوی شهروند و دفتر دربارهٔ این پرونده.</small>
+              </div>
+              <button type="button" class="btn btn--soft btn--sm" (click)="newOfficeTicket()">
+                <app-icon name="plus" [size]="14" />
+                ثبت تیکت جدید
+              </button>
+            </div>
+            @if (officeTickets().length) {
+              <div class="manager-tickets__list">
+                @for (ticket of officeTickets(); track ticket.id) {
+                  <a class="manager-ticket-row" [routerLink]="['/office/tickets', ticket.id]">
+                    <div class="manager-ticket-row__main">
+                      <strong>{{ ticket.subject }}</strong>
+                      <small>{{ ticket.category }} · {{ ticket.messagesCount.toLocaleString('fa-IR') }} پیام</small>
+                    </div>
+                    <span class="chip" [class]="ticketStatusClass(ticket.status)">{{ ticket.statusLabel }}</span>
+                    <span class="manager-ticket-row__date">{{ ticket.updatedAt | jalali }}</span>
+                  </a>
+                }
+              </div>
+            } @else {
+              <div class="empty-state">
+                <span class="empty-state__icon"><app-icon name="message" [size]="24" /></span>
+                <p>تیکتی برای این درخواست ثبت نشده است.</p>
+              </div>
+            }
+          </div>
+        } @else {
     @if (!isManager()) {
       <div class="ticket-compose-bar">
         <div class="ticket-compose-bar__text">
@@ -767,7 +894,88 @@
             </article>
           }
         }
+        }
       </section>
     }
+  </div>
+}
+
+@if (managerModal(); as kind) {
+  <div class="modal-backdrop" (click)="closeManagerModal()">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <div class="modal__head">
+        <h3 class="modal__title">
+          @if (kind === 'revision') {
+            اعلام موارد نیازمند اصلاح
+          } @else if (kind === 'reject') {
+            رد درخواست
+          } @else if (kind === 'signature') {
+            تأیید امضا و اعلام رمز
+          } @else {
+            تأیید درخواست و ارسال برای پرداخت هزینه دادرسی
+          }
+        </h3>
+        <button type="button" class="modal__close" (click)="closeManagerModal()" aria-label="بستن">
+          <app-icon name="x" [size]="18" />
+        </button>
+      </div>
+
+      <div class="manager-modal__body">
+        @if (kind === 'signature') {
+          <label class="field__label">رمز تأیید امضا <span class="req">*</span></label>
+          <input
+            class="input"
+            dir="ltr"
+            [value]="signatureCode()"
+            (input)="signatureCode.set($any($event.target).value)"
+            placeholder="رمز اعلام‌شده توسط سامانه قوه قضاییه"
+          />
+          <p class="manager-modal__hint">
+            این رمز همراه با نتیجهٔ تأیید، به‌صورت خودکار در تیکت همین پرونده برای شهروند ثبت و اعلام می‌شود.
+          </p>
+        } @else {
+          <label class="field__label">
+            @if (kind === 'revision') {
+              توضیح مواردی که کاربر باید اصلاح کند <span class="req">*</span>
+            } @else if (kind === 'reject') {
+              علت رد درخواست
+            } @else {
+              توضیحات (اختیاری)
+            }
+          </label>
+          <textarea
+            class="textarea"
+            rows="5"
+            [value]="managerNote()"
+            (input)="managerNote.set($any($event.target).value)"
+            placeholder="توضیحات را وارد کنید..."
+          ></textarea>
+        }
+      </div>
+
+      <div class="modal__actions">
+        <button type="button" class="btn btn--ghost btn--sm" (click)="closeManagerModal()">انصراف</button>
+        <button
+          type="button"
+          class="btn btn--sm"
+          [class.btn--gold]="kind !== 'reject'"
+          [class.btn--danger]="kind === 'reject'"
+          [disabled]="busy()"
+          (click)="submitManagerModal()"
+        >
+          @if (busy()) {
+            در حال ثبت...
+          } @else if (kind === 'revision') {
+            ثبت و ارسال به کاربر
+          } @else if (kind === 'reject') {
+            رد درخواست
+          } @else if (kind === 'signature') {
+            تأیید امضا و اعلام رمز
+          } @else {
+            تأیید درخواست
+          }
+        </button>
+      </div>
+    </div>
   </div>
 }

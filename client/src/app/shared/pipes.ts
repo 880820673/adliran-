@@ -28,6 +28,28 @@ export class JalaliLongPipe implements PipeTransform {
   }
 }
 
+@Pipe({ name: 'jalaliDateTime' })
+export class JalaliDateTimePipe implements PipeTransform {
+  transform(value: string | Date | null | undefined): string {
+    if (!value) return '';
+    const date =
+      value instanceof Date
+        ? value
+        : new Date(/(?:Z|[+-]\d{2}:?\d{2})$/i.test(value) ? value : `${value}Z`);
+    if (Number.isNaN(date.getTime())) return '';
+    const day = new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(date);
+    const time = new Intl.DateTimeFormat('fa-IR', {
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(date);
+    return `${day} · ${time}`;
+  }
+}
+
 @Pipe({ name: 'toman' })
 export class TomanPipe implements PipeTransform {
   transform(value: number | null | undefined): string {

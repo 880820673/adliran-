@@ -357,9 +357,12 @@ public static class Mapping
         claim.Id,
         claim.Subject,
         claim.Description,
+        claim.IsFinancial,
+        claim.IsProperty,
         claim.CostType.ToString(),
         Labels.ClaimCostTypeLabel(claim.CostType),
-        claim.Amount);
+        claim.Amount,
+        claim.Documents.OrderBy(d => d.SortOrder).Select(d => d.Title).ToList());
 
     public static RequestComplaintSubjectDto ToDto(this RequestComplaintSubject subject) => new(
         subject.Id,

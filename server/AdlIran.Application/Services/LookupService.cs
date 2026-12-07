@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AdlIran.Application.Services;
 
-public class LookupService(IApplicationDbContext db)
+public class LookupService(IApplicationDbContext db, ClaimSubjectService claimSubjects)
 {
     public async Task<LookupDto> GetLookupsAsync(CancellationToken cancellationToken = default)
     {
@@ -45,6 +45,6 @@ public class LookupService(IApplicationDbContext db)
             new("زن", "زن")
         };
 
-        return new LookupDto(provinces, subjects, kinds, applicantTypes, contactKinds, genders);
+        return new LookupDto(provinces, subjects, kinds, applicantTypes, contactKinds, genders, await claimSubjects.GetActiveAsync(cancellationToken));
     }
 }

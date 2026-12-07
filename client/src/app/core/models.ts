@@ -36,6 +36,17 @@ export interface Subject {
   title: string;
 }
 
+/** موضوع خواسته که در پنل مدیریت تعریف می‌شود. */
+export interface ClaimSubject {
+  id: string;
+  title: string;
+  isFinancial: boolean;
+  isProperty: boolean;
+  isActive: boolean;
+  sortOrder: number;
+  documents: string[];
+}
+
 export interface Lookups {
   provinces: Province[];
   subjects: Subject[];
@@ -43,6 +54,7 @@ export interface Lookups {
   applicantTypes: Option[];
   contactKinds: Option[];
   genders: Option[];
+  claimSubjects: ClaimSubject[];
 }
 
 export interface User {
@@ -292,8 +304,12 @@ export interface RequestClaim {
   id: string;
   subject: string;
   description?: string;
+  isFinancial: boolean;
+  isProperty: boolean;
+  costType: string;
   costTypeLabel: string;
   amount?: number;
+  documents: string[];
 }
 
 export interface RequestComplaintSubject {
@@ -594,8 +610,11 @@ export interface SaveParty {
 export interface SaveClaim {
   subject: string;
   description?: string | null;
+  isFinancial: boolean;
+  isProperty: boolean;
   costType: string;
   amount?: number | null;
+  documents?: string[] | null;
 }
 
 export interface SaveComplaintSubject {

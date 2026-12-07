@@ -14,9 +14,26 @@ public record LookupDto(
     List<OptionDto> RequestKinds,
     List<OptionDto> ApplicantTypes,
     List<OptionDto> ContactKinds,
-    List<OptionDto> Genders);
+    List<OptionDto> Genders,
+    List<ClaimSubjectDto> ClaimSubjects);
 
 public record OptionDto(string Value, string Label);
+
+public record ClaimSubjectDto(
+    Guid Id,
+    string Title,
+    bool IsFinancial,
+    bool IsProperty,
+    bool IsActive,
+    int SortOrder,
+    List<string> Documents);
+
+public record SaveClaimSubjectDto(
+    string Title,
+    bool IsFinancial,
+    bool IsProperty,
+    bool IsActive,
+    List<string>? Documents);
 
 public record UserDto(
     Guid Id,
@@ -186,6 +203,9 @@ public record SaveContentDto(string Subject, string Content, List<Guid> Attachme
 /// <summary>ذخیرهٔ فیلدهای مرحلهٔ اول (سایر مستندات و درخواست نظریه کارشناس).</summary>
 public record SaveDocumentsDto(string? OtherDocuments, bool ExpertOpinionRequested);
 
+/// <summary>ذخیرهٔ فهرست خواسته‌ها بدون تغییر سایر بخش‌های پرونده.</summary>
+public record SaveClaimsDto(List<SaveClaimDto> Claims);
+
 // ————— داده‌های ساختاری هر خدمت (لایحه، دادخواست، شکوائیه) —————
 
 public record RequestPartyDto(
@@ -239,9 +259,12 @@ public record RequestClaimDto(
     Guid Id,
     string Subject,
     string? Description,
+    bool IsFinancial,
+    bool IsProperty,
     string CostType,
     string CostTypeLabel,
-    long? Amount);
+    long? Amount,
+    List<string> Documents);
 
 public record RequestComplaintSubjectDto(
     Guid Id,
@@ -315,8 +338,11 @@ public record SavePartyDto(
 public record SaveClaimDto(
     string Subject,
     string? Description,
+    bool IsFinancial,
+    bool IsProperty,
     string CostType,
-    long? Amount);
+    long? Amount,
+    List<string>? Documents);
 
 public record SaveComplaintSubjectDto(
     string Subject,

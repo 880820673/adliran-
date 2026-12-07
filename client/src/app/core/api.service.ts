@@ -12,6 +12,7 @@ import {
   BaleLinkCode,
   BaleStartResult,
   BaleStatus,
+  ClaimSubject,
   Contact,
   Dashboard,
   Lookups,
@@ -139,6 +140,10 @@ export class ApiService {
 
   saveDetails(requestId: string, payload: SaveRequestDetails) {
     return this.http.put<RequestDetail>(`${API_BASE}/requests/${requestId}/details`, payload);
+  }
+
+  saveClaims(requestId: string, claims: SaveClaim[]) {
+    return this.http.put<RequestDetail>(`${API_BASE}/requests/${requestId}/claims`, { claims });
   }
 
   pay(requestId: string) {
@@ -396,6 +401,37 @@ export class ApiService {
     address?: string;
   }) {
     return this.http.post<AdminOffice>(`${API_BASE}/admin/offices`, payload);
+  }
+
+  adminClaimSubjects() {
+    return this.http.get<ClaimSubject[]>(`${API_BASE}/admin/claim-subjects`);
+  }
+
+  adminCreateClaimSubject(payload: {
+    title: string;
+    isFinancial: boolean;
+    isProperty: boolean;
+    isActive: boolean;
+    documents: string[];
+  }) {
+    return this.http.post<ClaimSubject>(`${API_BASE}/admin/claim-subjects`, payload);
+  }
+
+  adminUpdateClaimSubject(
+    id: string,
+    payload: {
+      title: string;
+      isFinancial: boolean;
+      isProperty: boolean;
+      isActive: boolean;
+      documents: string[];
+    },
+  ) {
+    return this.http.put<ClaimSubject>(`${API_BASE}/admin/claim-subjects/${id}`, payload);
+  }
+
+  adminDeleteClaimSubject(id: string) {
+    return this.http.delete<{ success: boolean }>(`${API_BASE}/admin/claim-subjects/${id}`);
   }
 
   adminAudit(params: { search?: string; page?: number; pageSize?: number } = {}) {

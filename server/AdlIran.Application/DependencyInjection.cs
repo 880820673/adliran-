@@ -15,6 +15,7 @@ public static class DependencyInjection
         services.AddScoped<CartableService>();
         services.AddScoped<OfficeService>();
         services.AddScoped<AttachmentService>();
+        services.AddScoped<ClaimSubjectService>();
         services.AddScoped<AdminService>();
         services.AddScoped<BaleService>();
         services.AddScoped<BaleNotificationService>();

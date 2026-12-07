@@ -1,0 +1,202 @@
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ApiService } from '../../core/api.service';
+import { ClaimSubject } from '../../core/models';
+import { ToastService } from '../../core/toast.service';
+import { IconComponent } from '../../shared/icon.component';
+import { FaNumberPipe } from '../../shared/pipes';
+
+interface SubjectForm {
+  title: string;
+  isFinancial: boolean;
+  isProperty: boolean;
+  isActive: boolean;
+  documents: string[];
+  documentTitle: string;
+}
+
+function emptyForm(): SubjectForm {
+  return {
+    title: '',
+    isFinancial: true,
+    isProperty: false,
+    isActive: true,
+    documents: [],
+    documentTitle: '',
+  };
+}
+
+@Component({
+  selector: 'app-admin-claim-subjects',
+  imports: [IconComponent, FaNumberPipe],
+  templateUrl: './admin-claim-subjects.component.html',
+  styleUrl: './admin-claim-subjects.component.scss',
+})
+export class AdminClaimSubjectsComponent implements OnInit {
+  private readonly api = inject(ApiService);
+  private readonly toast = inject(ToastService);
+
+  readonly items = signal<ClaimSubject[]>([]);
+  readonly loading = signal(true);
+  readonly search = signal('');
+
+  readonly editing = signal(false);
+  readonly creating = signal(false);
+  readonly selected = signal<ClaimSubject | null>(null);
+  readonly busy = signal(false);
+  readonly deleting = signal<ClaimSubject | null>(null);
+
+  readonly form = signal<SubjectForm>(emptyForm());
+
+  readonly filtered = computed(() => {
+    const term = this.search().trim();
+    if (!term) return this.items();
+    return this.items().filter((item) => item.title.includes(term));
+  });
+
+  ngOnInit() {
+    this.load();
+  }
+
+  load() {
+    this.loading.set(true);
+    this.api.adminClaimSubjects().subscribe({
+      next: (items) => {
+        this.items.set(items);
+        this.loading.set(false);
+      },
+      error: () => {
+        this.loading.set(false);
+        this.toast.error('دریافت موضوعات خواسته انجام نشد.');
+      },
+    });
+  }
+
+  onSearch(value: string) {
+    this.search.set(value);
+  }
+
+  openCreate() {
+    this.selected.set(null);
+    this.form.set(emptyForm());
+    this.creating.set(true);
+    this.editing.set(true);
+  }
+
+  openEdit(item: ClaimSubject) {
+    this.selected.set(item);
+    this.form.set({
+      title: item.title,
+      isFinancial: item.isFinancial,
+      isProperty: item.isProperty,
+      isActive: item.isActive,
+      documents: [...item.documents],
+      documentTitle: '',
+    });
+    this.creating.set(false);
+    this.editing.set(true);
+  }
+
+  closeModal() {
+    this.editing.set(false);
+    this.creating.set(false);
+    this.selected.set(null);
+    this.busy.set(false);
+  }
+
+  patch(field: 'title' | 'documentTitle', value: string) {
+    this.form.update((current) => ({ ...current, [field]: value }));
+  }
+
+  toggle(field: 'isFinancial' | 'isProperty' | 'isActive') {
+    this.form.update((current) => ({ ...current, [field]: !current[field] }));
+  }
+
+  addDocument() {
+    const title = this.form().documentTitle.trim();
+    if (!title) {
+      this.toast.error('عنوان منضم را وارد کنید.');
+      return;
+    }
+    if (this.form().documents.includes(title)) {
+      this.toast.error('این منضم قبلاً اضافه شده است.');
+      return;
+    }
+    this.form.update((current) => ({
+      ...current,
+      documents: [...current.documents, title],
+      documentTitle: '',
+    }));
+  }
+
+  removeDocument(index: number) {
+    this.form.update((current) => ({
+      ...current,
+      documents: current.documents.filter((_, i) => i !== index),
+    }));
+  }
+
+  save() {
+    const form = this.form();
+    if (!form.title.trim()) {
+      this.toast.error('عنوان موضوع خواسته را وارد کنید.');
+      return;
+    }
+    if (!form.isFinancial && !form.isProperty) {
+      this.toast.error('حداقل یکی از گزینه‌های «موضوع مالی» یا «موضوع ملکی» را انتخاب کنید.');
+      return;
+    }
+
+    const payload = {
+      title: form.title.trim(),
+      isFinancial: form.isFinancial,
+      isProperty: form.isProperty,
+      isActive: form.isActive,
+      documents: form.documents,
+    };
+
+    this.busy.set(true);
+    const request = this.creating()
+      ? this.api.adminCreateClaimSubject(payload)
+      : this.api.adminUpdateClaimSubject(this.selected()!.id, payload);
+
+    request.subscribe({
+      next: () => {
+        this.busy.set(false);
+        this.toast.success(this.creating() ? 'موضوع خواسته اضافه شد.' : 'موضوع خواسته ذخیره شد.');
+        this.closeModal();
+        this.load();
+      },
+      error: (error) => {
+        this.busy.set(false);
+        this.toast.error(error?.error?.message ?? 'ذخیره موضوع خواسته انجام نشد.');
+      },
+    });
+  }
+
+  askDelete(item: ClaimSubject) {
+    this.deleting.set(item);
+  }
+
+  cancelDelete() {
+    this.deleting.set(null);
+  }
+
+  remove() {
+    const item = this.deleting();
+    if (!item) return;
+
+    this.busy.set(true);
+    this.api.adminDeleteClaimSubject(item.id).subscribe({
+      next: () => {
+        this.busy.set(false);
+        this.deleting.set(null);
+        this.toast.success('موضوع خواسته حذف شد.');
+        this.load();
+      },
+      error: (error) => {
+        this.busy.set(false);
+        this.toast.error(error?.error?.message ?? 'حذف موضوع خواسته انجام نشد.');
+      },
+    });
+  }
+}

@@ -139,8 +139,8 @@ public static class Labels
     public static string ClaimCostTypeLabel(ClaimCostType type) => type switch
     {
         Domain.ClaimCostType.Fixed => "مبلغ معین",
-        Domain.ClaimCostType.RealEstate => "مال غیر منقول",
-        Domain.ClaimCostType.Movable => "مال منقول",
+        Domain.ClaimCostType.RealEstate => "اموال غیرمنقول",
+        Domain.ClaimCostType.Movable => "اموال منقول",
         _ => type.ToString()
     };
 

@@ -124,5 +124,32 @@ public static class AdminEndpoints
             int page = 1,
             int pageSize = 20) =>
             Results.Ok(await admin.GetAuditAsync(search, page, pageSize, cancellationToken)));
+
+        group.MapGet("/claim-subjects", async (
+            ClaimSubjectService subjects,
+            CancellationToken cancellationToken) =>
+            Results.Ok(await subjects.GetAllAsync(cancellationToken)));
+
+        group.MapPost("/claim-subjects", async (
+            SaveClaimSubjectDto request,
+            ClaimSubjectService subjects,
+            CancellationToken cancellationToken) =>
+            Results.Ok(await subjects.CreateAsync(request, cancellationToken)));
+
+        group.MapPut("/claim-subjects/{id:guid}", async (
+            Guid id,
+            SaveClaimSubjectDto request,
+            ClaimSubjectService subjects,
+            CancellationToken cancellationToken) =>
+            Results.Ok(await subjects.UpdateAsync(id, request, cancellationToken)));
+
+        group.MapDelete("/claim-subjects/{id:guid}", async (
+            Guid id,
+            ClaimSubjectService subjects,
+            CancellationToken cancellationToken) =>
+        {
+            await subjects.DeleteAsync(id, cancellationToken);
+            return Results.Ok(new { success = true });
+        });
     }
 }

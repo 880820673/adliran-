@@ -22,7 +22,7 @@ public static class RequestQueries
             .Include(r => r.Parties).ThenInclude(p => p.Province)
             .Include(r => r.Parties).ThenInclude(p => p.City)
             .Include(r => r.Agents).ThenInclude(a => a.Plaintiffs)
-            .Include(r => r.Claims)
+            .Include(r => r.Claims).ThenInclude(c => c.Documents)
             .Include(r => r.ComplaintSubjects).ThenInclude(c => c.Province)
             .Include(r => r.ComplaintSubjects).ThenInclude(c => c.City)
             .Include(r => r.Tickets).ThenInclude(t => t.Messages).ThenInclude(m => m.Attachments).ThenInclude(a => a.Attachment)

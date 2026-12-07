@@ -19,6 +19,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<RequestAgent> RequestAgents => Set<RequestAgent>();
     public DbSet<RequestAgentPlaintiff> RequestAgentPlaintiffs => Set<RequestAgentPlaintiff>();
     public DbSet<RequestClaim> RequestClaims => Set<RequestClaim>();
+    public DbSet<RequestClaimDocument> RequestClaimDocuments => Set<RequestClaimDocument>();
+    public DbSet<ClaimSubject> ClaimSubjects => Set<ClaimSubject>();
+    public DbSet<ClaimSubjectDocument> ClaimSubjectDocuments => Set<ClaimSubjectDocument>();
     public DbSet<RequestComplaintSubject> RequestComplaintSubjects => Set<RequestComplaintSubject>();
     public DbSet<RequestCaseInfo> RequestCaseInfos => Set<RequestCaseInfo>();
     public DbSet<OfficeTicket> OfficeTickets => Set<OfficeTicket>();
@@ -191,6 +194,31 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
                 .OnDelete(DeleteBehavior.Cascade);
 
             entity.HasIndex(c => new { c.RequestId, c.SortOrder });
+        });
+
+        modelBuilder.Entity<RequestClaimDocument>(entity =>
+        {
+            entity.HasOne(d => d.Claim)
+                .WithMany(c => c.Documents)
+                .HasForeignKey(d => d.ClaimId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasIndex(d => new { d.ClaimId, d.SortOrder });
+        });
+
+        modelBuilder.Entity<ClaimSubject>(entity =>
+        {
+            entity.HasIndex(s => s.SortOrder);
+        });
+
+        modelBuilder.Entity<ClaimSubjectDocument>(entity =>
+        {
+            entity.HasOne(d => d.Subject)
+                .WithMany(s => s.Documents)
+                .HasForeignKey(d => d.SubjectId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasIndex(d => new { d.SubjectId, d.SortOrder });
         });
 
         modelBuilder.Entity<RequestComplaintSubject>(entity =>

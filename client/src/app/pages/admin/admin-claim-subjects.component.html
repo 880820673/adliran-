@@ -1,0 +1,223 @@
+<div class="admin-claim-subjects content">
+  <header class="page-head">
+    <div>
+      <h1>موضوعات خواسته</h1>
+      <p>موضوعات قابل انتخاب در خواسته‌ها، نوع مالی/ملکی و منضمات اجباری هر موضوع</p>
+    </div>
+    <div class="head-actions">
+      <button type="button" class="btn btn--primary btn--sm" (click)="openCreate()">
+        <app-icon name="plus" [size]="16" />
+        افزودن موضوع
+      </button>
+      <button type="button" class="btn btn--ghost btn--sm" (click)="load()">
+        <app-icon name="refresh" [size]="16" />
+        بروزرسانی
+      </button>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <div class="toolbar__search">
+      <app-icon name="search" [size]="17" />
+      <input
+        type="search"
+        placeholder="جستجوی عنوان موضوع..."
+        [value]="search()"
+        (input)="onSearch($any($event.target).value)"
+      />
+    </div>
+    <span class="toolbar__hint">
+      @if (loading()) {
+        در حال دریافت...
+      } @else {
+        {{ filtered().length | faNum }} موضوع
+      }
+    </span>
+  </div>
+
+  <div class="card table-card">
+    @if (loading()) {
+      <div class="table-loading">در حال دریافت موضوعات...</div>
+    } @else if (filtered().length) {
+      <div class="subjects-table">
+        <div class="subjects-table__head">
+          <span>عنوان موضوع</span>
+          <span>نوع</span>
+          <span>منضمات اجباری</span>
+          <span>وضعیت</span>
+          <span></span>
+        </div>
+
+        @for (item of filtered(); track item.id) {
+          <div class="subjects-table__row">
+            <span class="subject-cell">
+              <span class="subject-cell__icon"><app-icon name="clipboard" [size]="16" /></span>
+              <strong>{{ item.title }}</strong>
+            </span>
+
+            <span class="cell-flags">
+              @if (item.isFinancial) {
+                <span class="chip chip--neutral">مالی</span>
+              }
+              @if (item.isProperty) {
+                <span class="chip chip--warning">ملکی</span>
+              }
+            </span>
+
+            <span class="cell-docs">
+              @if (item.documents.length) {
+                <strong>{{ item.documents.length | faNum }} مورد</strong>
+                <small>{{ item.documents.join('، ') }}</small>
+              } @else {
+                <span class="muted">—</span>
+              }
+            </span>
+
+            <span>
+              @if (item.isActive) {
+                <span class="chip chip--success">فعال</span>
+              } @else {
+                <span class="chip chip--neutral">غیرفعال</span>
+              }
+            </span>
+
+            <span class="cell-actions">
+              <button type="button" class="action-btn" title="ویرایش" (click)="openEdit(item)">
+                <app-icon name="edit" [size]="15" />
+              </button>
+              <button type="button" class="action-btn action-btn--danger" title="حذف" (click)="askDelete(item)">
+                <app-icon name="trash" [size]="15" />
+              </button>
+            </span>
+          </div>
+        }
+      </div>
+    } @else {
+      <div class="empty-state">
+        <span class="empty-state__icon"><app-icon name="clipboard" [size]="26" /></span>
+        <h2>موضوعی یافت نشد</h2>
+        <p>برای شروع، یک موضوع خواسته اضافه کنید.</p>
+      </div>
+    }
+  </div>
+</div>
+
+@if (editing()) {
+  <div class="modal-backdrop" (click)="closeModal()">
+    <div class="modal card" (click)="$event.stopPropagation()">
+      <div class="modal__head">
+        <div>
+          <h3 class="modal__title">{{ creating() ? 'افزودن موضوع خواسته' : 'ویرایش موضوع خواسته' }}</h3>
+          <p class="modal__subtitle">
+            نوع مالی/ملکی و منضمات اجباری این موضوع در ویزارد اعمال می‌شود.
+          </p>
+        </div>
+        <button type="button" class="modal__close" (click)="closeModal()" aria-label="بستن">
+          <app-icon name="x" [size]="18" />
+        </button>
+      </div>
+
+      <div class="form-grid">
+        <div class="field field--full">
+          <label class="field__label">عنوان موضوع <span class="req">*</span></label>
+          <input
+            class="input"
+            [value]="form().title"
+            (input)="patch('title', $any($event.target).value)"
+            placeholder="مثلاً مطالبه وجه چك"
+          />
+        </div>
+
+        <div class="field field--full">
+          <label class="field__label">نوع موضوع <span class="req">*</span></label>
+          <div class="subject-flags">
+            <label class="checkbox">
+              <input type="checkbox" [checked]="form().isFinancial" (change)="toggle('isFinancial')" />
+              موضوع مالی است
+            </label>
+            <label class="checkbox">
+              <input type="checkbox" [checked]="form().isProperty" (change)="toggle('isProperty')" />
+              موضوع ملکی است
+            </label>
+          </div>
+          <span class="field__hint">
+            فقط مالی: مبلغ معین و اموال منقول · فقط ملکی: اموال غیرمنقول · هر دو: هر سه گزینه.
+          </span>
+        </div>
+
+        <div class="field field--full">
+          <label class="field__label">منضمات اجباری</label>
+          <div class="subject-docs__add">
+            <input
+              class="input"
+              maxlength="120"
+              [value]="form().documentTitle"
+              (input)="patch('documentTitle', $any($event.target).value)"
+              (keydown.enter)="$event.preventDefault(); addDocument()"
+              placeholder="عنوان منضم، مثلاً تصویر چك"
+            />
+            <button type="button" class="btn btn--ghost btn--sm" (click)="addDocument()">
+              <app-icon name="plus" [size]="15" />
+              افزودن منضم
+            </button>
+          </div>
+          <span class="field__hint">
+            هر عنوانی که اینجا اضافه شود، هنگام انتخاب این موضوع در ویزارد به‌صورت اجباری برای بارگذاری فایل نمایش داده می‌شود.
+          </span>
+
+          @if (form().documents.length) {
+            <div class="subject-docs__list">
+              @for (doc of form().documents; track $index; let i = $index) {
+                <div class="subject-docs__item">
+                  <span>{{ doc }}</span>
+                  <button type="button" class="action-btn action-btn--danger" (click)="removeDocument(i)" aria-label="حذف منضم">
+                    <app-icon name="x" [size]="14" />
+                  </button>
+                </div>
+              }
+            </div>
+          }
+        </div>
+
+        <div class="field field--full">
+          <label class="checkbox">
+            <input type="checkbox" [checked]="form().isActive" (change)="toggle('isActive')" />
+            فعال (در ویزارد نمایش داده شود)
+          </label>
+        </div>
+      </div>
+
+      <div class="modal__actions">
+        <button type="button" class="btn btn--ghost btn--sm" (click)="closeModal()">انصراف</button>
+        <button type="button" class="btn btn--primary btn--sm" [disabled]="busy()" (click)="save()">
+          {{ busy() ? 'در حال ذخیره...' : (creating() ? 'افزودن موضوع' : 'ذخیره تغییرات') }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (deleting(); as item) {
+  <div class="modal-backdrop" (click)="cancelDelete()">
+    <div class="modal card modal--sm" (click)="$event.stopPropagation()">
+      <div class="modal__head">
+        <div>
+          <h3 class="modal__title">حذف موضوع خواسته</h3>
+          <p class="modal__subtitle">این موضوع از فهرست ویزارد حذف می‌شود؛ خواسته‌های ثبت‌شده قبلی تغییری نمی‌کنند.</p>
+        </div>
+        <button type="button" class="modal__close" (click)="cancelDelete()" aria-label="بستن">
+          <app-icon name="x" [size]="18" />
+        </button>
+      </div>
+
+      <p class="delete-question">آیا «{{ item.title }}» حذف شود؟</p>
+
+      <div class="modal__actions">
+        <button type="button" class="btn btn--ghost btn--sm" (click)="cancelDelete()">انصراف</button>
+        <button type="button" class="btn btn--danger btn--sm" [disabled]="busy()" (click)="remove()">
+          {{ busy() ? 'در حال حذف...' : 'حذف موضوع' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

@@ -85,8 +85,8 @@ export const CASE_LOOKUP_MODES = [
 
 export const CLAIM_COST_TYPES = [
   { value: 'Fixed', label: 'مبلغ معین' },
-  { value: 'RealEstate', label: 'مال غیر منقول' },
-  { value: 'Movable', label: 'مال منقول' },
+  { value: 'RealEstate', label: 'اموال غیرمنقول' },
+  { value: 'Movable', label: 'اموال منقول' },
 ];
 
 export const PARTY_TYPES = [

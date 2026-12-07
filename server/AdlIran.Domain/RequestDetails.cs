@@ -86,7 +86,7 @@ public class RequestParty
 }
 
 /// <summary>
-/// خواستهٔ دادخواست.
+/// خواستهٔ سند.
 /// </summary>
 public class RequestClaim
 {
@@ -95,11 +95,58 @@ public class RequestClaim
     public int SortOrder { get; set; }
     public string Subject { get; set; } = string.Empty;
     public string? Description { get; set; }
+    public bool IsFinancial { get; set; } = true;
+    public bool IsProperty { get; set; }
     public ClaimCostType CostType { get; set; } = ClaimCostType.Fixed;
     public long? Amount { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     public Request? Request { get; set; }
+    public List<RequestClaimDocument> Documents { get; set; } = new();
+}
+
+/// <summary>
+/// منضم اجباری یک خواسته؛ فایل آن در مرحلهٔ ضمائم بارگذاری می‌شود.
+/// </summary>
+public class RequestClaimDocument
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid ClaimId { get; set; }
+    public int SortOrder { get; set; }
+    public string Title { get; set; } = string.Empty;
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+    public RequestClaim? Claim { get; set; }
+}
+
+/// <summary>
+/// موضوع خواسته که در پنل مدیریت تعریف می‌شود.
+/// </summary>
+public class ClaimSubject
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public string Title { get; set; } = string.Empty;
+    public bool IsFinancial { get; set; } = true;
+    public bool IsProperty { get; set; }
+    public bool IsActive { get; set; } = true;
+    public int SortOrder { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+    public List<ClaimSubjectDocument> Documents { get; set; } = new();
+}
+
+/// <summary>
+/// منضم اجباری تعریف‌شده برای یک موضوع خواسته.
+/// </summary>
+public class ClaimSubjectDocument
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid SubjectId { get; set; }
+    public int SortOrder { get; set; }
+    public string Title { get; set; } = string.Empty;
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+    public ClaimSubject? Subject { get; set; }
 }
 
 /// <summary>

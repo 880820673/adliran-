@@ -163,6 +163,11 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/admin/admin-offices.component').then((m) => m.AdminOfficesComponent),
       },
       {
+        path: 'claim-subjects',
+        loadComponent: () =>
+          import('./pages/admin/admin-claim-subjects.component').then((m) => m.AdminClaimSubjectsComponent),
+      },
+      {
         path: 'audit',
         loadComponent: () => import('./pages/admin/admin-audit.component').then((m) => m.AdminAuditComponent),
       },

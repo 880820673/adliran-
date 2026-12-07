@@ -358,31 +358,7 @@ public class RequestService(IApplicationDbContext db, BaleNotificationService no
 
         if (request.Claims is { } claimsInput)
         {
-            if (entity.Kind != RequestKind.Dadkhast)
-            {
-                throw AppErrors.BadRequest("بخش خواسته‌ها برای این نوع درخواست تعریف نشده است.");
-            }
-
-            db.RequestClaims.RemoveRange(entity.Claims);
-            entity.Claims.Clear();
-
-            var sortOrder = 0;
-            foreach (var item in claimsInput)
-            {
-                var costType = ParseEnum<ClaimCostType>(item.CostType, "نوع هزینه") ?? ClaimCostType.Fixed;
-                var claim = new RequestClaim
-                {
-                    RequestId = entity.Id,
-                    SortOrder = sortOrder++,
-                    Subject = Clean(item.Subject) ?? string.Empty,
-                    Description = Clean(item.Description),
-                    CostType = costType,
-                    Amount = item.Amount
-                };
-
-                db.RequestClaims.Add(claim);
-            }
-
+            ReplaceClaims(entity, claimsInput);
             changed.Add("خواسته");
         }
 
@@ -435,6 +411,90 @@ public class RequestService(IApplicationDbContext db, BaleNotificationService no
 
         await db.SaveChangesAsync(cancellationToken);
         return await LoadDetailAsync(entity.Id, cancellationToken);
+    }
+
+    /// <summary>ذخیرهٔ فهرست خواسته‌ها بدون دست‌زدن به طرفین، نماینده‌ها یا مرحلهٔ جاری.</summary>
+    public async Task<RequestDetailDto> SaveClaimsAsync(
+        Guid id,
+        SaveClaimsDto request,
+        Guid userId,
+        CancellationToken cancellationToken = default)
+    {
+        var entity = await db.Requests
+            .Include(r => r.Claims).ThenInclude(c => c.Documents)
+            .FirstOrDefaultAsync(r => r.Id == id && r.UserId == userId, cancellationToken);
+
+        if (entity is null)
+        {
+            throw AppErrors.NotFound();
+        }
+
+        if (entity.Status != RequestStatus.Draft && entity.Status != RequestStatus.NeedsRevision)
+        {
+            throw AppErrors.BadRequest("این درخواست دیگر قابل ویرایش نیست.");
+        }
+
+        ReplaceClaims(entity, request.Claims);
+        entity.UpdatedAt = DateTime.UtcNow;
+
+        await db.SaveChangesAsync(cancellationToken);
+        return await LoadDetailAsync(entity.Id, cancellationToken);
+    }
+
+    private void ReplaceClaims(Request entity, List<SaveClaimDto> claimsInput)
+    {
+        db.RequestClaims.RemoveRange(entity.Claims);
+        entity.Claims.Clear();
+
+        var sortOrder = 0;
+        foreach (var item in claimsInput)
+        {
+            if (!item.IsFinancial && !item.IsProperty)
+            {
+                throw AppErrors.BadRequest("نوع موضوع هر خواسته (مالی یا ملکی) را مشخص کنید.");
+            }
+
+            var costType = ParseEnum<ClaimCostType>(item.CostType, "نوع هزینه") ?? ClaimCostType.Fixed;
+            if (!item.IsFinancial && item.IsProperty)
+            {
+                costType = ClaimCostType.RealEstate;
+            }
+            else if (item.IsFinancial && !item.IsProperty && costType == ClaimCostType.RealEstate)
+            {
+                costType = ClaimCostType.Fixed;
+            }
+
+            var claim = new RequestClaim
+            {
+                RequestId = entity.Id,
+                SortOrder = sortOrder++,
+                Subject = Clean(item.Subject) ?? string.Empty,
+                Description = Clean(item.Description),
+                IsFinancial = item.IsFinancial,
+                IsProperty = item.IsProperty,
+                CostType = costType,
+                Amount = item.Amount
+            };
+
+            var documentOrder = 0;
+            var documentTitles = (item.Documents ?? [])
+                .Select(Clean)
+                .Where(title => !string.IsNullOrWhiteSpace(title))
+                .Distinct();
+
+            foreach (var title in documentTitles)
+            {
+                var safeTitle = title!;
+                claim.Documents.Add(new RequestClaimDocument
+                {
+                    ClaimId = claim.Id,
+                    SortOrder = documentOrder++,
+                    Title = safeTitle.Length > 200 ? safeTitle[..200] : safeTitle
+                });
+            }
+
+            db.RequestClaims.Add(claim);
+        }
     }
 
     private static string? Clean(string? value) =>

@@ -21,6 +21,9 @@ public interface IApplicationDbContext
     DbSet<RequestAgent> RequestAgents { get; }
     DbSet<RequestAgentPlaintiff> RequestAgentPlaintiffs { get; }
     DbSet<RequestClaim> RequestClaims { get; }
+    DbSet<RequestClaimDocument> RequestClaimDocuments { get; }
+    DbSet<ClaimSubject> ClaimSubjects { get; }
+    DbSet<ClaimSubjectDocument> ClaimSubjectDocuments { get; }
     DbSet<RequestComplaintSubject> RequestComplaintSubjects { get; }
     DbSet<RequestCaseInfo> RequestCaseInfos { get; }
     DbSet<OfficeTicket> OfficeTickets { get; }

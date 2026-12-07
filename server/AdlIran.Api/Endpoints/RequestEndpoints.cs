@@ -28,6 +28,9 @@ public static class RequestEndpoints
         group.MapPut("/{id:guid}/details", async (Guid id, SaveRequestDetailsDto request, HttpContext context, RequestService requests, CancellationToken cancellationToken) =>
             Results.Ok(await requests.SaveDetailsAsync(id, request, context.User.GetUserId(), context.User.Identity?.Name, cancellationToken)));
 
+        group.MapPut("/{id:guid}/claims", async (Guid id, SaveClaimsDto request, HttpContext context, RequestService requests, CancellationToken cancellationToken) =>
+            Results.Ok(await requests.SaveClaimsAsync(id, request, context.User.GetUserId(), cancellationToken)));
+
         group.MapPut("/{id:guid}/documents", async (Guid id, SaveDocumentsDto request, HttpContext context, RequestService requests, CancellationToken cancellationToken) =>
             Results.Ok(await requests.SaveDocumentsAsync(id, request, context.User.GetUserId(), context.User.Identity?.Name, cancellationToken)));
 

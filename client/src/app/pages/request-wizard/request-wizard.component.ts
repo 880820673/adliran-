@@ -23,7 +23,6 @@ import {
   CASE_CATEGORIES,
   CASE_LOOKUP_MODES,
   CLAIM_COST_TYPES,
-  CLAIM_SUBJECTS,
   COURT_SUGGESTIONS,
   CRIME_SUBJECTS,
   LAYEH_SUBJECTS,
@@ -71,8 +70,14 @@ export interface PartyDraft {
 export interface ClaimDraft {
   subject: string;
   description: string;
+  /** خواسته موضوع مالی دارد. */
+  isFinancial: boolean;
+  /** خواسته موضوع ملکی دارد. */
+  isProperty: boolean;
   costType: 'Fixed' | 'RealEstate' | 'Movable';
   amount: number | null;
+  /** عنوان منضمات اجباری خواسته (در مرحلهٔ ضمائم بارگذاری می‌شوند). */
+  documents: string[];
 }
 
 export interface ComplaintDraft {
@@ -107,10 +112,11 @@ export interface AgentDraft {
   plaintiffNationalCodes: string[];
 }
 
-/** مدرک اجباری هر وکیل/نماینده/قیم در مرحلهٔ ضمائم. */
+/** مدرک اجباری هر وکیل/نماینده/قیم یا هر خواسته در مرحلهٔ ضمائم. */
 export interface RequiredDocSlot {
   key: string;
-  role: AgentDraft['role'];
+  group: 'agent' | 'claim';
+  role?: AgentDraft['role'];
   roleLabel: string;
   title: string;
   attachment: Attachment | null;
@@ -218,6 +224,8 @@ export class RequestWizardComponent implements OnInit {
   readonly partyEditIndex = signal<number | null>(null);
   readonly claimModalOpen = signal(false);
   readonly claimEditIndex = signal<number | null>(null);
+  /** عنوان منضمات اجباری خواسته‌ای که در مودال باز است. */
+  readonly claimDocuments = signal<string[]>([]);
   readonly complaintModalOpen = signal(false);
   readonly complaintEditIndex = signal<number | null>(null);
   readonly step2Selected = signal(false);
@@ -330,6 +338,23 @@ export class RequestWizardComponent implements OnInit {
     amount: [null as number | null],
   });
 
+  /** تیک «موضوع مالی است»؛ از تعریف موضوع در پنل مدیریت می‌آید. */
+  readonly claimIsFinancial = signal(true);
+  /** تیک «موضوع ملکی است»؛ از تعریف موضوع در پنل مدیریت می‌آید. */
+  readonly claimIsProperty = signal(false);
+
+  /** گزینه‌های «نوع هزینه» بر اساس نوع موضوع خواسته (مالی / ملکی). */
+  readonly claimCostTypeOptions = computed(() =>
+    this.claimCostOptionsFor(this.claimIsFinancial(), this.claimIsProperty()),
+  );
+
+  private claimCostOptionsFor(financial: boolean, property: boolean) {
+    if (financial && property) return CLAIM_COST_TYPES;
+    if (financial) return CLAIM_COST_TYPES.filter((type) => type.value !== 'RealEstate');
+    if (property) return CLAIM_COST_TYPES.filter((type) => type.value === 'RealEstate');
+    return [];
+  }
+
   readonly complaintForm = this.fb.nonNullable.group({
     subject: [''],
     crimeDate: [''],
@@ -388,8 +413,8 @@ export class RequestWizardComponent implements OnInit {
   });
 
   readonly partyTypes = PARTY_TYPES;
-  readonly claimCostTypes = CLAIM_COST_TYPES;
-  readonly claimSubjects = CLAIM_SUBJECTS;
+  /** موضوعات خواسته از پنل مدیریت (فقط موارد فعال). */
+  readonly claimSubjects = computed(() => this.lookups()?.claimSubjects ?? []);
   readonly crimeSubjects = CRIME_SUBJECTS;
   readonly caseCategories = CASE_CATEGORIES;
   readonly caseLookupModes = CASE_LOOKUP_MODES;
@@ -403,7 +428,7 @@ export class RequestWizardComponent implements OnInit {
       case 'Layeh':
         return LAYEH_SUBJECTS;
       case 'Dadkhast':
-        return CLAIM_SUBJECTS;
+        return this.claimSubjects().map((subject) => subject.title);
       case 'Shekvaieh':
         return CRIME_SUBJECTS;
       default:
@@ -470,10 +495,10 @@ export class RequestWizardComponent implements OnInit {
 
   readonly guardianAgents = computed(() => this.agents().filter((a) => a.role === 'Guardian'));
 
-  /** برای هر وکیل/نماینده/قیم یک مدرک با عنوان مشخص در ضمائم لازم است. */
+  /** برای هر وکیل/نماینده/قیم و هر منضم خواسته، یک مدرک با عنوان مشخص در ضمائم لازم است. */
   readonly requiredDocSlots = computed<RequiredDocSlot[]>(() => {
     const attachments = this.attachments();
-    return this.agents().map((agent, index) => {
+    const agentSlots: RequiredDocSlot[] = this.agents().map((agent, index) => {
       const roleLabel =
         agent.role === 'Lawyer' ? 'وکیل' : agent.role === 'Representative' ? 'نماینده' : 'قیم';
       const prefix =
@@ -486,8 +511,32 @@ export class RequestWizardComponent implements OnInit {
       const title = name ? `${prefix} — ${name}` : prefix;
       const attachment =
         attachments.find((item) => (item.title ?? '').trim() === title) ?? null;
-      return { key: `${agent.role}-${index}`, role: agent.role, roleLabel, title, attachment };
+      return {
+        key: `${agent.role}-${index}`,
+        group: 'agent',
+        role: agent.role,
+        roleLabel,
+        title,
+        attachment,
+      };
     });
+
+    const claimSlots: RequiredDocSlot[] = this.claims().flatMap((claim, claimIndex) =>
+      claim.documents.map((documentTitle, documentIndex) => {
+        const title = `منضم خواسته ${toPersianDigits(claimIndex + 1)} — ${documentTitle}`;
+        const attachment =
+          attachments.find((item) => (item.title ?? '').trim() === title) ?? null;
+        return {
+          key: `claim-${claimIndex}-${documentIndex}`,
+          group: 'claim',
+          roleLabel: 'خواسته',
+          title,
+          attachment,
+        };
+      }),
+    );
+
+    return [...agentSlots, ...claimSlots];
   });
 
   /** ضمائم عمومی (به‌جز مدارک اجباری وکیل/نماینده/قیم). */
@@ -764,12 +813,11 @@ export class RequestWizardComponent implements OnInit {
           detail.claims.map((c) => ({
             subject: c.subject,
             description: c.description ?? '',
-            costType: (c.costTypeLabel === 'مال غیر منقول'
-              ? 'RealEstate'
-              : c.costTypeLabel === 'مال منقول'
-                ? 'Movable'
-                : 'Fixed') as ClaimDraft['costType'],
+            isFinancial: c.isFinancial ?? true,
+            isProperty: c.isProperty ?? false,
+            costType: c.costType as ClaimDraft['costType'],
             amount: c.amount ?? null,
+            documents: c.documents ?? [],
           })),
         );
 
@@ -975,9 +1023,20 @@ export class RequestWizardComponent implements OnInit {
       return;
     }
 
-    if (this.requestId()) {
-      void this.router.navigate(['/requests', this.requestId(), 'wizard', 2], {
-        queryParams: { view: 'form' },
+    const existingId = this.requestId();
+    if (existingId) {
+      this.saving.set(true);
+      this.api.saveClaims(existingId, this.claimsPayload()).subscribe({
+        next: () => {
+          this.saving.set(false);
+          void this.router.navigate(['/requests', existingId, 'wizard', 2], {
+            queryParams: { view: 'form' },
+          });
+        },
+        error: (error) => {
+          this.saving.set(false);
+          this.toast.error(error?.error?.message ?? 'ثبت خواسته‌ها انجام نشد.');
+        },
       });
       return;
     }
@@ -1672,8 +1731,11 @@ export class RequestWizardComponent implements OnInit {
     return this.claims().map((claim) => ({
       subject: claim.subject,
       description: claim.description || null,
+      isFinancial: claim.isFinancial,
+      isProperty: claim.isProperty,
       costType: claim.costType,
       amount: claim.amount,
+      documents: claim.documents,
     }));
   }
 
@@ -1973,11 +2035,28 @@ export class RequestWizardComponent implements OnInit {
 
   openClaimModal(index: number | null = null) {
     this.claimEditIndex.set(index);
-    this.claimForm.reset({ subject: '', description: '', costType: 'Fixed', amount: null });
+    this.claimDocuments.set([]);
+    this.claimIsFinancial.set(true);
+    this.claimIsProperty.set(false);
+    this.claimForm.reset({
+      subject: '',
+      description: '',
+      costType: 'Fixed',
+      amount: null,
+    });
     if (index !== null) {
       const existing = this.claims()[index];
       if (existing) {
-        this.claimForm.patchValue(existing);
+        this.claimForm.patchValue({
+          subject: existing.subject,
+          description: existing.description,
+          costType: existing.costType,
+          amount: existing.amount,
+        });
+        this.claimIsFinancial.set(existing.isFinancial);
+        this.claimIsProperty.set(existing.isProperty);
+        this.claimDocuments.set([...existing.documents]);
+        this.syncClaimCostType();
       }
     }
     this.claimModalOpen.set(true);
@@ -1985,6 +2064,39 @@ export class RequestWizardComponent implements OnInit {
 
   closeClaimModal() {
     this.claimModalOpen.set(false);
+  }
+
+  /** آیا این عنوان در فهرست موضوعات مدیریت موجود است؟ */
+  hasClaimSubject(title: string): boolean {
+    return this.claimSubjects().some((subject) => subject.title === title);
+  }
+
+  /** با انتخاب موضوع، تیک‌های مالی/ملکی و منضمات اجباری از تعریف مدیریت اعمال می‌شوند. */
+  onClaimSubjectChange() {
+    const title = this.claimForm.controls.subject.value;
+    const subject = this.claimSubjects().find((item) => item.title === title);
+
+    if (!subject) {
+      this.claimIsFinancial.set(true);
+      this.claimIsProperty.set(false);
+      this.claimDocuments.set([]);
+      this.syncClaimCostType();
+      return;
+    }
+
+    this.claimIsFinancial.set(subject.isFinancial);
+    this.claimIsProperty.set(subject.isProperty);
+    this.claimDocuments.set([...subject.documents]);
+    this.syncClaimCostType();
+  }
+
+  /** «نوع هزینه» را با گزینه‌های مجاز موضوع جاری هم‌تراز می‌کند. */
+  private syncClaimCostType() {
+    const options = this.claimCostOptionsFor(this.claimIsFinancial(), this.claimIsProperty());
+    const current = this.claimForm.controls.costType.value;
+    if (!options.some((type) => type.value === current)) {
+      this.claimForm.controls.costType.setValue(options[0]?.value ?? 'Fixed');
+    }
   }
 
   saveClaim() {
@@ -1998,11 +2110,26 @@ export class RequestWizardComponent implements OnInit {
       return;
     }
 
+    const isFinancial = this.claimIsFinancial();
+    const isProperty = this.claimIsProperty();
+    if (!isFinancial && !isProperty) {
+      this.toast.error('حداقل یکی از گزینه‌های «موضوع مالی» یا «موضوع ملکی» را انتخاب کنید.');
+      return;
+    }
+
+    const options = this.claimCostOptionsFor(isFinancial, isProperty);
+    const costType = options.some((type) => type.value === value.costType)
+      ? (value.costType as ClaimDraft['costType'])
+      : (options[0].value as ClaimDraft['costType']);
+
     const draft: ClaimDraft = {
       subject: value.subject,
       description: value.description,
-      costType: value.costType as ClaimDraft['costType'],
+      isFinancial,
+      isProperty,
+      costType,
       amount: value.amount,
+      documents: [...this.claimDocuments()],
     };
 
     const index = this.claimEditIndex();
@@ -2017,6 +2144,18 @@ export class RequestWizardComponent implements OnInit {
 
   removeClaim(index: number) {
     this.claims.update((items) => items.filter((_, i) => i !== index));
+  }
+
+  /** خلاصهٔ نوع خواسته برای نمایش در کارت. */
+  claimTypeSummary(claim: ClaimDraft): string {
+    const label = CLAIM_COST_TYPES.find((type) => type.value === claim.costType)?.label ?? '';
+    const flags =
+      claim.isFinancial && claim.isProperty
+        ? 'مالی و ملکی'
+        : claim.isProperty
+          ? 'ملکی'
+          : 'مالی';
+    return label ? `${flags} · ${label}` : flags;
   }
 
   openComplaintModal(index: number | null = null) {

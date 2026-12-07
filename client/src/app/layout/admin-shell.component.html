@@ -57,6 +57,17 @@
         <span class="admin-nav__badge">{{ badges()!.offices.toLocaleString('fa-IR') }}</span>
       }
     </a>
+    <a
+      routerLink="/admin/claim-subjects"
+      routerLinkActive="admin-nav__item--active"
+      class="admin-nav__item"
+      (click)="closeMenus()"
+    >
+      <span class="admin-nav__label">
+        <app-icon name="clipboard" [size]="18" />
+        <span>موضوعات خواسته</span>
+      </span>
+    </a>
     <a routerLink="/admin/audit" routerLinkActive="admin-nav__item--active" class="admin-nav__item" (click)="closeMenus()">
       <span class="admin-nav__label">
         <app-icon name="clipboard" [size]="18" />

@@ -154,39 +154,42 @@
                   </button>
                 </div>
 
-                @if (kind() === 'Dadkhast') {
-                  <div class="contacts-block doc-claims">
-                    <div class="contacts-block__head">
-                      <h3>خواسته‌ها <small>({{ claims().length | faNum }})</small></h3>
-                      <button type="button" class="btn btn--ghost btn--sm" (click)="openClaimModal()">
-                        <app-icon name="plus" [size]="15" />
-                        افزودن خواسته
-                      </button>
-                    </div>
-                    <p class="doc-claims__lead">هر تعداد خواسته می‌توانید اضافه کنید؛ مثل مطالبه وجه، تأمین دلیل و هر خواستهٔ دیگر.</p>
-                    @if (claims().length) {
-                      <div class="selected-contacts">
-                        @for (claim of claims(); track $index; let i = $index) {
-                          <div class="selected-contact">
-                            <span class="selected-contact__avatar">{{ i + 1 | faNum }}</span>
-                            <div class="selected-contact__text">
-                              <strong>{{ claim.subject }}</strong>
-                              <small>{{ claim.costType === 'Fixed' ? 'مبلغ معین' : claim.costType === 'RealEstate' ? 'مال غیر منقول' : 'مال منقول' }} · {{ fa(claim.amount ?? 0) }} ریال</small>
-                            </div>
-                            <button type="button" class="icon-btn" (click)="openClaimModal(i)" aria-label="ویرایش">
-                              <app-icon name="pen" [size]="15" />
-                            </button>
-                            <button type="button" class="icon-btn" (click)="removeClaim(i)" aria-label="حذف">
-                              <app-icon name="x" [size]="16" />
-                            </button>
-                          </div>
-                        }
-                      </div>
-                    } @else {
-                      <p class="form-row__hint">هنوز خواسته‌ای اضافه نشده است.</p>
-                    }
+                <div class="contacts-block doc-claims">
+                  <div class="contacts-block__head">
+                    <h3>خواسته‌ها <small>({{ claims().length | faNum }})</small></h3>
+                    <button type="button" class="btn btn--ghost btn--sm" (click)="openClaimModal()">
+                      <app-icon name="plus" [size]="15" />
+                      افزودن خواسته
+                    </button>
                   </div>
-                }
+                  <p class="doc-claims__lead">هر تعداد خواسته می‌توانید اضافه کنید؛ مثل مطالبه وجه، تأمین دلیل و هر خواستهٔ دیگر.</p>
+                  @if (claims().length) {
+                    <div class="selected-contacts">
+                      @for (claim of claims(); track $index; let i = $index) {
+                        <div class="selected-contact">
+                          <span class="selected-contact__avatar">{{ i + 1 | faNum }}</span>
+                          <div class="selected-contact__text">
+                            <strong>{{ claim.subject }}</strong>
+                            <small>
+                            {{ claimTypeSummary(claim) }} · {{ fa(claim.amount ?? 0) }} ریال
+                            @if (claim.documents.length) {
+                              · {{ claim.documents.length | faNum }} منضم اجباری
+                            }
+                          </small>
+                          </div>
+                          <button type="button" class="icon-btn" (click)="openClaimModal(i)" aria-label="ویرایش">
+                            <app-icon name="pen" [size]="15" />
+                          </button>
+                          <button type="button" class="icon-btn" (click)="removeClaim(i)" aria-label="حذف">
+                            <app-icon name="x" [size]="16" />
+                          </button>
+                        </div>
+                      }
+                    </div>
+                  } @else {
+                    <p class="form-row__hint">هنوز خواسته‌ای اضافه نشده است.</p>
+                  }
+                </div>
 
                 @if (kind() === 'Shekvaieh') {
                   <div class="contacts-block doc-claims">
@@ -878,10 +881,10 @@
               @if (requiredDocSlots().length) {
                 <div class="required-docs">
                   <div class="required-docs__head">
-                    <strong>مدارک اجباری وکیل / نماینده / قیم</strong>
+                    <strong>مدارک اجباری وکیل / نماینده / قیم / خواسته‌ها</strong>
                     <small>
-                      برای هر وکیل، نماینده یا قیم باید یک مدرک با عنوان مشخص ضمیمه شود؛ بدون آن ثبت
-                      ضمائم انجام نمی‌شود.
+                      برای هر وکیل، نماینده، قیم و هر منضم خواسته باید یک مدرک با عنوان مشخص
+                      ضمیمه شود؛ بدون آن ثبت ضمائم انجام نمی‌شود.
                     </small>
                   </div>
 
@@ -1181,12 +1184,39 @@
         <div class="form-row">
           <label class="form-row__label">موضوع <span class="req">*</span></label>
           <div class="form-row__control">
-            <select class="select" formControlName="subject">
+            <select class="select" formControlName="subject" (change)="onClaimSubjectChange()">
               <option value="">انتخاب موضوع</option>
-              @for (subject of claimSubjects; track subject) {
-                <option [value]="subject">{{ subject }}</option>
+              @for (subject of claimSubjects(); track subject.id) {
+                <option [value]="subject.title">{{ subject.title }}</option>
+              }
+              @if (
+                claimForm.controls.subject.value && !hasClaimSubject(claimForm.controls.subject.value)
+              ) {
+                <option [value]="claimForm.controls.subject.value">
+                  {{ claimForm.controls.subject.value }}
+                </option>
               }
             </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <label class="form-row__label">نوع موضوع <span class="req">*</span></label>
+          <div class="form-row__control">
+            <div class="claim-flags">
+              <label class="checkbox">
+                <input type="checkbox" [checked]="claimIsFinancial()" disabled />
+                موضوع مالی است
+              </label>
+              <label class="checkbox">
+                <input type="checkbox" [checked]="claimIsProperty()" disabled />
+                موضوع ملکی است
+              </label>
+            </div>
+            <span class="form-row__hint">
+              این تیک‌ها از تعریف موضوع در پنل مدیریت می‌آید و قابل تغییر نیستند. فقط مالی: «مبلغ معین» و
+              «اموال منقول» · فقط ملکی: «اموال غیرمنقول» · هر دو: هر سه گزینه.
+            </span>
           </div>
         </div>
 
@@ -1202,7 +1232,10 @@
           <label class="form-row__label">نوع هزینه <span class="req">*</span></label>
           <div class="form-row__control">
             <select class="select" formControlName="costType">
-              @for (type of claimCostTypes; track type.value) {
+              @if (!claimCostTypeOptions().length) {
+                <option value="">ابتدا نوع موضوع را انتخاب کنید</option>
+              }
+              @for (type of claimCostTypeOptions(); track type.value) {
                 <option [value]="type.value">{{ type.label }}</option>
               }
             </select>
@@ -1212,6 +1245,27 @@
         <div class="form-row">
           <label class="form-row__label">بهای خواسته (ریال)</label>
           <div class="form-row__control"><input class="input" type="number" formControlName="amount" /></div>
+        </div>
+
+        <div class="form-row form-row--stack">
+          <label class="form-row__label">منضمات اجباری خواسته</label>
+          <div class="form-row__control">
+            @if (claimDocuments().length) {
+              <div class="claim-docs__list">
+                @for (doc of claimDocuments(); track $index) {
+                  <div class="claim-docs__item claim-docs__item--readonly">
+                    <span>{{ doc }}</span>
+                    <span class="claim-docs__tag">الزامی</span>
+                  </div>
+                }
+              </div>
+            } @else {
+              <p class="form-row__hint">برای این موضوع منضم اجباری تعریف نشده است.</p>
+            }
+            <span class="form-row__hint">
+              این فهرست از تعریف موضوع در پنل مدیریت می‌آید و فایل هر مورد باید در مرحلهٔ ضمائم بارگذاری شود.
+            </span>
+          </div>
         </div>
       </div>
 

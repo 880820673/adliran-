@@ -225,6 +225,87 @@ BEGIN
     CREATE INDEX [IX_RequestClaims_RequestId_SortOrder] ON [RequestClaims] ([RequestId], [SortOrder]);
 END
 
+IF COL_LENGTH(N'RequestClaims', N'IsFinancial') IS NULL
+BEGIN
+    EXEC(N'ALTER TABLE [RequestClaims] ADD [IsFinancial] bit NOT NULL CONSTRAINT [DF_RequestClaims_IsFinancial] DEFAULT 1');
+END
+
+IF COL_LENGTH(N'RequestClaims', N'IsProperty') IS NULL
+BEGIN
+    EXEC(N'ALTER TABLE [RequestClaims] ADD [IsProperty] bit NOT NULL CONSTRAINT [DF_RequestClaims_IsProperty] DEFAULT 0');
+END
+
+IF OBJECT_ID(N'[RequestClaimDocuments]', N'U') IS NULL
+BEGIN
+    CREATE TABLE [RequestClaimDocuments] (
+        [Id] uniqueidentifier NOT NULL,
+        [ClaimId] uniqueidentifier NOT NULL,
+        [SortOrder] int NOT NULL,
+        [Title] nvarchar(200) NOT NULL,
+        [CreatedAt] datetime2 NOT NULL,
+        CONSTRAINT [PK_RequestClaimDocuments] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_RequestClaimDocuments_RequestClaims_ClaimId] FOREIGN KEY ([ClaimId]) REFERENCES [RequestClaims] ([Id]) ON DELETE CASCADE
+    );
+
+    CREATE INDEX [IX_RequestClaimDocuments_ClaimId_SortOrder] ON [RequestClaimDocuments] ([ClaimId], [SortOrder]);
+END
+
+IF OBJECT_ID(N'[ClaimSubjects]', N'U') IS NULL
+BEGIN
+    CREATE TABLE [ClaimSubjects] (
+        [Id] uniqueidentifier NOT NULL,
+        [Title] nvarchar(200) NOT NULL,
+        [IsFinancial] bit NOT NULL,
+        [IsProperty] bit NOT NULL,
+        [IsActive] bit NOT NULL,
+        [SortOrder] int NOT NULL,
+        [CreatedAt] datetime2 NOT NULL,
+        CONSTRAINT [PK_ClaimSubjects] PRIMARY KEY ([Id])
+    );
+
+    CREATE INDEX [IX_ClaimSubjects_SortOrder] ON [ClaimSubjects] ([SortOrder]);
+END
+
+IF OBJECT_ID(N'[ClaimSubjectDocuments]', N'U') IS NULL
+BEGIN
+    CREATE TABLE [ClaimSubjectDocuments] (
+        [Id] uniqueidentifier NOT NULL,
+        [SubjectId] uniqueidentifier NOT NULL,
+        [SortOrder] int NOT NULL,
+        [Title] nvarchar(200) NOT NULL,
+        [CreatedAt] datetime2 NOT NULL,
+        CONSTRAINT [PK_ClaimSubjectDocuments] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_ClaimSubjectDocuments_ClaimSubjects_SubjectId] FOREIGN KEY ([SubjectId]) REFERENCES [ClaimSubjects] ([Id]) ON DELETE CASCADE
+    );
+
+    CREATE INDEX [IX_ClaimSubjectDocuments_SubjectId_SortOrder] ON [ClaimSubjectDocuments] ([SubjectId], [SortOrder]);
+END
+
+IF NOT EXISTS (SELECT 1 FROM [ClaimSubjects])
+BEGIN
+    INSERT INTO [ClaimSubjects] ([Id], [Title], [IsFinancial], [IsProperty], [IsActive], [SortOrder], [CreatedAt]) VALUES
+    (NEWID(), N'مطالبه وجه بابت ...', 1, 0, 1, 0, SYSUTCDATETIME()),
+    (NEWID(), N'اعسار از پرداخت محكوم به', 1, 0, 1, 1, SYSUTCDATETIME()),
+    (NEWID(), N'درخواست صدور اجرائیه نسبت به چك بلامحل', 1, 0, 1, 2, SYSUTCDATETIME()),
+    (NEWID(), N'تامین خواسته', 1, 0, 1, 3, SYSUTCDATETIME()),
+    (NEWID(), N'تامین دلیل', 1, 0, 1, 4, SYSUTCDATETIME()),
+    (NEWID(), N'مطالبه خسارت', 1, 0, 1, 5, SYSUTCDATETIME()),
+    (NEWID(), N'اعسار از پرداخت هزینه دادرسی', 1, 0, 1, 6, SYSUTCDATETIME()),
+    (NEWID(), N'گواهی حصر وراثت', 1, 0, 1, 7, SYSUTCDATETIME()),
+    (NEWID(), N'مطالبه خسارات دادرسی همزمان با خواسته اصلی', 1, 0, 1, 8, SYSUTCDATETIME()),
+    (NEWID(), N'مطالبه مهریه', 1, 0, 1, 9, SYSUTCDATETIME()),
+    (NEWID(), N'مطالبه نفقه', 1, 0, 1, 10, SYSUTCDATETIME()),
+    (NEWID(), N'مطالبه وجه چك', 1, 0, 1, 11, SYSUTCDATETIME()),
+    (NEWID(), N'طلاق به درخواست زوجه', 1, 0, 1, 12, SYSUTCDATETIME()),
+    (NEWID(), N'دستور موقت', 1, 0, 1, 13, SYSUTCDATETIME()),
+    (NEWID(), N'مطالبه خسارت تاخیر تادیه همزمان با خواسته اصلی', 1, 0, 1, 14, SYSUTCDATETIME()),
+    (NEWID(), N'مطالبه وجه سفته', 1, 0, 1, 15, SYSUTCDATETIME()),
+    (NEWID(), N'سایر دعاوی غیرمالی', 1, 0, 1, 16, SYSUTCDATETIME()),
+    (NEWID(), N'مطالبه خسارت تاخیر تادیه', 1, 0, 1, 17, SYSUTCDATETIME()),
+    (NEWID(), N'الزام به تنظیم سند رسمی ملك', 0, 1, 1, 18, SYSUTCDATETIME()),
+    (NEWID(), N'مطالبه اجرت المثل اموال', 1, 0, 1, 19, SYSUTCDATETIME());
+END
+
 IF OBJECT_ID(N'[RequestComplaintSubjects]', N'U') IS NULL
 BEGIN
     CREATE TABLE [RequestComplaintSubjects] (

@@ -472,6 +472,7 @@ public record OfficeSummaryDto(
     int CompletedCount,
     int TicketsCount,
     int IncomingMessages,
+    int NewTickets,
     int DueSoonCount,
     double Score,
     int Rank,

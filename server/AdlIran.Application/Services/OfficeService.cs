@@ -33,11 +33,20 @@ public class OfficeService(IApplicationDbContext db, BaleNotificationService not
 
         var tickets = await db.OfficeTickets
             .Where(t => t.OfficeId == officeId)
-            .Select(t => new { t.Status })
+            .Select(t => new
+            {
+                t.Status,
+                LastAuthor = t.Messages
+                    .OrderByDescending(m => m.CreatedAt)
+                    .ThenByDescending(m => m.Id)
+                    .Select(m => (TicketAuthor?)m.Author)
+                    .FirstOrDefault()
+            })
             .ToListAsync(cancellationToken);
 
         var ticketsCount = tickets.Count(t => t.Status != TicketStatus.Closed);
-        var incoming = tickets.Count(t => t.Status == TicketStatus.Answered);
+        var newTickets = tickets.Count(t =>
+            t.Status != TicketStatus.Closed && t.LastAuthor == TicketAuthor.Citizen);
         var dueSoon = mine.Count(r => r.DueAt != null && r.DueAt <= now.AddHours(8));
 
         return new OfficeSummaryDto(
@@ -47,7 +56,8 @@ public class OfficeService(IApplicationDbContext db, BaleNotificationService not
             mine.Count,
             completedCount,
             ticketsCount,
-            incoming,
+            newTickets,
+            newTickets,
             dueSoon,
             21.7,
             11,

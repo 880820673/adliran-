@@ -119,8 +119,11 @@
 
 <header class="office-topbar">
   <div class="office-topbar__user">
-    <button type="button" class="icon-btn bell" aria-label="اعلان‌ها">
+    <button type="button" class="icon-btn bell" aria-label="اعلان‌ها" (click)="goToInbox()">
       <app-icon name="bell" [size]="20" />
+      @if (summary()?.newTickets) {
+        <span class="bell__badge">{{ summary()!.newTickets.toLocaleString('fa-IR') }}</span>
+      }
     </button>
     <div class="user-menu">
       <button type="button" class="user-menu__trigger" (click)="toggleMenu()">

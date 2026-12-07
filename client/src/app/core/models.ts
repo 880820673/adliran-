@@ -398,6 +398,7 @@ export interface OfficeSummary {
   completedCount: number;
   ticketsCount: number;
   incomingMessages: number;
+  newTickets: number;
   dueSoonCount: number;
   score: number;
   rank: number;

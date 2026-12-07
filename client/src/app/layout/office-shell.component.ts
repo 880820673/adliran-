@@ -5,6 +5,7 @@ import { filter } from 'rxjs';
 import { ApiService } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
 import { OfficeSummary } from '../core/models';
+import { ToastService } from '../core/toast.service';
 import { IconComponent } from '../shared/icon.component';
 import { LogoComponent } from '../shared/logo.component';
 
@@ -19,6 +20,7 @@ export class OfficeShellComponent implements OnInit {
   private readonly api = inject(ApiService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly toast = inject(ToastService);
 
   readonly mobileMenu = signal(false);
   readonly userMenu = signal(false);
@@ -58,13 +60,37 @@ export class OfficeShellComponent implements OnInit {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe(() => this.loadSummary());
+
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'visible') this.loadSummary();
+    }, 30000);
+    this.destroyRef.onDestroy(() => clearInterval(timer));
   }
 
   loadSummary() {
     this.api.officeSummary().subscribe({
-      next: (value) => this.summary.set(value),
+      next: (value) => this.applySummary(value),
       error: () => undefined,
     });
+  }
+
+  goToInbox() {
+    this.closeMenus();
+    void this.router.navigate(['/office/messages']);
+  }
+
+  private lastNewTickets: number | null = null;
+
+  private applySummary(value: OfficeSummary) {
+    const previous = this.lastNewTickets;
+    const current = value.newTickets ?? 0;
+    this.lastNewTickets = current;
+    this.summary.set(value);
+
+    if (previous !== null && current > previous) {
+      const diff = current - previous;
+      this.toast.info(`🔔 ${diff.toLocaleString('fa-IR')} تیکت جدید از شهروند دارید.`);
+    }
   }
 
   toggleMenu() {

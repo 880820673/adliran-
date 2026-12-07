@@ -183,6 +183,7 @@ export class RequestDetailComponent implements OnInit {
     return Math.min(step - 1, 8);
   });
   readonly managerStage = signal<number | null>(null);
+  readonly managerStepsOpen = signal(false);
   readonly managerStageView = computed(() => this.managerStage() ?? this.managerCurrentStage());
   readonly managerProgress = computed(() =>
     Math.round(((this.managerStageView() - 1) / this.managerStageBoxes.length) * 100),

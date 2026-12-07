@@ -40,6 +40,16 @@
         </p>
       </div>
       <div class="detail-head__actions">
+        @if (isManager()) {
+          <button
+            type="button"
+            class="btn btn--ghost btn--sm"
+            (click)="managerStepsOpen.set(!managerStepsOpen())"
+          >
+            <app-icon name="menu" [size]="15" />
+            {{ managerStepsOpen() ? 'بازگشت به سند' : 'بازگشت به مراحل' }}
+          </button>
+        }
         <button type="button" class="btn btn--ghost btn--sm" (click)="openHistoryModal()">
           <app-icon name="clock" [size]="15" />
           سوابق
@@ -596,7 +606,8 @@
     }
 
     @if (isManager()) {
-      <div class="workbench manager-workbench">
+      @if (managerStepsOpen()) {
+        <div class="workbench manager-workbench">
         <aside class="workbench__aside">
           <div class="rail card manager-rail">
             <div class="rail__head">
@@ -995,6 +1006,9 @@
           }
         </section>
       </div>
+      } @else {
+        <app-petition-document [requestId]="req.id" />
+      }
     }
 
     <ng-template #historyPanel>

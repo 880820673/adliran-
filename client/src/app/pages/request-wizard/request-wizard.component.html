@@ -941,49 +941,52 @@
                 </div>
               }
 
-              <div class="form-row form-row--stack">
-                <label class="form-row__label">سایر ضمائم</label>
-                <div class="form-row__control">
-                  <label
-                    class="dropzone"
-                    [class.dropzone--active]="dragActive()"
-                    (dragover)="$event.preventDefault(); dragActive.set(true)"
-                    (dragleave)="dragActive.set(false)"
-                    (drop)="onDrop($event)"
-                  >
-                    <input type="file" hidden multiple accept=".jpg,.jpeg,.png,.pdf" (change)="onFileInput($event)" />
-                    <span class="dropzone__icon"><app-icon name="upload" [size]="20" /></span>
-                    <strong>فایل‌ها را اینجا رها کنید یا برای انتخاب کلیک کنید</strong>
-                    <small>JPG، PNG · حداکثر ۵ مگابایت برای هر فایل</small>
-                    @if (uploading()) {
-                      <span class="dropzone__uploading">در حال بارگذاری فایل...</span>
-                    }
-                  </label>
-
-                  @if (generalAttachments().length) {
-                    <div class="attachments">
-                      @for (file of generalAttachments(); track file.id) {
-                        <div class="attachment">
-                          <span class="attachment__icon"><app-icon name="paperclip" [size]="16" /></span>
-                          <div class="attachment__text">
-                            <input
-                              class="attachment__title"
-                              type="text"
-                              [value]="file.title || file.fileName"
-                              placeholder="عنوان ضمیمه"
-                              aria-label="عنوان ضمیمه"
-                              (change)="setAttachmentTitle(file, $any($event.target).value)"
-                            />
-                            <small>{{ file.fileName }} · {{ fileSize(file.size) }}</small>
-                          </div>
-                          <button type="button" class="icon-btn" (click)="removeAttachment(file.id)" aria-label="حذف">
-                            <app-icon name="trash" [size]="15" />
-                          </button>
-                        </div>
-                      }
-                    </div>
-                  }
+              <div class="attachments-block">
+                <div class="attachments-block__head">
+                  <div class="attachments-block__intro">
+                    <strong>ضمائم پرونده</strong>
+                    <small>هر ضمیمه با عنوان مشخص اضافه می‌شود · JPG، PNG یا PDF · حداکثر ۵ مگابایت.</small>
+                  </div>
+                  <button type="button" class="btn btn--ghost btn--sm" (click)="openAttachmentModal()">
+                    <app-icon name="plus" [size]="15" />
+                    افزودن ضمائم
+                  </button>
                 </div>
+
+                @if (generalAttachments().length) {
+                  <div class="attachments">
+                    @for (file of generalAttachments(); track file.id) {
+                      <div class="attachment">
+                        <span class="attachment__icon"><app-icon name="paperclip" [size]="16" /></span>
+                        <div class="attachment__text">
+                          <strong>{{ file.title || file.fileName }}</strong>
+                          <small>{{ file.fileName }} · {{ fileSize(file.size) }}</small>
+                        </div>
+                        <a
+                          class="icon-btn"
+                          [href]="file.url"
+                          target="_blank"
+                          rel="noopener"
+                          aria-label="مشاهده ضمیمه"
+                          title="مشاهده"
+                        >
+                          <app-icon name="eye" [size]="15" />
+                        </a>
+                        <button
+                          type="button"
+                          class="icon-btn"
+                          (click)="removeAttachment(file.id)"
+                          aria-label="حذف ضمیمه"
+                          title="حذف"
+                        >
+                          <app-icon name="trash" [size]="15" />
+                        </button>
+                      </div>
+                    }
+                  </div>
+                } @else {
+                  <p class="attachments-block__empty">هنوز ضمیمه‌ای اضافه نشده است.</p>
+                }
               </div>
             </div>
 
@@ -1168,6 +1171,53 @@
       <div class="modal-card__foot">
         <button type="button" class="btn btn--ghost" (click)="closePartyModal()">انصراف</button>
         <button type="button" class="btn btn--gold" (click)="saveParty()">ثبت</button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (attachmentModalOpen()) {
+  <div class="modal-backdrop" (click)="closeAttachmentModal()">
+    <div class="modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-card__head">
+        <strong>افزودن ضمائم</strong>
+        <button type="button" class="icon-btn" (click)="closeAttachmentModal()" aria-label="بستن">
+          <app-icon name="x" [size]="16" />
+        </button>
+      </div>
+
+      <div class="modal-card__body">
+        <div class="form-row">
+          <label class="form-row__label">عنوان ضمائم <span class="req">*</span></label>
+          <div class="form-row__control">
+            <input
+              class="input"
+              type="text"
+              placeholder="مثلاً قرارداد اجاره"
+              [value]="attachmentTitle()"
+              (input)="attachmentTitle.set($any($event.target).value)"
+            />
+          </div>
+        </div>
+
+        <div class="form-row form-row--stack">
+          <label class="form-row__label">فایل ضمیمه <span class="req">*</span></label>
+          <div class="form-row__control">
+            <label class="attachment-pick" [class.attachment-pick--done]="attachmentFileName()">
+              <app-icon [name]="attachmentFileName() ? 'file-text' : 'upload'" [size]="16" />
+              {{ attachmentFileName() || 'انتخاب فایل از رایانه' }}
+              <input type="file" hidden accept=".jpg,.jpeg,.png,.pdf" (change)="onAttachmentSelected($event)" />
+            </label>
+            <span class="form-row__hint">JPG، PNG یا PDF · حداکثر ۵ مگابایت.</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-card__foot">
+        <button type="button" class="btn btn--ghost" (click)="closeAttachmentModal()">انصراف</button>
+        <button type="button" class="btn btn--gold" [disabled]="uploading()" (click)="submitAttachment()">
+          {{ uploading() ? 'در حال بارگذاری...' : 'افزودن ضمیمه' }}
+        </button>
       </div>
     </div>
   </div>

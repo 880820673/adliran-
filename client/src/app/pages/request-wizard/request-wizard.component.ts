@@ -212,7 +212,10 @@ export class RequestWizardComponent implements OnInit {
   readonly contactModalOpen = signal(false);
   readonly contactIndex = signal(1);
   readonly dropdownOpen = signal(false);
-  readonly dragActive = signal(false);
+  readonly attachmentModalOpen = signal(false);
+  readonly attachmentTitle = signal('');
+  readonly attachmentFileName = signal('');
+  private attachmentFile: File | null = null;
   readonly step1Submitted = signal(false);
   readonly step3Submitted = signal(false);
 
@@ -1147,22 +1150,52 @@ export class RequestWizardComponent implements OnInit {
     });
   }
 
-  onFiles(files: FileList | null) {
-    if (!files?.length) return;
-    for (const file of Array.from(files)) {
-      if (!this.validateUpload(file)) continue;
-      this.uploading.set(true);
-      this.api.upload(file, file.name).subscribe({
-        next: (attachment) => {
-          this.uploading.set(false);
-          this.attachments.update((items) => [...items, attachment]);
-        },
-        error: (error) => {
-          this.uploading.set(false);
-          this.toast.error(error?.error?.message ?? 'بارگذاری فایل انجام نشد.');
-        },
-      });
+  openAttachmentModal() {
+    this.attachmentTitle.set('');
+    this.attachmentFile = null;
+    this.attachmentFileName.set('');
+    this.attachmentModalOpen.set(true);
+  }
+
+  closeAttachmentModal() {
+    this.attachmentModalOpen.set(false);
+  }
+
+  onAttachmentSelected(event: Event) {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0] ?? null;
+    input.value = '';
+    if (!file) return;
+    if (!this.validateUpload(file)) return;
+    this.attachmentFile = file;
+    this.attachmentFileName.set(file.name);
+  }
+
+  submitAttachment() {
+    const title = this.attachmentTitle().trim();
+    if (!title) {
+      this.toast.error('عنوان ضمائم را وارد کنید.');
+      return;
     }
+    const file = this.attachmentFile;
+    if (!file) {
+      this.toast.error('فایل ضمیمه را انتخاب کنید.');
+      return;
+    }
+
+    this.uploading.set(true);
+    this.api.upload(file, title).subscribe({
+      next: (attachment) => {
+        this.uploading.set(false);
+        this.attachments.update((items) => [...items, attachment]);
+        this.closeAttachmentModal();
+        this.toast.success('ضمیمه اضافه شد.');
+      },
+      error: (error) => {
+        this.uploading.set(false);
+        this.toast.error(error?.error?.message ?? 'بارگذاری فایل انجام نشد.');
+      },
+    });
   }
 
   /** بارگذاری مدرک اجباری مربوط به یک وکیل/نماینده/قیم با عنوان ثابت. */
@@ -1195,24 +1228,6 @@ export class RequestWizardComponent implements OnInit {
     this.attachments.update((items) => items.filter((item) => item.id !== id));
   }
 
-  /** تغییر عنوان یک ضمیمه و ذخیرهٔ آن روی سرور. */
-  setAttachmentTitle(file: Attachment, value: string) {
-    const title = value.trim() || null;
-    this.attachments.update((items) =>
-      items.map((item) => (item.id === file.id ? { ...item, title } : item)),
-    );
-    this.api.updateAttachmentTitle(file.id, title).subscribe({
-      next: (updated) => {
-        this.attachments.update((items) =>
-          items.map((item) => (item.id === updated.id ? updated : item)),
-        );
-      },
-      error: (error) => {
-        this.toast.error(error?.error?.message ?? 'ثبت عنوان مدرک انجام نشد.');
-      },
-    });
-  }
-
   private validateUpload(file: File): boolean {
     if (file.size > 5 * 1024 * 1024) {
       this.toast.error(`حجم فایل «${file.name}» بیشتر از ۵ مگابایت است.`);
@@ -1223,18 +1238,6 @@ export class RequestWizardComponent implements OnInit {
       return false;
     }
     return true;
-  }
-
-  onFileInput(event: Event) {
-    const input = event.target as HTMLInputElement;
-    this.onFiles(input.files);
-    input.value = '';
-  }
-
-  onDrop(event: DragEvent) {
-    event.preventDefault();
-    this.dragActive.set(false);
-    this.onFiles(event.dataTransfer?.files ?? null);
   }
 
   removeAttachment(id: string) {

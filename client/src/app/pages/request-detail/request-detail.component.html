@@ -642,6 +642,10 @@
                 <small class="rail__lead">برای مشاهدهٔ اطلاعات هر مرحله، روی آن کلیک کنید.</small>
                 <span class="rail__progress"><span [style.width.%]="managerProgress()"></span></span>
               </div>
+              <button type="button" class="btn btn--soft btn--sm" (click)="openTicketsModal()">
+                <app-icon name="message" [size]="15" />
+                مدیریت تیکت‌ها
+              </button>
             </div>
             <ol class="rail__steps">
               @for (box of managerStageBoxes; track box.n) {

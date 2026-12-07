@@ -9,10 +9,18 @@
             <small class="rail__lead">برای دیدن جزئیات، روی هر مرحله کلیک کنید.</small>
             <span class="rail__progress"><span [style.width.%]="stageProgress()"></span></span>
           </div>
-          <button type="button" class="rail__toggle" (click)="mapOpen.set(false)">
-            <app-icon name="arrow-left" [size]="14" />
-            ادامهٔ کار
-          </button>
+          <div class="rail__actions">
+            @if (requestId() && step() >= 5) {
+              <button type="button" class="rail__toggle" (click)="openTicketsFromMap()">
+                <app-icon name="message" [size]="13" />
+                مدیریت تیکت‌ها
+              </button>
+            }
+            <button type="button" class="rail__toggle" (click)="mapOpen.set(false)">
+              <app-icon name="arrow-left" [size]="14" />
+              ادامهٔ کار
+            </button>
+          </div>
         </div>
 
         <ol class="rail__steps">

@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -183,6 +183,7 @@ export class RequestWizardComponent implements OnInit {
   readonly kind = signal<RequestKind>('Ekharnameh');
   readonly step = signal(1);
   readonly mapOpen = signal(true);
+  readonly detailRef = viewChild(RequestDetailComponent);
   readonly focusAttachments = signal(false);
   /** دو زیرمرحلهٔ «ضمائم»: ثبت مطلع و گواه، سپس فایل‌های پیوست. */
   readonly stage2View = signal<'witnesses' | 'files'>('witnesses');
@@ -920,6 +921,11 @@ export class RequestWizardComponent implements OnInit {
     if (target !== this.step()) {
       void this.router.navigate(['/requests', detail.id, 'wizard', target]);
     }
+  }
+
+  openTicketsFromMap() {
+    this.mapOpen.set(false);
+    this.detailRef()?.openTicketsModal();
   }
 
   readonly activeStage = computed(() => {

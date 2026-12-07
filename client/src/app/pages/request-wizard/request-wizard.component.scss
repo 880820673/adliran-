@@ -737,6 +737,14 @@
   transition: all 0.16s var(--ease);
 }
 
+.rail__actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
 .rail__toggle:hover {
   border-color: #c8ded8;
   color: var(--primary-700);

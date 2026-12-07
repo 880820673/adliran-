@@ -1019,16 +1019,28 @@
           <app-petition-document [requestId]="rid" />
         }
 
-        <div class="form-foot stage-foot">
-          <span class="form-foot__meta">مرحله ۳ از ۸ · جزئیات و پیش‌نمایش</span>
-          <div class="form-foot__actions">
-            <button type="button" class="btn btn--ghost" (click)="backToContent()">ویرایش اطلاعات</button>
-            <button type="button" class="btn btn--gold" (click)="goToStep(5)">
-              تأیید و ادامه به پرداخت
-              <app-icon name="arrow-left" [size]="17" />
-            </button>
+        @if (previewEditable()) {
+          <div class="form-foot stage-foot">
+            <span class="form-foot__meta">مرحله ۳ از ۸ · جزئیات و پیش‌نمایش</span>
+            <div class="form-foot__actions">
+              <button type="button" class="btn btn--ghost" (click)="backToContent()">ویرایش اطلاعات</button>
+              <button type="button" class="btn btn--gold" (click)="goToStep(5)">
+                تأیید و ادامه به پرداخت
+                <app-icon name="arrow-left" [size]="17" />
+              </button>
+            </div>
           </div>
-        </div>
+        } @else {
+          <div class="form-foot stage-foot">
+            <span class="form-foot__meta">این مرحله قبلاً تکمیل شده و فقط برای مشاهده نمایش داده می‌شود.</span>
+            <div class="form-foot__actions">
+              <button type="button" class="btn btn--ghost" (click)="goToCurrentStage()">
+                <app-icon name="chevron-right" [size]="17" />
+                بازگشت به مرحلهٔ جاری
+              </button>
+            </div>
+          </div>
+        }
       }
 
       @if (step() >= 5) {

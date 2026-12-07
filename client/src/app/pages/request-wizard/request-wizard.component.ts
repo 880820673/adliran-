@@ -851,9 +851,14 @@ export class RequestWizardComponent implements OnInit {
         }
 
         if (!forStepOne || detail.status !== 'Draft') {
-          const target = this.resolveStep(detail, requestedStep ?? this.step());
-          if (target !== this.step()) {
-            void this.router.navigate(['/requests', detail.id, 'wizard', target], { replaceUrl: true });
+          const requested = requestedStep ?? this.step();
+          const previewOverride =
+            requested === 4 && (detail.status !== 'Draft' || detail.currentStep >= 4);
+          if (!previewOverride) {
+            const target = this.resolveStep(detail, requested);
+            if (target !== this.step()) {
+              void this.router.navigate(['/requests', detail.id, 'wizard', target], { replaceUrl: true });
+            }
           }
         }
       },
@@ -943,8 +948,20 @@ export class RequestWizardComponent implements OnInit {
     if (target <= 1) return true;
     const detail = this.request();
     if (!detail) return false;
+    if (target === 4 && this.previewAvailable()) return true;
     return this.resolveStep(detail, target) === target;
   }
+
+  readonly previewAvailable = computed(() => {
+    const detail = this.request();
+    if (!detail) return false;
+    return detail.status !== 'Draft' || detail.currentStep >= 4;
+  });
+
+  readonly previewEditable = computed(() => {
+    const status = this.request()?.status;
+    return status === 'Draft' || status === 'AwaitingPayment';
+  });
 
   canOpenStage(box: { steps: number[] }): boolean {
     if (!this.requestId()) return box.steps.includes(1);
@@ -986,6 +1003,13 @@ export class RequestWizardComponent implements OnInit {
 
   backToContent() {
     this.goToStep(3);
+  }
+
+  goToCurrentStage() {
+    const detail = this.request();
+    if (!detail) return;
+    const target = this.resolveStep(detail, this.step());
+    void this.router.navigate(['/requests', detail.id, 'wizard', target]);
   }
 
   private resetStepOne() {

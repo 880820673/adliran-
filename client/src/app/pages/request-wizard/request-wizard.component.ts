@@ -857,7 +857,10 @@ export class RequestWizardComponent implements OnInit {
           if (!previewOverride) {
             const target = this.resolveStep(detail, requested);
             if (target !== this.step()) {
-              void this.router.navigate(['/requests', detail.id, 'wizard', target], { replaceUrl: true });
+              void this.router.navigate(['/requests', detail.id, 'wizard', target], {
+                replaceUrl: true,
+                queryParamsHandling: 'preserve',
+              });
             }
           }
         }
@@ -915,7 +918,10 @@ export class RequestWizardComponent implements OnInit {
     this.kind.set(detail.kind);
     const target = this.resolveStep(detail, this.step());
     if (target !== this.step()) {
-      void this.router.navigate(['/requests', detail.id, 'wizard', target], { replaceUrl: true });
+      void this.router.navigate(['/requests', detail.id, 'wizard', target], {
+        replaceUrl: true,
+        queryParamsHandling: 'preserve',
+      });
     }
   }
 
@@ -924,7 +930,9 @@ export class RequestWizardComponent implements OnInit {
     this.kind.set(detail.kind);
     const target = this.resolveStep(detail, Math.min(this.step() + 1, 9));
     if (target !== this.step()) {
-      void this.router.navigate(['/requests', detail.id, 'wizard', target]);
+      void this.router.navigate(['/requests', detail.id, 'wizard', target], {
+        queryParamsHandling: 'preserve',
+      });
     }
   }
 
@@ -998,7 +1006,10 @@ export class RequestWizardComponent implements OnInit {
     if (!id) return;
     if (!this.canVisitStep(step)) return;
     this.focusAttachments.set(false);
-    void this.router.navigate(['/requests', id, 'wizard', this.normalizeStep(step)]);
+    this.mapOpen.set(false);
+    void this.router.navigate(['/requests', id, 'wizard', this.normalizeStep(step)], {
+      queryParams: { view: 'form' },
+    });
   }
 
   backToContent() {
@@ -1009,7 +1020,10 @@ export class RequestWizardComponent implements OnInit {
     const detail = this.request();
     if (!detail) return;
     const target = this.resolveStep(detail, this.step());
-    void this.router.navigate(['/requests', detail.id, 'wizard', target]);
+    this.mapOpen.set(false);
+    void this.router.navigate(['/requests', detail.id, 'wizard', target], {
+      queryParams: { view: 'form' },
+    });
   }
 
   private resetStepOne() {
@@ -1167,7 +1181,9 @@ export class RequestWizardComponent implements OnInit {
       next: () => {
         this.saving.set(false);
         this.toast.success('مخاطبین درخواست ثبت شد.');
-        void this.router.navigate(['/requests', id, 'wizard', 3]);
+        void this.router.navigate(['/requests', id, 'wizard', 3], {
+          queryParams: { view: 'form' },
+        });
       },
       error: (error) => {
         this.saving.set(false);
@@ -1302,7 +1318,9 @@ export class RequestWizardComponent implements OnInit {
                 next: () => {
                   this.saving.set(false);
                   this.toast.success('اصلاحات ثبت شد و درخواست برای بازبینی مجدد به دفتر قضایی ارسال شد.');
-                  void this.router.navigate(['/requests', id, 'wizard', 6]);
+                  void this.router.navigate(['/requests', id, 'wizard', 6], {
+                    queryParams: { view: 'form' },
+                  });
                 },
                 error: (error) => {
                   this.saving.set(false);
@@ -1315,8 +1333,9 @@ export class RequestWizardComponent implements OnInit {
             this.saving.set(false);
             this.toast.success('موضوع و شرح ثبت شد. اکنون مطلع و گواه را اضافه کنید.');
             this.stage2View.set('witnesses');
+            this.mapOpen.set(false);
             void this.router.navigate(['/requests', id, 'wizard', 3], {
-              queryParams: { focus: 'attachments', s2: 'witnesses' },
+              queryParams: { view: 'form', focus: 'attachments', s2: 'witnesses' },
             });
           },
           error: (error) => {
@@ -1471,7 +1490,10 @@ export class RequestWizardComponent implements OnInit {
     if (!id || !this.canVisitStep(3)) return;
     this.focusAttachments.set(false);
     this.step3View.set(view);
-    void this.router.navigate(['/requests', id, 'wizard', 3]);
+    this.mapOpen.set(false);
+    void this.router.navigate(['/requests', id, 'wizard', 3], {
+      queryParams: { view: 'form' },
+    });
   }
 
   goToStage2(view: 'witnesses' | 'files') {
@@ -1479,8 +1501,9 @@ export class RequestWizardComponent implements OnInit {
     if (!id || !this.canVisitStep(3)) return;
     this.stage2View.set(view);
     this.focusAttachments.set(true);
+    this.mapOpen.set(false);
     void this.router.navigate(['/requests', id, 'wizard', 3], {
-      queryParams: { focus: 'attachments', s2: view },
+      queryParams: { view: 'form', focus: 'attachments', s2: view },
     });
   }
 
@@ -1596,7 +1619,9 @@ export class RequestWizardComponent implements OnInit {
               next: () => {
                 this.saving.set(false);
                 this.toast.success('اصلاحات ثبت شد و درخواست برای بازبینی مجدد به دفتر قضایی ارسال شد.');
-                void this.router.navigate(['/requests', id, 'wizard', 6]);
+                void this.router.navigate(['/requests', id, 'wizard', 6], {
+                  queryParams: { view: 'form' },
+                });
               },
               error: (error) => {
                 this.saving.set(false);
@@ -1608,7 +1633,9 @@ export class RequestWizardComponent implements OnInit {
 
           this.saving.set(false);
           this.toast.success('ضمائم ثبت شد. لطفاً اطلاعات را بررسی و پرداخت را انجام دهید.');
-          void this.router.navigate(['/requests', id, 'wizard', 4]);
+          void this.router.navigate(['/requests', id, 'wizard', 4], {
+            queryParams: { view: 'form' },
+          });
         },
         error: (error) => {
           this.saving.set(false);
@@ -1829,7 +1856,10 @@ export class RequestWizardComponent implements OnInit {
 
   backToContacts() {
     const id = this.requestId();
-    if (id) void this.router.navigate(['/requests', id, 'wizard', 2]);
+    if (id)
+      void this.router.navigate(['/requests', id, 'wizard', 2], {
+        queryParams: { view: 'form' },
+      });
   }
 
   backToStart() {

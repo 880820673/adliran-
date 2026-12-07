@@ -465,6 +465,14 @@ export class RequestDetailComponent implements OnInit {
   openManagerModal(kind: 'revision' | 'reject' | 'approve' | 'signature') {
     this.managerNote.set('');
     this.signatureCode.set('');
+    if (kind === 'approve') {
+      const code = this.request()?.trackingCode ?? '';
+      this.managerNote.set(
+        `با سلام، درخواست شما تأیید شد. لطفاً هزینه دادرسی را در اپلیکیشن «آپ» پرداخت نمایید.` +
+          (code ? ` کد رهگیری درخواست: ${code}.` : '') +
+          ` پس از پرداخت، شناسه پرداخت را از طریق تیکت همین پرونده برای دفتر قضایی ارسال کنید.`,
+      );
+    }
     this.managerModal.set(kind);
   }
 

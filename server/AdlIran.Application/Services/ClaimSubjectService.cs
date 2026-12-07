@@ -37,7 +37,6 @@ public class ClaimSubjectService(IApplicationDbContext db)
         CancellationToken cancellationToken = default)
     {
         var title = ValidateTitle(request.Title);
-        ValidateFlags(request);
         var kinds = ParseKinds(request.Kinds);
 
         var nextOrder = await db.ClaimSubjects.AnyAsync(cancellationToken)
@@ -77,7 +76,6 @@ public class ClaimSubjectService(IApplicationDbContext db)
         }
 
         subject.Title = ValidateTitle(request.Title);
-        ValidateFlags(request);
         ApplyKinds(subject, ParseKinds(request.Kinds));
         subject.IsFinancial = request.IsFinancial;
         subject.IsProperty = request.IsProperty;
@@ -112,14 +110,6 @@ public class ClaimSubjectService(IApplicationDbContext db)
         }
 
         return value.Length > 200 ? value[..200] : value;
-    }
-
-    private static void ValidateFlags(SaveClaimSubjectDto request)
-    {
-        if (!request.IsFinancial && !request.IsProperty)
-        {
-            throw AppErrors.BadRequest("حداقل یکی از گزینه‌های «موضوع مالی» یا «موضوع ملکی» را انتخاب کنید.");
-        }
     }
 
     private static HashSet<RequestKind> ParseKinds(List<string>? kinds)

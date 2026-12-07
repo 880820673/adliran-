@@ -39,7 +39,9 @@ public enum ClaimCostType
 {
     Fixed = 1,
     RealEstate = 2,
-    Movable = 3
+    Movable = 3,
+    /// <summary>این خواسته مبلغ ندارد.</summary>
+    None = 4
 }
 
 /// <summary>

@@ -74,7 +74,7 @@ export interface ClaimDraft {
   isFinancial: boolean;
   /** خواسته موضوع ملکی دارد. */
   isProperty: boolean;
-  costType: 'Fixed' | 'RealEstate' | 'Movable';
+  costType: 'Fixed' | 'RealEstate' | 'Movable' | 'None';
   amount: number | null;
   /** عنوان منضمات اجباری خواسته (در مرحلهٔ ضمائم بارگذاری می‌شوند). */
   documents: string[];
@@ -2095,6 +2095,12 @@ export class RequestWizardComponent implements OnInit {
 
   /** «نوع هزینه» را با گزینه‌های مجاز موضوع جاری هم‌تراز می‌کند. */
   private syncClaimCostType() {
+    if (!this.claimIsFinancial() && !this.claimIsProperty()) {
+      this.claimForm.controls.costType.setValue('None');
+      this.claimForm.controls.amount.setValue(null);
+      return;
+    }
+
     const options = this.claimCostOptionsFor(this.claimIsFinancial(), this.claimIsProperty());
     const current = this.claimForm.controls.costType.value;
     if (!options.some((type) => type.value === current)) {
@@ -2115,15 +2121,18 @@ export class RequestWizardComponent implements OnInit {
 
     const isFinancial = this.claimIsFinancial();
     const isProperty = this.claimIsProperty();
-    if (!isFinancial && !isProperty) {
-      this.toast.error('حداقل یکی از گزینه‌های «موضوع مالی» یا «موضوع ملکی» را انتخاب کنید.');
-      return;
-    }
 
-    const options = this.claimCostOptionsFor(isFinancial, isProperty);
-    const costType = options.some((type) => type.value === value.costType)
-      ? (value.costType as ClaimDraft['costType'])
-      : (options[0].value as ClaimDraft['costType']);
+    let costType: ClaimDraft['costType'];
+    let amount = value.amount;
+    if (!isFinancial && !isProperty) {
+      costType = 'None';
+      amount = null;
+    } else {
+      const options = this.claimCostOptionsFor(isFinancial, isProperty);
+      costType = options.some((type) => type.value === value.costType)
+        ? (value.costType as ClaimDraft['costType'])
+        : (options[0].value as ClaimDraft['costType']);
+    }
 
     const draft: ClaimDraft = {
       subject: value.subject,
@@ -2131,7 +2140,7 @@ export class RequestWizardComponent implements OnInit {
       isFinancial,
       isProperty,
       costType,
-      amount: value.amount,
+      amount,
       documents: [...this.claimDocuments()],
     };
 
@@ -2151,6 +2160,7 @@ export class RequestWizardComponent implements OnInit {
 
   /** خلاصهٔ نوع خواسته برای نمایش در کارت. */
   claimTypeSummary(claim: ClaimDraft): string {
+    if (claim.costType === 'None') return 'بدون مبلغ';
     return CLAIM_COST_TYPES.find((type) => type.value === claim.costType)?.label ?? '';
   }
 

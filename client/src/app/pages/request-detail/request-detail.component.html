@@ -488,7 +488,10 @@
                 <div class="info-contact__text">
                   <strong>{{ claim.subject }}</strong>
                   <small>
-                    {{ claim.costTypeLabel }} · {{ (claim.amount || 0).toLocaleString('fa-IR') }} ریال
+                    {{ claim.costTypeLabel }}
+                    @if (claim.costType !== 'None') {
+                      · {{ (claim.amount || 0).toLocaleString('fa-IR') }} ریال
+                    }
                   </small>
                   @if (claim.documents.length) {
                     <small>منضمات اجباری: {{ claim.documents.join('، ') }}</small>

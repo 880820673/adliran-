@@ -69,6 +69,9 @@
               @if (item.isProperty) {
                 <span class="chip chip--warning">ملکی</span>
               }
+              @if (!item.isFinancial && !item.isProperty) {
+                <span class="chip chip--neutral">بدون مبلغ</span>
+              }
             </span>
 
             <span class="cell-docs">
@@ -168,6 +171,7 @@
           </div>
           <span class="field__hint">
             فقط مالی: مبلغ معین و اموال منقول · فقط ملکی: اموال غیرمنقول · هر دو: هر سه گزینه.
+            اگر هیچ‌کدام انتخاب نشود، در ویزارد نوع هزینه و مبلغ پرسیده نمی‌شود.
           </span>
         </div>
 

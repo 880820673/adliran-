@@ -171,7 +171,10 @@
                           <div class="selected-contact__text">
                             <strong>{{ claim.subject }}</strong>
                             <small>
-                            {{ claimTypeSummary(claim) }} · {{ fa(claim.amount ?? 0) }} ریال
+                            {{ claimTypeSummary(claim) }}
+                            @if (claim.costType !== 'None') {
+                              · {{ fa(claim.amount ?? 0) }} ریال
+                            }
                             @if (claim.documents.length) {
                               · {{ claim.documents.length | faNum }} منضم اجباری
                             }
@@ -1203,28 +1206,36 @@
           </div>
         </div>
 
-        <div class="form-row">
-          <label class="form-row__label">نوع هزینه <span class="req">*</span></label>
-          <div class="form-row__control">
-            <select class="select" formControlName="costType">
-              @if (!claimCostTypeOptions().length) {
-                <option value="">ابتدا موضوع را انتخاب کنید</option>
-              }
-              @for (type of claimCostTypeOptions(); track type.value) {
-                <option [value]="type.value">{{ type.label }}</option>
-              }
-            </select>
+        @if (claimIsFinancial() || claimIsProperty()) {
+          <div class="form-row">
+            <label class="form-row__label">نوع هزینه <span class="req">*</span></label>
+            <div class="form-row__control">
+              <select class="select" formControlName="costType">
+                @if (!claimCostTypeOptions().length) {
+                  <option value="">ابتدا موضوع را انتخاب کنید</option>
+                }
+                @for (type of claimCostTypeOptions(); track type.value) {
+                  <option [value]="type.value">{{ type.label }}</option>
+                }
+              </select>
+            </div>
           </div>
-        </div>
 
-        <div class="form-row">
-          <label class="form-row__label">
-            {{ claimForm.controls.costType.value === 'RealEstate' ? 'ارزش منطقه (ریال)' : 'مبلغ (ریال)' }}
-          </label>
-          <div class="form-row__control">
-            <input class="input" type="number" formControlName="amount" />
+          <div class="form-row">
+            <label class="form-row__label">
+              {{ claimForm.controls.costType.value === 'RealEstate' ? 'ارزش منطقه (ریال)' : 'مبلغ (ریال)' }}
+            </label>
+            <div class="form-row__control">
+              <input class="input" type="number" formControlName="amount" />
+            </div>
           </div>
-        </div>
+        } @else {
+          <div class="form-row">
+            <div class="form-row__control">
+              <span class="form-row__hint">برای این موضوع نیازی به تعیین مبلغ نیست.</span>
+            </div>
+          </div>
+        }
 
         <div class="form-row form-row--stack">
           <label class="form-row__label">توضیحات <span class="req">*</span></label>

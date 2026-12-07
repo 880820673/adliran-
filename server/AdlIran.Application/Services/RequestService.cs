@@ -449,17 +449,20 @@ public class RequestService(IApplicationDbContext db, BaleNotificationService no
         var sortOrder = 0;
         foreach (var item in claimsInput)
         {
+            var costType = ParseEnum<ClaimCostType>(item.CostType, "نوع هزینه") ?? ClaimCostType.Fixed;
             if (!item.IsFinancial && !item.IsProperty)
             {
-                throw AppErrors.BadRequest("نوع موضوع هر خواسته (مالی یا ملکی) را مشخص کنید.");
+                costType = ClaimCostType.None;
             }
-
-            var costType = ParseEnum<ClaimCostType>(item.CostType, "نوع هزینه") ?? ClaimCostType.Fixed;
-            if (!item.IsFinancial && item.IsProperty)
+            else if (!item.IsFinancial && item.IsProperty)
             {
                 costType = ClaimCostType.RealEstate;
             }
-            else if (item.IsFinancial && !item.IsProperty && costType == ClaimCostType.RealEstate)
+            else if (item.IsFinancial && !item.IsProperty && costType is ClaimCostType.RealEstate or ClaimCostType.None)
+            {
+                costType = ClaimCostType.Fixed;
+            }
+            else if (item.IsFinancial && item.IsProperty && costType == ClaimCostType.None)
             {
                 costType = ClaimCostType.Fixed;
             }
@@ -473,7 +476,7 @@ public class RequestService(IApplicationDbContext db, BaleNotificationService no
                 IsFinancial = item.IsFinancial,
                 IsProperty = item.IsProperty,
                 CostType = costType,
-                Amount = item.Amount
+                Amount = item.IsFinancial || item.IsProperty ? item.Amount : null
             };
 
             var documentOrder = 0;

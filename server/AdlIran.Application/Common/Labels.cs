@@ -141,6 +141,7 @@ public static class Labels
         Domain.ClaimCostType.Fixed => "مبلغ معین",
         Domain.ClaimCostType.RealEstate => "اموال غیرمنقول",
         Domain.ClaimCostType.Movable => "اموال منقول",
+        Domain.ClaimCostType.None => "بدون مبلغ",
         _ => type.ToString()
     };
 

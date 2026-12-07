@@ -162,10 +162,6 @@ export class AdminClaimSubjectsComponent implements OnInit {
       this.toast.error('عنوان موضوع خواسته را وارد کنید.');
       return;
     }
-    if (!form.isFinancial && !form.isProperty) {
-      this.toast.error('حداقل یکی از گزینه‌های «موضوع مالی» یا «موضوع ملکی» را انتخاب کنید.');
-      return;
-    }
     if (!form.kinds.length) {
       this.toast.error('حداقل یکی از اسناد (دادخواست، شکوائیه، لایحه، اظهارنامه) را انتخاب کنید.');
       return;

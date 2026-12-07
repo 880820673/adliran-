@@ -245,6 +245,21 @@ export interface RequestDetail {
   complaintSubjects: RequestComplaintSubject[];
   otherDocuments?: string;
   expertOpinionRequested: boolean;
+  signatures: RequestSignature[];
+}
+
+export interface RequestSignature {
+  id: string;
+  partyId?: string;
+  agentId?: string;
+  signerName: string;
+  signerRole: string;
+  signerRoleLabel: string;
+  representedNames?: string;
+  sortOrder: number;
+  isSigned: boolean;
+  code?: string;
+  signedAt?: string;
 }
 
 export type RequestPartyRoleKind = 'Defendant' | 'Witness';

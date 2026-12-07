@@ -25,6 +25,7 @@ public static class RequestQueries
             .Include(r => r.Claims).ThenInclude(c => c.Documents)
             .Include(r => r.ComplaintSubjects).ThenInclude(c => c.Province)
             .Include(r => r.ComplaintSubjects).ThenInclude(c => c.City)
+            .Include(r => r.Signatures)
             .Include(r => r.Tickets).ThenInclude(t => t.Messages).ThenInclude(m => m.Attachments).ThenInclude(a => a.Attachment)
             .Include(r => r.Tickets).ThenInclude(t => t.Office);
 

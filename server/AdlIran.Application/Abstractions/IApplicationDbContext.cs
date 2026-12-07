@@ -26,6 +26,7 @@ public interface IApplicationDbContext
     DbSet<ClaimSubjectDocument> ClaimSubjectDocuments { get; }
     DbSet<RequestComplaintSubject> RequestComplaintSubjects { get; }
     DbSet<RequestCaseInfo> RequestCaseInfos { get; }
+    DbSet<RequestSignature> RequestSignatures { get; }
     DbSet<OfficeTicket> OfficeTickets { get; }
     DbSet<TicketMessage> TicketMessages { get; }
     DbSet<TicketMessageAttachment> TicketMessageAttachments { get; }

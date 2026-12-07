@@ -384,6 +384,29 @@ BEGIN
         CONSTRAINT [PK_RequestAgentPlaintiffs] PRIMARY KEY ([AgentId], [NationalCode]),
         CONSTRAINT [FK_RequestAgentPlaintiffs_RequestAgents_AgentId] FOREIGN KEY ([AgentId]) REFERENCES [RequestAgents] ([Id]) ON DELETE CASCADE
     );
+END
+
+IF OBJECT_ID(N'[RequestSignatures]', N'U') IS NULL
+BEGIN
+    CREATE TABLE [RequestSignatures] (
+        [Id] uniqueidentifier NOT NULL,
+        [RequestId] uniqueidentifier NOT NULL,
+        [PartyId] uniqueidentifier NULL,
+        [AgentId] uniqueidentifier NULL,
+        [SignerName] nvarchar(200) NOT NULL,
+        [SignerRole] nvarchar(50) NOT NULL,
+        [SignerRoleLabel] nvarchar(100) NOT NULL,
+        [RepresentedNames] nvarchar(max) NULL,
+        [SortOrder] int NOT NULL,
+        [IsSigned] bit NOT NULL,
+        [Code] nvarchar(100) NULL,
+        [SignedAt] datetime2 NULL,
+        [CreatedAt] datetime2 NOT NULL,
+        CONSTRAINT [PK_RequestSignatures] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_RequestSignatures_Requests_RequestId] FOREIGN KEY ([RequestId]) REFERENCES [Requests] ([Id]) ON DELETE CASCADE
+    );
+
+    CREATE INDEX [IX_RequestSignatures_RequestId_SortOrder] ON [RequestSignatures] ([RequestId], [SortOrder]);
 END");
 
         logger.LogInformation("Database schema is ready.");

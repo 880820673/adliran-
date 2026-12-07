@@ -24,6 +24,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<ClaimSubjectDocument> ClaimSubjectDocuments => Set<ClaimSubjectDocument>();
     public DbSet<RequestComplaintSubject> RequestComplaintSubjects => Set<RequestComplaintSubject>();
     public DbSet<RequestCaseInfo> RequestCaseInfos => Set<RequestCaseInfo>();
+    public DbSet<RequestSignature> RequestSignatures => Set<RequestSignature>();
     public DbSet<OfficeTicket> OfficeTickets => Set<OfficeTicket>();
     public DbSet<TicketMessage> TicketMessages => Set<TicketMessage>();
     public DbSet<TicketMessageAttachment> TicketMessageAttachments => Set<TicketMessageAttachment>();

@@ -183,7 +183,11 @@
             @if (canConfirmSignature()) {
               <button type="button" class="btn btn--gold btn--sm" [disabled]="busy()" (click)="openManagerModal('signature')">
                 <app-icon name="file-signature" [size]="15" />
-                تأیید امضا
+                @if (pendingSignatures().length > 1) {
+                  تأیید امضاها ({{ pendingSignatures().length.toLocaleString('fa-IR') }} در انتظار)
+                } @else {
+                  تأیید امضا
+                }
               </button>
             }
             @if (canArchive()) {
@@ -331,15 +335,37 @@
         <div class="stage-guide__head">
           <span class="stage-guide__icon"><app-icon name="clock" [size]="18" /></span>
           <div>
-            <h3>امضای مدیر دفتر فقط ۲ دقیقه فرصت دارد</h3>
-            <p>برای امضا در سامانه قوه قضاییه، یک پیامک تأیید برای شما ارسال می‌شود.</p>
+            <h3>امضای مدیر دفتر برای هر امضاکننده فقط ۲ دقیقه فرصت دارد</h3>
+            <p>برای امضای هر خواهان یا وکیل/نماینده/قیم او، یک پیامک تأیید جداگانه ارسال می‌شود.</p>
           </div>
         </div>
 
+        @if (signatures().length) {
+          <div class="signer-list signer-list--compact">
+            @for (signature of signatures(); track signature.id) {
+              <div class="signer-row" [class.signer-row--done]="signature.isSigned">
+                <span class="signer-row__avatar">{{ signature.signerName.charAt(0) }}</span>
+                <div class="signer-row__body">
+                  <strong>{{ signature.signerName }}</strong>
+                  <small>
+                    {{ signature.signerRoleLabel }}
+                    @if (signature.representedNames) {
+                      · به نمایندگی از {{ signature.representedNames }}
+                    }
+                  </small>
+                </div>
+                <span class="chip" [class]="signature.isSigned ? 'chip--success' : 'chip--warning'">
+                  {{ signature.isSigned ? 'امضا شده' : 'در انتظار امضا' }}
+                </span>
+              </div>
+            }
+          </div>
+        }
+
         <ol class="stage-guide__steps">
-          <li>به محض دریافت پیامک، متن آن را از طریق <strong>تیکت</strong> به مدیر دفتر اعلام کنید.</li>
+          <li>به محض دریافت پیامک هر امضاکننده، متن آن را از طریق <strong>تیکت</strong> به مدیر دفتر اعلام کنید.</li>
           <li>مدیر دفتر از لحظهٔ دریافت پیامک فقط <strong>۲ دقیقه</strong> فرصت دارد امضا را اعلام کند.</li>
-          <li>برای از دست نرفتن زمان، متن تیکت را از قبل آماده کنید.</li>
+          <li>سند زمانی نهایی می‌شود که <strong>همهٔ امضاکنندگان</strong> امضا کرده باشند.</li>
         </ol>
 
         <div class="stage-guide__foot">
@@ -959,18 +985,60 @@
 
             @case (7) {
               <div class="card manager-stage__panel">
-                <div class="info-grid">
-                  <div class="info-field">
+                <div class="signer-summary">
+                  <div>
                     <small>وضعیت امضا</small>
-                    <strong>{{ req.signedAt ? 'امضا شده' : 'در انتظار امضا' }}</strong>
+                    <strong>
+                      @if (signatures().length) {
+                        {{ signedSignatureCount().toLocaleString('fa-IR') }} از
+                        {{ signatures().length.toLocaleString('fa-IR') }} امضاکننده امضا کرده‌اند
+                      } @else {
+                        {{ req.signedAt ? 'امضا شده' : 'در انتظار امضا' }}
+                      }
+                    </strong>
                   </div>
                   @if (req.signedAt) {
-                    <div class="info-field">
-                      <small>زمان امضا</small>
+                    <div>
+                      <small>زمان تکمیل امضا</small>
                       <strong>{{ req.signedAt | jalaliDateTime }}</strong>
                     </div>
                   }
                 </div>
+
+                @if (signatures().length) {
+                  <div class="signer-list">
+                    @for (signature of signatures(); track signature.id) {
+                      <div class="signer-row" [class.signer-row--done]="signature.isSigned">
+                        <span class="signer-row__avatar">{{ signature.signerName.charAt(0) }}</span>
+                        <div class="signer-row__body">
+                          <strong>{{ signature.signerName }}</strong>
+                          <small>
+                            {{ signature.signerRoleLabel }}
+                            @if (signature.representedNames) {
+                              · به نمایندگی از {{ signature.representedNames }}
+                            }
+                          </small>
+                          @if (signature.signedAt) {
+                            <small class="signer-row__time">امضا در {{ signature.signedAt | jalaliDateTime }}</small>
+                          }
+                        </div>
+                        <span class="chip" [class]="signature.isSigned ? 'chip--success' : 'chip--warning'">
+                          {{ signature.isSigned ? 'امضا شده' : 'در انتظار امضا' }}
+                        </span>
+                        @if (!signature.isSigned) {
+                          <button type="button" class="btn btn--gold btn--sm" [disabled]="busy()" (click)="openSignatureModal(signature)">
+                            <app-icon name="file-signature" [size]="15" />
+                            تأیید امضا
+                          </button>
+                        }
+                      </div>
+                    }
+                  </div>
+                } @else {
+                  <p class="signer-empty">
+                    فهرست امضاکنندگان پس از تأیید پرداخت هزینه دادرسی و بر اساس خواهان‌ها و وکیل/نماینده/قیم هرکدام ساخته می‌شود.
+                  </p>
+                }
               </div>
             }
 
@@ -1345,6 +1413,20 @@
 
       <div class="manager-modal__body">
         @if (kind === 'signature') {
+          @if (signatureTarget(); as signer) {
+            <div class="signer-target">
+              <span class="signer-row__avatar">{{ signer.signerName.charAt(0) }}</span>
+              <div>
+                <strong>{{ signer.signerName }}</strong>
+                <small>
+                  {{ signer.signerRoleLabel }}
+                  @if (signer.representedNames) {
+                    · به نمایندگی از {{ signer.representedNames }}
+                  }
+                </small>
+              </div>
+            </div>
+          }
           <label class="field__label">رمز تأیید امضا <span class="req">*</span></label>
           <input
             class="input"
@@ -1355,6 +1437,9 @@
           />
           <p class="manager-modal__hint">
             این رمز همراه با نتیجهٔ تأیید، به‌صورت خودکار در تیکت همین پرونده برای شهروند ثبت و اعلام می‌شود.
+            @if (pendingSignatures().length > 1) {
+              تا زمانی که همهٔ امضاکنندگان تأیید نشوند، پرونده نهایی نمی‌شود.
+            }
           </p>
         } @else {
           <label class="field__label">

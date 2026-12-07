@@ -4,7 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
-import { RequestDetail, CitizenTicket, Attachment, OfficeTicketSummary } from '../../core/models';
+import { RequestDetail, RequestSignature, CitizenTicket, Attachment, OfficeTicketSummary } from '../../core/models';
 import { statusClass } from '../../core/request-kinds';
 import { ToastService } from '../../core/toast.service';
 import { IconComponent } from '../../shared/icon.component';
@@ -61,6 +61,7 @@ export class RequestDetailComponent implements OnInit {
   readonly managerModal = signal<'revision' | 'reject' | 'approve' | 'signature' | null>(null);
   readonly managerNote = signal('');
   readonly signatureCode = signal('');
+  readonly signatureTarget = signal<RequestSignature | null>(null);
   readonly officeTickets = signal<OfficeTicketSummary[]>([]);
   readonly officeMode = this.router.url.startsWith('/office');
   readonly ticketCategories = [
@@ -190,6 +191,11 @@ export class RequestDetailComponent implements OnInit {
   );
   readonly plaintiffParties = computed(
     () => this.request()?.parties.filter((party) => party.role === 'Plaintiff') ?? [],
+  );
+  readonly signatures = computed(() => this.request()?.signatures ?? []);
+  readonly pendingSignatures = computed(() => this.signatures().filter((signature) => !signature.isSigned));
+  readonly signedSignatureCount = computed(
+    () => this.signatures().filter((signature) => signature.isSigned).length,
   );
   readonly defendantParties = computed(
     () =>
@@ -465,6 +471,7 @@ export class RequestDetailComponent implements OnInit {
   openManagerModal(kind: 'revision' | 'reject' | 'approve' | 'signature') {
     this.managerNote.set('');
     this.signatureCode.set('');
+    this.signatureTarget.set(null);
     if (kind === 'approve') {
       const code = this.request()?.trackingCode ?? '';
       this.managerNote.set(
@@ -473,13 +480,34 @@ export class RequestDetailComponent implements OnInit {
           ` پس از پرداخت، شناسه پرداخت را از طریق تیکت همین پرونده برای دفتر قضایی ارسال کنید.`,
       );
     }
+    if (kind === 'signature') {
+      const pending = this.pendingSignatures();
+      if (pending.length === 1) {
+        this.signatureTarget.set(pending[0]);
+        this.managerModal.set('signature');
+        return;
+      }
+      if (pending.length > 1) {
+        this.managerStage.set(7);
+        this.managerStepsOpen.set(false);
+        this.managerModal.set(null);
+        return;
+      }
+    }
     this.managerModal.set(kind);
+  }
+
+  openSignatureModal(signature: RequestSignature) {
+    this.signatureCode.set('');
+    this.signatureTarget.set(signature);
+    this.managerModal.set('signature');
   }
 
   closeManagerModal() {
     this.managerModal.set(null);
     this.managerNote.set('');
     this.signatureCode.set('');
+    this.signatureTarget.set(null);
   }
 
   claim() {
@@ -527,9 +555,15 @@ export class RequestDetailComponent implements OnInit {
         error: (error) => this.failManagerAction(error, 'رد درخواست انجام نشد.'),
       });
     } else if (kind === 'signature') {
-      this.api.confirmSignature(id, this.signatureCode().trim()).subscribe({
+      const target = this.signatureTarget();
+      this.api.confirmSignature(id, this.signatureCode().trim(), target?.id).subscribe({
         next: (detail) =>
-          this.afterManagerAction(detail, 'امضا تأیید و رمز از طریق تیکت برای شهروند اعلام شد.'),
+          this.afterManagerAction(
+            detail,
+            target
+              ? `امضای ${target.signerName} (${target.signerRoleLabel}) تأیید شد.`
+              : 'امضا تأیید و رمز از طریق تیکت برای شهروند اعلام شد.',
+          ),
         error: (error) => this.failManagerAction(error, 'تأیید امضا انجام نشد.'),
       });
     } else {

@@ -133,6 +133,28 @@ public class Request
     public List<RequestAgent> Agents { get; set; } = new();
     public List<RequestClaim> Claims { get; set; } = new();
     public List<RequestComplaintSubject> ComplaintSubjects { get; set; } = new();
+    public List<RequestSignature> Signatures { get; set; } = new();
+}
+
+/// <summary>
+/// یک امضاکنندهٔ سند؛ خواهان یا وکیل/نماینده/قیمِ او. با تأیید همهٔ ردیف‌ها سند نهایی می‌شود.
+/// </summary>
+public class RequestSignature
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid RequestId { get; set; }
+    public Guid? PartyId { get; set; }
+    public Guid? AgentId { get; set; }
+    public string SignerName { get; set; } = string.Empty;
+    public string SignerRole { get; set; } = "Plaintiff";
+    public string SignerRoleLabel { get; set; } = "خواهان";
+    public string? RepresentedNames { get; set; }
+    public int SortOrder { get; set; }
+    public bool IsSigned { get; set; }
+    public string? Code { get; set; }
+    public DateTime? SignedAt { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public Request? Request { get; set; }
 }
 
 /// <summary>

@@ -206,8 +206,22 @@ public static class Mapping
             request.Claims.OrderBy(c => c.SortOrder).Select(c => c.ToDto()).ToList(),
             request.ComplaintSubjects.OrderBy(c => c.SortOrder).Select(c => c.ToDto()).ToList(),
             request.OtherDocuments,
-            request.ExpertOpinionRequested);
+            request.ExpertOpinionRequested,
+            request.Signatures.OrderBy(s => s.SortOrder).Select(s => s.ToDto()).ToList());
     }
+
+    public static RequestSignatureDto ToDto(this RequestSignature signature) => new(
+        signature.Id,
+        signature.PartyId,
+        signature.AgentId,
+        signature.SignerName,
+        signature.SignerRole,
+        signature.SignerRoleLabel,
+        signature.RepresentedNames,
+        signature.SortOrder,
+        signature.IsSigned,
+        signature.Code,
+        signature.SignedAt);
 
     public static OfficeTicketSummaryDto ToSummary(this OfficeTicket ticket) => new(
         ticket.Id,

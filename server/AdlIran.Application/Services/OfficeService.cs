@@ -329,6 +329,7 @@ public class OfficeService(IApplicationDbContext db, BaleNotificationService not
         });
 
         await db.SaveChangesAsync(cancellationToken);
+        await GenerateSignaturesAsync(entity.Id, cancellationToken);
         await notifications.NotifyCitizenRequestStatusAsync(
             entity.Id,
             Labels.Status(RequestStatus.AwaitingSignature),
@@ -337,7 +338,7 @@ public class OfficeService(IApplicationDbContext db, BaleNotificationService not
         return await LoadDetailAsync(id, cancellationToken);
     }
 
-    public async Task<RequestDetailDto> ConfirmSignatureAsync(Guid id, string? signatureCode, bool isManager, Guid officeId, string? actorName, CancellationToken cancellationToken = default)
+    public async Task<RequestDetailDto> ConfirmSignatureAsync(Guid id, Guid? signatureId, string? signatureCode, bool isManager, Guid officeId, string? actorName, CancellationToken cancellationToken = default)
     {
         EnsureManager(isManager);
 
@@ -358,14 +359,74 @@ public class OfficeService(IApplicationDbContext db, BaleNotificationService not
             throw AppErrors.BadRequest("این درخواست در وضعیت انتظار امضا نیست.");
         }
 
-        entity.Status = RequestStatus.Completed;
-        entity.SignedAt = DateTime.UtcNow;
-        entity.CurrentStep = 9;
-        entity.UpdatedAt = DateTime.UtcNow;
+        await GenerateSignaturesAsync(entity.Id, cancellationToken);
 
-        var body =
-            $"رمز تأیید امضا: {code}\n\n" +
-            "امضای الکترونیکی شما در سامانه قوه قضاییه تأیید و پرونده نهایی شد.";
+        var signatures = await db.RequestSignatures
+            .Where(s => s.RequestId == entity.Id)
+            .OrderBy(s => s.SortOrder)
+            .ToListAsync(cancellationToken);
+
+        RequestSignature? target = null;
+        if (signatures.Count > 0)
+        {
+            if (signatureId is not null)
+            {
+                target = signatures.FirstOrDefault(s => s.Id == signatureId);
+                if (target is null)
+                {
+                    throw AppErrors.NotFound();
+                }
+            }
+            else
+            {
+                var pending = signatures.Where(s => !s.IsSigned).ToList();
+                if (pending.Count != 1)
+                {
+                    throw AppErrors.BadRequest("لطفاً امضاکننده را انتخاب کنید.");
+                }
+                target = pending[0];
+            }
+
+            if (target.IsSigned)
+            {
+                throw AppErrors.BadRequest("این امضا قبلاً تأیید شده است.");
+            }
+        }
+
+        var now = DateTime.UtcNow;
+        var allSigned = true;
+        string body;
+        string eventDescription;
+
+        if (target is not null)
+        {
+            target.IsSigned = true;
+            target.Code = code;
+            target.SignedAt = now;
+
+            allSigned = signatures.All(s => s.IsSigned);
+            eventDescription = $"امضای {target.SignerName} ({target.SignerRoleLabel}) تأیید شد.";
+            body =
+                $"رمز تأیید امضای {target.SignerName} ({target.SignerRoleLabel}): {code}\n\n" +
+                (allSigned
+                    ? "همهٔ امضاکنندگان تأیید شدند و پرونده نهایی شد."
+                    : "این امضا تأیید شد. لطفاً امضای سایر امضاکنندگان را نیز تکمیل کنید.");
+        }
+        else
+        {
+            eventDescription = "مدیر دفتر امضای سند را در سامانه قوه قضاییه تأیید و رمز تأیید امضا را از طریق تیکت اعلام کرد.";
+            body =
+                $"رمز تأیید امضا: {code}\n\n" +
+                "امضای الکترونیکی شما در سامانه قوه قضاییه تأیید و پرونده نهایی شد.";
+        }
+
+        if (allSigned)
+        {
+            entity.Status = RequestStatus.Completed;
+            entity.SignedAt = now;
+            entity.CurrentStep = 9;
+        }
+        entity.UpdatedAt = now;
 
         var ticket = await db.OfficeTickets
             .Where(t => t.RequestId == entity.Id)
@@ -417,19 +478,139 @@ public class OfficeService(IApplicationDbContext db, BaleNotificationService not
         {
             RequestId = entity.Id,
             Title = "تأیید امضای الکترونیکی",
-            Description = "مدیر دفتر امضای سند را در سامانه قوه قضاییه تأیید و رمز تأیید امضا را از طریق تیکت اعلام کرد.",
+            Description = eventDescription,
             Actor = actorName
         });
 
         await db.SaveChangesAsync(cancellationToken);
         await notifications.NotifyCitizenNewTicketAsync(ticket.Id, cancellationToken);
+
+        var remaining = signatures.Where(s => !s.IsSigned).Select(s => s.SignerName).ToList();
         await notifications.NotifyCitizenRequestStatusAsync(
             entity.Id,
-            Labels.Status(RequestStatus.Completed),
-            null,
+            Labels.Status(entity.Status),
+            remaining.Count > 0
+                ? $"امضاهای تأییدشده ثبت شد. در انتظار امضای: {string.Join("، ", remaining)}"
+                : null,
             cancellationToken);
         return await LoadDetailAsync(id, cancellationToken);
     }
+
+    /// <summary>
+    /// ساخت فهرست امضاکنندگان بر اساس خواهان‌ها و وکیل/نماینده/قیم هر خواهان.
+    /// اگر برای خواهان وکیل/نماینده/قیم تعیین شده باشد، همان شخص به‌جای خواهان امضا می‌کند.
+    /// </summary>
+    private async Task GenerateSignaturesAsync(Guid requestId, CancellationToken cancellationToken)
+    {
+        if (await db.RequestSignatures.AnyAsync(s => s.RequestId == requestId, cancellationToken))
+        {
+            return;
+        }
+
+        var request = await db.Requests
+            .Include(r => r.Parties)
+            .Include(r => r.Agents).ThenInclude(a => a.Plaintiffs)
+            .Include(r => r.User)
+            .FirstOrDefaultAsync(r => r.Id == requestId, cancellationToken);
+        if (request is null)
+        {
+            return;
+        }
+
+        var plaintiffs = request.Parties
+            .Where(p => p.Role == RequestPartyRole.Plaintiff)
+            .OrderBy(p => p.SortOrder)
+            .ToList();
+
+        var rows = new List<RequestSignature>();
+        var agentGroups = new Dictionary<Guid, (RequestAgent Agent, List<string> Names)>();
+
+        if (plaintiffs.Count == 0)
+        {
+            rows.Add(new RequestSignature
+            {
+                RequestId = request.Id,
+                SignerName = FullName(request.User?.FirstName, request.User?.LastName, "درخواست‌دهنده"),
+                SignerRole = nameof(RequestPartyRole.Plaintiff),
+                SignerRoleLabel = "خواهان",
+                SortOrder = 0
+            });
+        }
+        else
+        {
+            var order = 0;
+            foreach (var plaintiff in plaintiffs)
+            {
+                var agent = FindAgentForPlaintiff(request.Agents, plaintiff);
+                if (agent is not null)
+                {
+                    if (!agentGroups.TryGetValue(agent.Id, out var group))
+                    {
+                        group = (agent, new List<string>());
+                        agentGroups[agent.Id] = group;
+                    }
+                    group.Names.Add(PartyName(plaintiff));
+                    continue;
+                }
+
+                rows.Add(new RequestSignature
+                {
+                    RequestId = request.Id,
+                    PartyId = plaintiff.Id,
+                    SignerName = PartyName(plaintiff),
+                    SignerRole = nameof(RequestPartyRole.Plaintiff),
+                    SignerRoleLabel = "خواهان",
+                    SortOrder = order++
+                });
+            }
+
+            foreach (var group in agentGroups.Values)
+            {
+                rows.Add(new RequestSignature
+                {
+                    RequestId = request.Id,
+                    AgentId = group.Agent.Id,
+                    SignerName = FullName(group.Agent.FirstName, group.Agent.LastName, AgentRoleLabel(group.Agent.Role)),
+                    SignerRole = group.Agent.Role.ToString(),
+                    SignerRoleLabel = AgentRoleLabel(group.Agent.Role),
+                    RepresentedNames = string.Join("، ", group.Names),
+                    SortOrder = order++
+                });
+            }
+        }
+
+        db.RequestSignatures.AddRange(rows);
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
+    private static RequestAgent? FindAgentForPlaintiff(IEnumerable<RequestAgent> agents, RequestParty plaintiff)
+    {
+        var code = plaintiff.NationalCode;
+        return agents
+            .Where(a => a.ForAllPlaintiffs || (!string.IsNullOrWhiteSpace(code) && a.Plaintiffs.Any(p => p.NationalCode == code)))
+            .OrderBy(a => a.Role == RequestAgentRole.Lawyer ? 0 : a.Role == RequestAgentRole.Representative ? 1 : 2)
+            .ThenBy(a => a.SortOrder)
+            .FirstOrDefault();
+    }
+
+    private static string PartyName(RequestParty party) =>
+        party.Type == RequestPartyType.LegalIranian
+            ? (string.IsNullOrWhiteSpace(party.CompanyName) ? "شخص حقوقی" : party.CompanyName!)
+            : FullName(party.FirstName, party.LastName, "خواهان");
+
+    private static string FullName(string? firstName, string? lastName, string fallback)
+    {
+        var name = $"{firstName} {lastName}".Trim();
+        return string.IsNullOrWhiteSpace(name) ? fallback : name;
+    }
+
+    private static string AgentRoleLabel(RequestAgentRole role) => role switch
+    {
+        RequestAgentRole.Lawyer => "وکیل",
+        RequestAgentRole.Representative => "نماینده",
+        RequestAgentRole.Guardian => "قیم",
+        _ => "وکیل"
+    };
 
     public async Task<RequestDetailDto> ArchiveAsync(Guid id, bool isManager, Guid officeId, string? actorName, CancellationToken cancellationToken = default)
     {

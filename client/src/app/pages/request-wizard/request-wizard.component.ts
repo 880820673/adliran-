@@ -1102,10 +1102,6 @@ export class RequestWizardComponent implements OnInit {
       });
   }
 
-  changeDocument() {
-    void this.router.navigate(['/requests/new']);
-  }
-
   onApplicantFile(event: Event) {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];

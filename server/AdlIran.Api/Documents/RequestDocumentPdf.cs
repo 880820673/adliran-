@@ -18,6 +18,13 @@ public static class RequestDocumentPdf
 {
     private const string FontFamily = "Vazirmatn";
 
+    private static readonly Color FormBorder = Color.FromHex("#b9b9b9");
+    private static readonly Color HeaderFill = Color.FromHex("#e8f4f1");
+    private static readonly Color RoleFill = Color.FromHex("#f4f7f6");
+    private static readonly Color SectionLabelFill = Color.FromHex("#e7f1e9");
+    private static readonly Color SectionFill = Color.FromHex("#f3f8f2");
+    private static readonly Color SignatureLine = Color.FromHex("#c2c2c2");
+
     private static readonly Lazy<bool> FontsReady = new(() =>
     {
         var directory = Path.Combine(AppContext.BaseDirectory, "Assets", "Fonts");
@@ -77,61 +84,79 @@ public static class RequestDocumentPdf
 
                     column.Item().PaddingTop(2).LineHorizontal(0.8f).LineColor(Colors.Grey.Medium);
 
-                    // ————— مشخصات طرفین —————
-                    BuildParties(column, request);
-
-                    // ————— خواسته‌ها —————
-                    BuildSection(column, "تعیین خواسته‌های آن", builder =>
+                    // ————— فرم سند (کادر یکپارچه مانند پیش‌نمایش HTML) —————
+                    column.Item().Column(form =>
                     {
-                        var claims = BuildClaims(request);
-                        for (var index = 0; index < claims.Count; index++)
+                        form.Spacing(0);
+
+                        // ————— مشخصات طرفین —————
+                        BuildParties(form, request);
+
+                        // ————— خواسته‌ها —————
+                        BuildSectionRow(form, "تعیین خواسته‌های آن", builder =>
                         {
-                            var number = ToPersianDigits((index + 1).ToString(CultureInfo.InvariantCulture));
-                            builder.Item().Text(text =>
+                            var claims = BuildClaims(request);
+                            for (var index = 0; index < claims.Count; index++)
                             {
-                                text.Span($"{number}. ").SemiBold();
-                                text.Span(claims[index]);
-                            });
-                        }
-                    });
-
-                    // ————— دلایل و مستندات —————
-                    BuildSection(column, "دلایل و مستندات دادخواست", builder =>
-                    {
-                        foreach (var reason in BuildReasons(request))
-                        {
-                            builder.Item().Text(text =>
-                            {
-                                text.Span("• ").SemiBold();
-                                text.Span(reason);
-                            });
-                        }
-                    });
-
-                    // ————— متن سند —————
-                    column.Item().PaddingTop(4).Text(BuildAddressee(request)).SemiBold();
-                    column.Item().Text("با سلام و احترام،");
-
-                    var content = HtmlToPlainText(request.Content);
-                    if (!string.IsNullOrWhiteSpace(content))
-                    {
-                        column.Item().Text(content);
-                    }
-
-                    // ————— امضاها —————
-                    column.Item().PaddingTop(8).ShowEntire().Column(sign =>
-                    {
-                        var signers = BuildSigners(request);
-                        sign.Item().Text(text =>
-                        {
-                            text.Span("با تجدید احترام — ").SemiBold();
-                            text.Span(string.Join("، ", signers)).Bold();
+                                var number = ToPersianDigits((index + 1).ToString(CultureInfo.InvariantCulture));
+                                builder.Item().Text(text =>
+                                {
+                                    text.Span($"{number}. ").SemiBold();
+                                    text.Span(claims[index]);
+                                });
+                            }
                         });
 
-                        sign.Item().PaddingTop(3).Text(text =>
+                        // ————— دلایل و مستندات —————
+                        BuildSectionRow(form, "دلایل و مستندات دادخواست", builder =>
                         {
-                            text.Span("تاریخ: ").SemiBold();
-                            text.Span(FormatJalali(DateTime.Now));
+                            foreach (var reason in BuildReasons(request))
+                            {
+                                builder.Item().Text(text =>
+                                {
+                                    text.Span("• ").SemiBold();
+                                    text.Span(reason);
+                                });
+                            }
+                        });
+
+                        // ————— متن سند و امضا —————
+                        form.Item().Element(BodyBox).Column(body =>
+                        {
+                            body.Spacing(4);
+                            body.Item().Text(BuildAddressee(request)).SemiBold();
+                            body.Item().Text("با سلام و احترام،");
+
+                            var content = HtmlToPlainText(request.Content);
+                            if (!string.IsNullOrWhiteSpace(content))
+                            {
+                                body.Item().Text(content);
+                            }
+
+                            body.Item().PaddingTop(8).ShowEntire().Column(sign =>
+                            {
+                                sign.Spacing(0);
+                                sign.Item().LineHorizontal(0.8f, Unit.Point)
+                                    .LineColor(SignatureLine)
+                                    .LineDashPattern(new[] { 2f, 2f }, Unit.Point);
+
+                                var signers = BuildSigners(request);
+                                sign.Item().PaddingTop(6).Row(row =>
+                                {
+                                    row.RelativeItem().Text(text =>
+                                    {
+                                        text.Span("با تجدید احترام — ").SemiBold();
+                                        text.Span(string.Join("، ", signers)).Bold();
+                                    });
+                                    row.ConstantItem(12);
+                                    row.AutoItem().AlignBottom().Text(text =>
+                                    {
+                                        text.DefaultTextStyle(style => style.FontSize(8.5f).FontColor(Colors.Grey.Darken2));
+                                        text.Span("تاریخ: ");
+                                        text.Span(FormatJalali(DateTime.Now));
+                                    });
+                                });
+                            });
                         });
                     });
                 });
@@ -156,7 +181,7 @@ public static class RequestDocumentPdf
         {
             table.ColumnsDefinition(columns =>
             {
-                columns.ConstantColumn(46);   // نقش
+                columns.ConstantColumn(68);   // نقش
                 columns.RelativeColumn(1.05f); // نام
                 columns.RelativeColumn(1.5f);  // نام خانوادگی / کد / تماس
                 columns.RelativeColumn(0.85f); // نام پدر
@@ -178,7 +203,7 @@ public static class RequestDocumentPdf
             {
                 if (group.Rows.Count == 0)
                 {
-                    table.Cell().Element(BodyCell).Text(group.Label).SemiBold();
+                    table.Cell().Element(RoleCell).Text(group.Label).SemiBold();
                     table.Cell().Element(BodyCell).Column(cell =>
                     {
                         cell.Item().Text("—");
@@ -193,7 +218,7 @@ public static class RequestDocumentPdf
                 for (var index = 0; index < group.Rows.Count; index++)
                 {
                     var row = group.Rows[index];
-                    table.Cell().Element(BodyCell).Text(index == 0 ? group.Label : string.Empty).SemiBold();
+                    table.Cell().Element(RoleCell).Text(index == 0 ? group.Label : string.Empty).SemiBold();
                     table.Cell().Element(BodyCell).Text(row.Name);
 
                     table.Cell().Element(BodyCell).Column(cell =>
@@ -231,20 +256,29 @@ public static class RequestDocumentPdf
         });
     }
 
-    private static void BuildSection(ColumnDescriptor column, string title, Action<ColumnDescriptor> body)
+    private static void BuildSectionRow(ColumnDescriptor column, string title, Action<ColumnDescriptor> body)
     {
-        column.Item().PaddingTop(5).Column(section =>
+        column.Item().Table(table =>
         {
-            section.Spacing(2);
-            section.Item().Text(title).SemiBold().FontSize(10);
-            body(section);
+            table.ColumnsDefinition(columns =>
+            {
+                columns.ConstantColumn(96);
+                columns.RelativeColumn();
+            });
+
+            table.Cell().Element(SectionLabelCell).Text(title).SemiBold().FontSize(9.5f);
+            table.Cell().Element(SectionBodyCell).Column(cell =>
+            {
+                cell.Spacing(2);
+                body(cell);
+            });
         });
     }
 
     private static IContainer HeaderCell(IContainer container) => container
         .Border(0.6f)
-        .BorderColor(Colors.Grey.Medium)
-        .Background(Colors.Grey.Lighten3)
+        .BorderColor(FormBorder)
+        .Background(HeaderFill)
         .PaddingVertical(4)
         .PaddingHorizontal(3)
         .AlignCenter()
@@ -252,10 +286,43 @@ public static class RequestDocumentPdf
 
     private static IContainer BodyCell(IContainer container) => container
         .Border(0.6f)
-        .BorderColor(Colors.Grey.Medium)
+        .BorderColor(FormBorder)
         .PaddingVertical(3)
         .PaddingHorizontal(3)
         .AlignMiddle();
+
+    private static IContainer RoleCell(IContainer container) => container
+        .Border(0.6f)
+        .BorderColor(FormBorder)
+        .Background(RoleFill)
+        .PaddingVertical(3)
+        .PaddingHorizontal(3)
+        .AlignCenter()
+        .AlignMiddle();
+
+    private static IContainer SectionLabelCell(IContainer container) => container
+        .Border(0.6f)
+        .BorderColor(FormBorder)
+        .Background(SectionLabelFill)
+        .PaddingVertical(6)
+        .PaddingHorizontal(6)
+        .AlignCenter()
+        .AlignMiddle();
+
+    private static IContainer SectionBodyCell(IContainer container) => container
+        .Border(0.6f)
+        .BorderColor(FormBorder)
+        .Background(SectionFill)
+        .PaddingVertical(6)
+        .PaddingHorizontal(8);
+
+    private static IContainer BodyBox(IContainer container) => container
+        .BorderLeft(0.6f)
+        .BorderRight(0.6f)
+        .BorderBottom(0.6f)
+        .BorderColor(FormBorder)
+        .MinHeight(160, Unit.Point)
+        .Padding(12);
 
     // ————— داده‌ها —————
 

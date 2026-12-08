@@ -114,6 +114,10 @@ export class ApiService {
     return this.http.get<RequestDetail>(`${API_BASE}/requests/${id}`);
   }
 
+  requestDocumentPdf(id: string) {
+    return this.http.get(`${API_BASE}/requests/${id}/document.pdf`, { responseType: 'blob' });
+  }
+
   createRequest(payload: {
     kind: string;
     applicantType: string;

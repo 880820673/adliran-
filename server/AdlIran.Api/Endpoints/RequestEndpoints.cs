@@ -1,3 +1,4 @@
+using AdlIran.Api.Documents;
 using AdlIran.Api.Extensions;
 using AdlIran.Application.Contracts;
 using AdlIran.Application.Services;
@@ -15,6 +16,13 @@ public static class RequestEndpoints
 
         group.MapGet("/{id:guid}", async (Guid id, HttpContext context, RequestService requests, CancellationToken cancellationToken) =>
             Results.Ok(await requests.GetRequestAsync(id, context.User.GetUserId(), context.User.IsManager(), cancellationToken)));
+
+        group.MapGet("/{id:guid}/document.pdf", async (Guid id, HttpContext context, RequestService requests, CancellationToken cancellationToken) =>
+        {
+            var detail = await requests.GetRequestAsync(id, context.User.GetUserId(), context.User.IsManager(), cancellationToken);
+            var pdf = RequestDocumentPdf.Build(detail);
+            return Results.File(pdf, "application/pdf", $"{detail.TrackingCode}.pdf");
+        });
 
         group.MapPost("", async (CreateRequestDto request, HttpContext context, RequestService requests, CancellationToken cancellationToken) =>
             Results.Ok(await requests.CreateRequestAsync(request, context.User.GetUserId(), context.User.Identity?.Name, cancellationToken)));

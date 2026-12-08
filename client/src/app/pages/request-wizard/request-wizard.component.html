@@ -1013,7 +1013,7 @@
 
       @if (step() === 4) {
         @if (requestId(); as rid) {
-          <app-petition-document [requestId]="rid" />
+          <app-request-pdf [requestId]="rid" />
         }
 
         @if (previewEditable()) {

@@ -1,0 +1,72 @@
+<div class="pdf-viewer">
+  <div class="pdf-viewer__toolbar">
+    <span class="pdf-viewer__status">
+      <app-icon name="file-text" [size]="15" />
+      @if (loading()) {
+        در حال آماده‌سازی PDF…
+      } @else if (error()) {
+        خطا در نمایش سند
+      } @else {
+        {{ pageCount() }} صفحه
+      }
+    </span>
+
+    <div class="pdf-viewer__actions">
+      <button
+        type="button"
+        class="pdf-viewer__btn"
+        (click)="zoomOut()"
+        [disabled]="zoom() <= 0.5"
+        aria-label="کوچک‌نمایی"
+        title="کوچک‌نمایی"
+      >
+        <span class="pdf-viewer__glyph" aria-hidden="true">−</span>
+      </button>
+      <button
+        type="button"
+        class="pdf-viewer__zoom"
+        (click)="zoomReset()"
+        title="اندازهٔ اصلی"
+      >
+        {{ zoomPercent() }}٪
+      </button>
+      <button
+        type="button"
+        class="pdf-viewer__btn"
+        (click)="zoomIn()"
+        [disabled]="zoom() >= 3"
+        aria-label="بزرگ‌نمایی"
+        title="بزرگ‌نمایی"
+      >
+        <app-icon name="plus" [size]="14" />
+      </button>
+
+      @if (blobUrl(); as url) {
+        <a class="pdf-viewer__download" [href]="url" [download]="fileName()" title="دانلود PDF">
+          <app-icon name="download" [size]="14" />
+          دانلود
+        </a>
+        <a class="pdf-viewer__open" [href]="url" target="_blank" rel="noopener" title="باز کردن در تب جدید">
+          <app-icon name="external-link" [size]="14" />
+        </a>
+      }
+    </div>
+  </div>
+
+  <div class="pdf-viewer__stage">
+    @if (loading()) {
+      <div class="pdf-viewer__placeholder">
+        <span class="pdf-viewer__spinner" aria-hidden="true"></span>
+        <p>در حال ساخت پیش‌نمایش PDF سند…</p>
+      </div>
+    } @else if (error()) {
+      <div class="pdf-viewer__placeholder pdf-viewer__placeholder--error">
+        <app-icon name="alert-triangle" [size]="22" />
+        <p>{{ error() }}</p>
+        <button type="button" class="btn btn--ghost" (click)="retry()">تلاش دوباره</button>
+      </div>
+    }
+
+    <div #pagesHost class="pdf-viewer__pages" [class.pdf-viewer__pages--hidden]="loading() || !!error()"></div>
+  </div>
+</div>

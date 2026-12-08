@@ -37,7 +37,7 @@ import { ContactModalComponent } from '../../shared/contact-modal.component';
 import { IconComponent } from '../../shared/icon.component';
 import { SimpleEditorComponent } from '../../shared/simple-editor.component';
 import { FaNumberPipe } from '../../shared/pipes';
-import { PetitionDocumentComponent } from '../../shared/petition-document.component';
+import { RequestPdfComponent } from '../../shared/request-pdf.component';
 import { RequestDetailComponent } from '../request-detail/request-detail.component';
 
 export interface PartyDraft {
@@ -167,7 +167,7 @@ function emptyParty(role: 'Defendant' | 'Witness'): PartyDraft {
 
 @Component({
   selector: 'app-request-wizard',
-  imports: [ReactiveFormsModule, ContactModalComponent, IconComponent, FaNumberPipe, RequestDetailComponent, SimpleEditorComponent, PetitionDocumentComponent],
+  imports: [ReactiveFormsModule, ContactModalComponent, IconComponent, FaNumberPipe, RequestDetailComponent, SimpleEditorComponent, RequestPdfComponent],
   templateUrl: './request-wizard.component.html',
   styleUrl: './request-wizard.component.scss',
 })

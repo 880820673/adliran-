@@ -113,10 +113,10 @@ export interface AgentDraft {
   plaintiffNationalCodes: string[];
 }
 
-/** مدرک اجباری هر وکیل/نماینده/قیم یا هر خواسته در مرحلهٔ ضمائم. */
+/** مدرک اجباری هر سند، وکیل/نماینده/قیم یا هر خواسته در مرحلهٔ ضمائم. */
 export interface RequiredDocSlot {
   key: string;
-  group: 'agent' | 'claim';
+  group: 'kind' | 'agent' | 'claim';
   role?: AgentDraft['role'];
   roleLabel: string;
   title: string;
@@ -588,9 +588,17 @@ export class RequestWizardComponent implements OnInit {
   );
 
   /** اگر خواهان حقوقی (یا نمایندهٔ ثبت‌شده) نباشد، مرحلهٔ نماینده کاملاً حذف می‌شود. */
-  readonly hasRepresentativeStep = computed(
-    () => this.legalPlaintiffs().length > 0 || this.representativeAgents().length > 0,
-  );
+  readonly hasRepresentativeStep = computed(() => {
+    // اگر قبلاً نماینده‌ای ثبت شده باشد، مرحله پنهان نمی‌شود.
+    if (this.representativeAgents().length > 0) return true;
+    // اگر خود درخواست‌کننده با سمت «نماینده» ثبت شده باشد، مرحله لازم است.
+    if (this.request()?.applicantType === 'Representative') return true;
+    // در غیر این صورت فقط وقتی صاحب درخواست شخص حقوقی باشد.
+    return this.legalPlaintiffs().length > 0;
+  });
+
+  /** اتصال وکیل/نماینده/قیم به خواهان‌ها فقط وقتی معنا دارد که خواهانی وجود داشته باشد. */
+  readonly agentLinkToPlaintiffs = computed(() => this.plaintiffs().length > 0);
 
   /** گزینه‌های انتخاب خواهان در فرم وکیل/نماینده/قیم. */
   readonly agentPlaintiffOptions = computed(() =>
@@ -602,6 +610,22 @@ export class RequestWizardComponent implements OnInit {
   /** برای هر وکیل/نماینده/قیم و هر منضم خواسته، یک مدرک با عنوان مشخص در ضمائم لازم است. */
   readonly requiredDocSlots = computed<RequiredDocSlot[]>(() => {
     const attachments = this.attachments();
+
+    // مدرک اجباری خود سند: در لایحه، رای دادگاه.
+    const kindSlots: RequiredDocSlot[] =
+      this.kind() === 'Layeh'
+        ? [
+            {
+              key: 'kind-layeh-judgment',
+              group: 'kind',
+              roleLabel: 'لایحه',
+              title: 'رای دادگاه',
+              attachment:
+                attachments.find((item) => (item.title ?? '').trim() === 'رای دادگاه') ?? null,
+            },
+          ]
+        : [];
+
     const agentSlots: RequiredDocSlot[] = this.agents().map((agent, index) => {
       const roleLabel =
         agent.role === 'Lawyer' ? 'وکیل' : agent.role === 'Representative' ? 'نماینده' : 'قیم';
@@ -640,7 +664,7 @@ export class RequestWizardComponent implements OnInit {
       }),
     );
 
-    return [...agentSlots, ...claimSlots];
+    return [...kindSlots, ...agentSlots, ...claimSlots];
   });
 
   /** ضمائم عمومی (به‌جز مدارک اجباری وکیل/نماینده/قیم). */
@@ -714,8 +738,9 @@ export class RequestWizardComponent implements OnInit {
   });
 
   readonly contentForm = this.fb.nonNullable.group({
-    subject: ['', Validators.required],
-    content: ['', Validators.required],
+    // در لایحه، موضوع و متن اختیاری‌اند؛ در بقیهٔ اسناد در validateStepThree بررسی می‌شوند.
+    subject: [''],
+    content: [''],
   });
 
   readonly kindLabel = computed(
@@ -1505,14 +1530,16 @@ export class RequestWizardComponent implements OnInit {
   }
 
   private validateStepThree(): boolean {
-    if (this.contentForm.invalid) {
-      this.toast.error('موضوع و محتوای درخواست را تکمیل کنید.');
-      return false;
-    }
+    if (this.kind() !== 'Layeh') {
+      if (!this.contentForm.controls.subject.value.trim()) {
+        this.toast.error('موضوع درخواست را تکمیل کنید.');
+        return false;
+      }
 
-    if (!this.contentText()) {
-      this.toast.error('متن درخواست را وارد کنید.');
-      return false;
+      if (!this.contentText().trim()) {
+        this.toast.error('متن درخواست را وارد کنید.');
+        return false;
+      }
     }
 
     if (this.contentLength() > this.maxContentLength()) {
@@ -1859,7 +1886,7 @@ export class RequestWizardComponent implements OnInit {
   }
 
   private seedPlaintiffs() {
-    if (this.kind() === 'Layeh') return;
+    // در لایحه، ارائه‌دهنده همان کاربر است و باید در سند ثبت شود.
     const user = this.auth.user();
     if (!user?.nationalCode) return;
     this.plaintiffs.set([
@@ -2111,7 +2138,7 @@ export class RequestWizardComponent implements OnInit {
       this.toast.error('کد ملی باید ۱۰ رقم باشد.');
       return;
     }
-    if (!value.forAllPlaintiffs && !value.plaintiffNationalCodes.length) {
+    if (this.agentLinkToPlaintiffs() && !value.forAllPlaintiffs && !value.plaintiffNationalCodes.length) {
       this.toast.error('مشخص کنید این مورد برای کدام خواهان‌هاست.');
       return;
     }
@@ -2124,7 +2151,7 @@ export class RequestWizardComponent implements OnInit {
       mobile: value.mobile.trim(),
       licenseNumber: value.licenseNumber.trim(),
       relation: value.relation.trim(),
-      forAllPlaintiffs: value.forAllPlaintiffs,
+      forAllPlaintiffs: this.agentLinkToPlaintiffs() ? value.forAllPlaintiffs : true,
       plaintiffNationalCodes: value.forAllPlaintiffs ? [] : value.plaintiffNationalCodes,
     };
 

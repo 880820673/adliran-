@@ -834,10 +834,35 @@
             </div>
 
             <div class="form-block__body">
+              @if (kind() === 'Layeh' || kind() === 'Ekharnameh') {
+                <div class="form-row">
+                  <label class="form-row__label">
+                    موضوع
+                    @if (kind() === 'Layeh') {
+                      <small class="form-row__optional">(اختیاری)</small>
+                    } @else {
+                      <span class="req">*</span>
+                    }
+                  </label>
+                  <div class="form-row__control">
+                    <select class="select" formControlName="subject">
+                      <option value="">انتخاب موضوع</option>
+                      @for (option of subjectOptions(); track option) {
+                        <option [value]="option">{{ option }}</option>
+                      }
+                    </select>
+                  </div>
+                </div>
+              }
+
               <div class="form-row form-row--stack">
                 <label class="form-row__label">
                   محتوای درخواست
-                  <span class="req">*</span>
+                  @if (kind() !== 'Layeh') {
+                    <span class="req">*</span>
+                  } @else {
+                    <small class="form-row__optional">(اختیاری)</small>
+                  }
                 </label>
                 <div class="form-row__control">
                   <app-simple-editor
@@ -996,10 +1021,10 @@
               @if (requiredDocSlots().length) {
                 <div class="required-docs">
                   <div class="required-docs__head">
-                    <strong>مدارک اجباری وکیل / نماینده / قیم / خواسته‌ها</strong>
+                    <strong>مدارک اجباری</strong>
                     <small>
-                      برای هر وکیل، نماینده، قیم و هر منضم خواسته باید یک مدرک با عنوان مشخص
-                      ضمیمه شود؛ بدون آن ثبت ضمائم انجام نمی‌شود.
+                      برای هر مورد باید یک فایل با همان عنوان ضمیمه شود؛ بدون آن ثبت ضمائم
+                      انجام نمی‌شود.
                     </small>
                   </div>
 
@@ -1645,8 +1670,9 @@
           </div>
         }
 
-        <div class="form-row">
-          <label class="form-row__label">برای کدام خواهان‌ها؟</label>
+        @if (agentLinkToPlaintiffs()) {
+          <div class="form-row">
+            <label class="form-row__label">برای کدام خواهان‌ها؟</label>
           <div class="form-row__control">
             <label class="checkbox">
               <input type="checkbox" formControlName="forAllPlaintiffs" (change)="onAllPlaintiffsChange()" />
@@ -1687,6 +1713,7 @@
             </div>
           </div>
         </div>
+        }
       </div>
 
       <div class="modal-card__foot">

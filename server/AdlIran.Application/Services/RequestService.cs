@@ -171,7 +171,8 @@ public class RequestService(IApplicationDbContext db, BaleNotificationService no
             throw AppErrors.BadRequest("این درخواست دیگر قابل ویرایش نیست.");
         }
 
-        if (string.IsNullOrWhiteSpace(request.Subject) || string.IsNullOrWhiteSpace(request.Content))
+        if (entity.Kind != RequestKind.Layeh &&
+            (string.IsNullOrWhiteSpace(request.Subject) || string.IsNullOrWhiteSpace(request.Content)))
         {
             throw AppErrors.BadRequest("موضوع و محتوای درخواست الزامی است.");
         }
@@ -576,7 +577,8 @@ public class RequestService(IApplicationDbContext db, BaleNotificationService no
             throw AppErrors.BadRequest("این درخواست در وضعیت نیازمند ویرایش نیست.");
         }
 
-        if (string.IsNullOrWhiteSpace(entity.Subject) || string.IsNullOrWhiteSpace(entity.Content))
+        if (entity.Kind != RequestKind.Layeh &&
+            (string.IsNullOrWhiteSpace(entity.Subject) || string.IsNullOrWhiteSpace(entity.Content)))
         {
             throw AppErrors.BadRequest("موضوع و محتوای درخواست را تکمیل کنید.");
         }
@@ -778,7 +780,9 @@ public class RequestService(IApplicationDbContext db, BaleNotificationService no
 
     private static void ValidateReadyToSubmit(Request request)
     {
-        if (string.IsNullOrWhiteSpace(request.Subject) || string.IsNullOrWhiteSpace(request.Content))
+        // در لایحه، موضوع و متن اختیاری‌اند؛ اطلاعات پرونده اجباری است.
+        if (request.Kind != RequestKind.Layeh &&
+            (string.IsNullOrWhiteSpace(request.Subject) || string.IsNullOrWhiteSpace(request.Content)))
         {
             throw AppErrors.BadRequest("موضوع و محتوای درخواست را تکمیل کنید.");
         }
@@ -808,6 +812,13 @@ public class RequestService(IApplicationDbContext db, BaleNotificationService no
                 if (info.ProvinceId is null || info.CityId is null || string.IsNullOrWhiteSpace(info.CourtName))
                 {
                     throw AppErrors.BadRequest("استان، شهر و مرجع قضایی پرونده را انتخاب کنید.");
+                }
+
+                if (!request.Attachments.Any(a =>
+                        a.Attachment is not null &&
+                        (a.Attachment.Title ?? string.Empty).Trim() == "رای دادگاه"))
+                {
+                    throw AppErrors.BadRequest("مدرک «رای دادگاه» را در ضمائم بارگذاری کنید.");
                 }
 
                 break;

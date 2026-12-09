@@ -88,10 +88,46 @@ public static class RequestDocumentPdf
                         // ————— مشخصات طرفین —————
                         BuildParties(form, request);
 
+                        // ————— مشخصات پرونده (فقط لایحه) —————
+                        if (request.Kind == "Layeh" && request.CaseInfo is { } layehCase)
+                        {
+                            BuildSectionRow(form, "مشخصات پرونده", builder =>
+                            {
+                                if (!string.IsNullOrWhiteSpace(layehCase.CaseNumber))
+                                {
+                                    builder.Item().Text(
+                                        $"شماره پرونده: {layehCase.CaseNumber} — ردیف فرعی: {layehCase.CaseSubRow}");
+                                }
+
+                                if (!string.IsNullOrWhiteSpace(layehCase.ArchiveNumber))
+                                {
+                                    builder.Item().Text($"شماره بایگانی: {layehCase.ArchiveNumber}");
+                                }
+
+                                var place = string.Join("، ", new[] { layehCase.ProvinceName, layehCase.CityName }
+                                    .Where(value => !string.IsNullOrWhiteSpace(value)));
+                                if (place.Length > 0)
+                                {
+                                    builder.Item().Text($"محل: {place}");
+                                }
+
+                                if (!string.IsNullOrWhiteSpace(layehCase.CourtName))
+                                {
+                                    builder.Item().Text($"مرجع قضایی: {layehCase.CourtName}");
+                                }
+                            });
+                        }
+
                         // ————— خواسته‌ها —————
-                        BuildSectionRow(form, "تعیین خواسته‌های آن", builder =>
+                        BuildSectionRow(form, request.Kind == "Layeh" ? "موضوع لایحه" : "تعیین خواسته‌های آن", builder =>
                         {
                             var claims = BuildClaims(request);
+                            if (request.Kind == "Layeh" && claims.Count == 1 && claims[0] == "خواسته‌ای ثبت نشده است.")
+                            {
+                                builder.Item().Text("—");
+                                return;
+                            }
+
                             for (var index = 0; index < claims.Count; index++)
                             {
                                 var number = ToPersianDigits((index + 1).ToString(CultureInfo.InvariantCulture));
@@ -104,7 +140,10 @@ public static class RequestDocumentPdf
                         });
 
                         // ————— دلایل و مستندات —————
-                        BuildSectionRow(form, "دلایل و مستندات دادخواست", builder =>
+                        BuildSectionRow(
+                            form,
+                            request.Kind == "Dadkhast" ? "دلایل و مستندات دادخواست" : "دلایل و مستندات",
+                            builder =>
                         {
                             foreach (var reason in BuildReasons(request))
                             {
@@ -334,6 +373,22 @@ public static class RequestDocumentPdf
     private static List<PartyGroup> BuildPartyGroups(RequestDetailDto request)
     {
         var plaintiffs = BuildPartyRows(request, "Plaintiff");
+
+        // در لایحه، ارائه‌دهنده همان کاربر است؛ اگر طرفی ذخیره نشده باشد از مشخصات کاربر پر می‌شود.
+        if (request.Kind == "Layeh" && plaintiffs.Count == 0)
+        {
+            plaintiffs.Add(new PartyRow(
+                FirstNonEmpty(request.Citizen.FirstName) ?? "—",
+                FirstNonEmpty(request.Citizen.LastName) ?? "—",
+                FirstNonEmpty(request.Citizen.NationalCode) ?? string.Empty,
+                "کد ملی",
+                FirstNonEmpty(request.Citizen.Mobile) ?? string.Empty,
+                FirstNonEmpty(request.Citizen.FatherName) ?? "—",
+                "—",
+                FirstNonEmpty(request.Citizen.Address) ?? "—",
+                null));
+        }
+
         var plaintiffNames = plaintiffs
             .Select(row => $"{row.Name} {row.Family}".Trim())
             .Where(name => name.Length > 0 && name != "—")
@@ -346,7 +401,9 @@ public static class RequestDocumentPdf
             new("وکیل", BuildAgentRows(request, "Lawyer", "به وکالت", plaintiffs, plaintiffNames)),
             new("نماینده", BuildAgentRows(request, "Representative", "به نمایندگی", plaintiffs, plaintiffNames)),
             new("قیم", BuildAgentRows(request, "Guardian", "به قیمومت", plaintiffs, plaintiffNames)),
-        };
+        }
+        .Where(group => request.Kind != "Layeh" || group.Rows.Count > 0)
+        .ToList();
     }
 
     private static string PlaintiffLabel(string? kind) => kind switch

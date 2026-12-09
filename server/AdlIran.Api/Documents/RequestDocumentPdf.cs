@@ -549,6 +549,21 @@ public static class RequestDocumentPdf
             reasons.Add(FirstNonEmpty(attachment.Title, attachment.FileName) ?? "پیوست");
         }
 
+        foreach (var witness in request.Parties.Where(p => p.Role == "Witness"))
+        {
+            var name = string.Join(" ", new[] { witness.FirstName, witness.LastName }
+                .Where(part => !string.IsNullOrWhiteSpace(part)));
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                name = witness.DisplayName;
+            }
+
+            var code = string.IsNullOrWhiteSpace(witness.NationalCode)
+                ? string.Empty
+                : $" — کد ملی {witness.NationalCode}";
+            reasons.Add($"گواه: {name}{code}");
+        }
+
         if (!string.IsNullOrWhiteSpace(request.OtherDocuments))
         {
             foreach (var part in request.OtherDocuments.Split(new[] { '\n', '،', '؛', ';' }, StringSplitOptions.RemoveEmptyEntries))

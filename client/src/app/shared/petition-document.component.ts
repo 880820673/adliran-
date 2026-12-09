@@ -78,6 +78,7 @@ export class PetitionDocumentComponent {
     return rows;
   });
   readonly defendants = computed(() => this.partyRows('Defendant'));
+  readonly witnesses = computed(() => this.partyRows('Witness'));
   readonly lawyers = computed(() => this.agentRows('Lawyer'));
   readonly representatives = computed(() => this.agentRows('Representative'));
   readonly guardians = computed(() => this.agentRows('Guardian'));
@@ -145,9 +146,9 @@ export class PetitionDocumentComponent {
     this.request()?.kind === 'Layeh' ? 'موضوع لایحه' : 'تعیین خواسته‌های آن',
   );
 
-  /** عنوان بخش دلایل؛ در لایحه «دلایل و مستندات» است. */
+  /** عنوان بخش دلایل؛ هم‌راستا با PDF (فقط دادخواست پسوند دارد). */
   readonly reasonsLabel = computed(() =>
-    this.request()?.kind === 'Layeh' ? 'دلایل و مستندات' : 'دلایل و مستندات دادخواست',
+    this.request()?.kind === 'Dadkhast' ? 'دلایل و مستندات دادخواست' : 'دلایل و مستندات',
   );
 
   /** مشخصات پروندهٔ مرتبط؛ فقط لایحه این بخش را دارد. */
@@ -204,6 +205,12 @@ export class PetitionDocumentComponent {
         url: this.api.fileUrl(file.url),
         isImage: file.contentType?.startsWith('image/') || this.isImageUrl(file.fileName),
       });
+    }
+    // گواهان و مطلعان در سند، بخشی از دلایل شمرده می‌شوند.
+    for (const witness of this.witnesses()) {
+      const name = `${witness.name} ${witness.family}`.trim().replace(/^—\s*/, '');
+      const code = witness.nationalCode ? ` — ${witness.codeLabel} ${witness.nationalCode}` : '';
+      items.push({ text: `گواه: ${name || 'بدون نام'}${code}` });
     }
     if (req.otherDocuments) {
       for (const part of req.otherDocuments.split(/[\n،؛;]+/)) {

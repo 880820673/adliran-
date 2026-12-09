@@ -1542,7 +1542,7 @@
           <div class="form-row__control">
             <select class="select" formControlName="subject">
               <option value="">انتخاب موضوع</option>
-              @for (subject of crimeSubjects; track subject) {
+              @for (subject of complaintSubjectOptions(); track subject) {
                 <option [value]="subject">{{ subject }}</option>
               }
             </select>

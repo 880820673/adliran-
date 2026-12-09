@@ -494,17 +494,29 @@ export class RequestWizardComponent implements OnInit {
         return 'خوانده';
     }
   });
+  /** فهرست موضوع‌های مدیریتی؛ اگر برای این نوع سند موضوعی تعریف نشده باشد، فهرست پیش‌فرض استفاده می‌شود. */
+  private adminSubjects(): string[] {
+    return this.claimSubjects().map((subject) => subject.title);
+  }
+
   readonly subjectOptions = computed(() => {
+    const admin = this.adminSubjects();
+    if (admin.length) return admin;
+
     switch (this.kind()) {
       case 'Layeh':
         return LAYEH_SUBJECTS;
-      case 'Dadkhast':
-        return this.claimSubjects().map((subject) => subject.title);
       case 'Shekvaieh':
         return CRIME_SUBJECTS;
       default:
         return this.lookups()?.subjects.map((s) => s.title) ?? [];
     }
+  });
+
+  /** موضوع‌های مودال شکایت؛ اول از فهرست مدیریتی، بعد فهرست ثابت جرایم. */
+  readonly complaintSubjectOptions = computed(() => {
+    const admin = this.adminSubjects();
+    return admin.length ? admin : CRIME_SUBJECTS;
   });
 
   readonly step2Title = computed(() => {

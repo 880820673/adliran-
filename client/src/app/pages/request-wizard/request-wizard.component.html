@@ -505,7 +505,7 @@
         </div>
       }
 
-      @if (step() === 3 && step3View() === 'parties') {
+      @if (step() === 3 && step3View() === 'parties' && !focusAttachments()) {
         <header class="workbench__head">
           <span class="workbench__eyebrow">ثبت پرونده · {{ documentTitle() }}</span>
           <h1>{{ step3PartyTitle() }}</h1>
@@ -661,7 +661,7 @@
         </div>
       }
 
-      @if (step() === 3 && step3View() === 'lawyer') {
+      @if (step() === 3 && step3View() === 'lawyer' && !focusAttachments()) {
         <header class="workbench__head">
           <span class="workbench__eyebrow">ثبت پرونده · {{ documentTitle() }}</span>
           <h1>وکیل</h1>
@@ -734,7 +734,7 @@
         </div>
       }
 
-      @if (step() === 3 && step3View() === 'representative') {
+      @if (step() === 3 && step3View() === 'representative' && !focusAttachments()) {
         <header class="workbench__head">
           <span class="workbench__eyebrow">ثبت پرونده · {{ documentTitle() }}</span>
           <h1>نماینده</h1>
@@ -807,7 +807,7 @@
         </div>
       }
 
-      @if (step() === 3 && step3View() === 'guardian') {
+      @if (step() === 3 && step3View() === 'guardian' && !focusAttachments()) {
         <header class="workbench__head">
           <span class="workbench__eyebrow">ثبت پرونده · {{ documentTitle() }}</span>
           <h1>قیم</h1>

@@ -827,7 +827,8 @@ export class RequestWizardComponent implements OnInit {
 
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
       if (this.route.snapshot.paramMap.get('id') && this.step() === 3) {
-        const focus = params.get('focus') === 'attachments';
+        const s3 = params.get('s3');
+        const focus = params.get('focus') === 'attachments' && !s3;
         this.focusAttachments.set(focus);
         if (focus) {
           this.stage2View.set(params.get('s2') === 'files' ? 'files' : 'witnesses');

@@ -403,6 +403,8 @@ public static class RequestDocumentPdf
             new("قیم", BuildAgentRows(request, "Guardian", "به قیمومت", plaintiffs, plaintiffNames)),
         }
         .Where(group => request.Kind != "Layeh" || group.Rows.Count > 0)
+        // ردیف وکیل/نماینده/قیم فقط وقتی نمایش داده می‌شود که واقعاً ثبت شده باشد.
+        .Where(group => group.Rows.Count > 0 || (group.Label != "وکیل" && group.Label != "نماینده" && group.Label != "قیم"))
         .ToList();
     }
 

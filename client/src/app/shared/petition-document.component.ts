@@ -91,12 +91,20 @@ export class PetitionDocumentComponent {
       { key: 'guardian', label: 'قیم', rows: this.guardians() },
     ];
 
-    // لایحه خوانده ندارد و ردیف‌های خالی وکیل/نماینده/قیم در آن نمایش داده نمی‌شوند.
-    // در دادخواست، اظهارنامه و شکوائیه، همهٔ ردیف‌ها مثل فرم رسمی نمایش داده می‌شوند.
+    // ردیف‌های خالی وکیل/نماینده/قیم در هیچ سندی نمایش داده نمی‌شوند.
+    // لایحه علاوه بر آن، خوانده هم ندارد.
     const kind = this.request()?.kind;
-    if (kind !== 'Layeh') return groups;
-
-    return groups.filter((group) => group.key !== 'defendant' && group.rows.length > 0);
+    return groups.filter((group) => {
+      if (kind === 'Layeh' && group.key === 'defendant') return false;
+      if (
+        group.key === 'lawyer' ||
+        group.key === 'representative' ||
+        group.key === 'guardian'
+      ) {
+        return group.rows.length > 0;
+      }
+      return true;
+    });
 
     return groups;
   });

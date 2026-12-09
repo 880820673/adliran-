@@ -1,0 +1,247 @@
+<div class="lp">
+  <header class="lp-top">
+    <div class="lp-top__inner">
+      <a class="lp-brand" routerLink="/" aria-label="عدل برتر">
+        <app-logo />
+      </a>
+
+      <nav class="lp-nav" aria-label="منوی اصلی">
+        <a href="#services">خدمات</a>
+        <a href="#steps">مراحل ثبت</a>
+        <a href="#why">چرا عدل برتر</a>
+        <a href="#faq">سوالات</a>
+      </nav>
+
+      <div class="lp-top__actions">
+        @if (loggedIn()) {
+          <a class="lp-btn lp-btn--ghost" [routerLink]="homeLink()">داشبورد</a>
+        } @else {
+          <a class="lp-btn lp-btn--ghost" routerLink="/login">ورود</a>
+        }
+        <a class="lp-btn lp-btn--gold" routerLink="/login">ثبت درخواست</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="lp-hero">
+      <div class="lp-hero__glow" aria-hidden="true"></div>
+      <div class="lp-wrap lp-hero__grid">
+        <div class="lp-hero__copy">
+          <span class="lp-pill">
+            <app-icon name="shield-check" [size]="14" />
+            سامانهٔ خدمات قضایی آنلاین
+          </span>
+
+          <h1>
+            سند قضایی‌تان را
+            <span class="lp-hero__accent">آنلاین</span>
+            بنویسید، بفرستید، امضا کنید
+          </h1>
+
+          <p class="lp-hero__lead">
+            دادخواست، اظهارنامه، لایحه و شکوائیه را در چند گام راهنما تکمیل کنید؛ دفتر قضایی بررسی می‌کند و سند
+            نهایی آمادهٔ چاپ به شما تحویل داده می‌شود.
+          </p>
+
+          <div class="lp-hero__actions">
+            <a class="lp-btn lp-btn--gold lp-btn--lg" routerLink="/login">
+              شروع ثبت درخواست
+              <app-icon name="arrow-left" [size]="16" />
+            </a>
+            <a class="lp-btn lp-btn--outline lp-btn--lg" routerLink="/login">ورود به حساب</a>
+          </div>
+
+          <ul class="lp-hero__trust">
+            <li><app-icon name="file-signature" [size]="15" /> امضای دیجیتال</li>
+            <li><app-icon name="credit-card" [size]="15" /> پرداخت امن</li>
+            <li><app-icon name="clock" [size]="15" /> پیگیری لحظه‌ای</li>
+          </ul>
+        </div>
+
+        <div class="lp-mock" aria-hidden="true">
+          <div class="lp-mock__card">
+            <div class="lp-mock__head">
+              <span class="lp-mock__dots"><i></i><i></i><i></i></span>
+              <span>پیش‌نمایش دادخواست</span>
+            </div>
+
+            <div class="lp-mock__steps">
+              <span class="is-done">۱ اسناد</span>
+              <span class="is-done">۲ خواهان</span>
+              <span class="is-active">۳ خواسته</span>
+              <span>۴ شرح</span>
+            </div>
+
+            <div class="lp-mock__body">
+              <div class="lp-mock__row"><span class="lp-mock__label">خواهان</span><span class="lp-mock__line"></span></div>
+              <div class="lp-mock__row"><span class="lp-mock__label">خوانده</span><span class="lp-mock__line lp-mock__line--short"></span></div>
+              <div class="lp-mock__row"><span class="lp-mock__label">خواسته</span><span class="lp-mock__line"></span></div>
+              <div class="lp-mock__text">
+                <i></i><i></i><i class="is-short"></i>
+              </div>
+            </div>
+
+            <div class="lp-mock__foot">
+              <span class="lp-mock__stamp"><app-icon name="check" [size]="12" /> تأیید دفتر قضایی</span>
+              <span class="lp-mock__sign">امضای دیجیتال</span>
+            </div>
+          </div>
+
+          <span class="lp-float lp-float--top"><app-icon name="shield-check" [size]="14" /> بررسی کارشناس</span>
+          <span class="lp-float lp-float--bottom"><app-icon name="check-circle" [size]="14" /> سند آمادهٔ چاپ</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="lp-services" id="services">
+      <div class="lp-wrap">
+        <header class="lp-section-head">
+          <span class="lp-eyebrow">خدمات</span>
+          <h2>هر سندی که لازم دارید، در یک سامانه</h2>
+          <p>از انتخاب نوع سند تا امضا و دریافت نسخهٔ نهایی، همهٔ گام‌ها اینجاست.</p>
+        </header>
+
+        <div class="lp-cards">
+          @for (service of services; track service.title) {
+            <a class="lp-card" [routerLink]="service.link ?? '/login'">
+              <span class="lp-card__icon"><app-icon [name]="service.icon" [size]="20" /></span>
+              <h3>{{ service.title }}</h3>
+              <p>{{ service.text }}</p>
+              <span class="lp-card__more">
+                شروع کنید
+                <app-icon name="arrow-left" [size]="14" />
+              </span>
+            </a>
+          }
+        </div>
+      </div>
+    </section>
+
+    <section class="lp-steps" id="steps">
+      <div class="lp-wrap">
+        <header class="lp-section-head lp-section-head--center">
+          <span class="lp-eyebrow">مراحل ثبت</span>
+          <h2>از انتخاب سند تا امضا، چهار گام</h2>
+          <p>در هر گام فقط اطلاعات همان بخش خواسته می‌شود و راهنمای کنار فرم، مسیر را روشن می‌کند.</p>
+        </header>
+
+        <ol class="lp-steps__list">
+          @for (step of steps; track step.num) {
+            <li class="lp-step">
+              <span class="lp-step__num">{{ step.num }}</span>
+              <span class="lp-step__icon"><app-icon [name]="step.icon" [size]="20" /></span>
+              <h3>{{ step.title }}</h3>
+              <p>{{ step.text }}</p>
+            </li>
+          }
+        </ol>
+      </div>
+    </section>
+
+    <section class="lp-why" id="why">
+      <div class="lp-wrap lp-why__grid">
+        <div class="lp-why__copy">
+          <span class="lp-eyebrow">چرا عدل برتر</span>
+          <h2>سندی که دفتر قضایی بدون ایراد می‌پذیرد</h2>
+          <p>
+            فرم‌ها بر اساس رویهٔ دفاتر قضایی طراحی شده‌اند؛ خطاهای رایج پیش از ارسال گرفته می‌شود و همهٔ طرفین،
+            خواسته‌ها و پیوست‌ها در یک ساختار منظم ثبت می‌شوند.
+          </p>
+
+          <ul class="lp-features">
+            @for (feature of features; track feature.title) {
+              <li>
+                <span class="lp-features__icon"><app-icon [name]="feature.icon" [size]="18" /></span>
+                <div>
+                  <strong>{{ feature.title }}</strong>
+                  <span>{{ feature.text }}</span>
+                </div>
+              </li>
+            }
+          </ul>
+        </div>
+
+        <div class="lp-stats">
+          @for (item of stats; track item.label) {
+            <div class="lp-stat">
+              <strong>{{ item.value }}</strong>
+              <span>{{ item.label }}</span>
+            </div>
+          }
+        </div>
+      </div>
+    </section>
+
+    <section class="lp-faq" id="faq">
+      <div class="lp-wrap">
+        <header class="lp-section-head lp-section-head--center">
+          <span class="lp-eyebrow">سوالات متداول</span>
+          <h2>پیش از شروع بدانید</h2>
+        </header>
+
+        <div class="lp-faq__list">
+          @for (faq of faqs; track faq.question) {
+            <details class="lp-faq__item">
+              <summary>
+                {{ faq.question }}
+                <app-icon name="chevron-down" [size]="16" />
+              </summary>
+              <p>{{ faq.answer }}</p>
+            </details>
+          }
+        </div>
+      </div>
+    </section>
+
+    <section class="lp-cta">
+      <div class="lp-wrap lp-cta__inner">
+        <div>
+          <h2>امروز اولین سند خود را ثبت کنید</h2>
+          <p>ثبت‌نام با شمارهٔ همراه انجام می‌شود؛ اطلاعات پرونده را در همان مسیر راهنما تکمیل می‌کنید.</p>
+        </div>
+        <div class="lp-cta__actions">
+          <a class="lp-btn lp-btn--gold lp-btn--lg" routerLink="/login">ثبت‌نام و شروع</a>
+          <a class="lp-btn lp-btn--light lp-btn--lg" routerLink="/login">ورود</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="lp-foot">
+    <div class="lp-wrap lp-foot__grid">
+      <div class="lp-foot__brand">
+        <app-logo [light]="true" />
+        <p>سامانهٔ یکپارچهٔ نگارش، ثبت و پیگیری اسناد قضایی برای شهروندان و دفاتر قضایی.</p>
+      </div>
+
+      <div class="lp-foot__col">
+        <strong>خدمات</strong>
+        <a routerLink="/login">دادخواست</a>
+        <a routerLink="/login">اظهارنامه</a>
+        <a routerLink="/login">لایحه</a>
+        <a routerLink="/login">شکوائیه</a>
+      </div>
+
+      <div class="lp-foot__col">
+        <strong>دسترسی</strong>
+        <a href="#steps">مراحل ثبت</a>
+        <a href="#faq">سوالات متداول</a>
+        <a routerLink="/login">ورود به حساب</a>
+        <a routerLink="/login">ثبت‌نام</a>
+      </div>
+
+      <div class="lp-foot__col">
+        <strong>پشتیبانی</strong>
+        <span class="lp-foot__row"><app-icon name="phone" [size]="14" /> ۰۲۱-۵۸۹۸۳۲۰۰</span>
+        <span class="lp-foot__row"><app-icon name="mail" [size]="14" /> info@adliran.ir</span>
+        <span class="lp-foot__row"><app-icon name="clock" [size]="14" /> پاسخگویی در ساعات کاری</span>
+      </div>
+    </div>
+
+    <div class="lp-wrap lp-foot__bar">
+      <span>© {{ year }} عدل برتر — همهٔ حقوق محفوظ است.</span>
+      <span>طراحی‌شده برای دفاتر قضایی و شهروندان</span>
+    </div>
+  </footer>
+</div>

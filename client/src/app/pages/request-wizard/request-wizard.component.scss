@@ -1091,12 +1091,13 @@
   display: flex;
   align-items: center;
   width: 100%;
-  margin: 4px -16px -14px;
-  padding: 10px 16px;
+  margin: 2px 0 0;
+  padding: 7px 9px;
   border-top: 0;
-  border-radius: 0 0 16px 16px;
+  border-radius: 12px;
   background: #fff;
   gap: 4px;
+  justify-content: center;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -1110,16 +1111,16 @@
   position: relative;
   display: inline-flex;
   flex: 1 1 0;
-  min-width: 104px;
+  min-width: 132px;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  height: 34px;
-  padding: 0 20px 0 26px;
-  padding-inline-start: 20px;
-  padding-inline-end: 26px;
+  gap: 5px;
+  height: 33px;
+  padding: 0 18px 0 22px;
+  padding-inline-start: 18px;
+  padding-inline-end: 22px;
   font-family: inherit;
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 600;
   line-height: 1;
   color: #6b7480;
@@ -1130,11 +1131,11 @@
   border: 0;
   cursor: pointer;
   clip-path: polygon(
-    14px 0,
+    11px 0,
     100% 0,
-    calc(100% - 13px) 50%,
+    calc(100% - 10px) 50%,
     100% 100%,
-    14px 100%,
+    11px 100%,
     0 50%
   );
   transition:
@@ -1144,8 +1145,8 @@
 
 /* گام نخست: لبهٔ راست صاف. */
 .stage-head__substeps button:first-child {
-  padding-inline-start: 16px;
-  clip-path: polygon(100% 0, 100% 100%, 14px 100%, 0 50%, 14px 0);
+  padding-inline-start: 14px;
+  clip-path: polygon(100% 0, 100% 100%, 11px 100%, 0 50%, 11px 0);
 }
 
 .stage-head__dot {

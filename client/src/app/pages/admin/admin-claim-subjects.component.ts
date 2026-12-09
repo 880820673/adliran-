@@ -50,6 +50,9 @@ export class AdminClaimSubjectsComponent implements OnInit {
 
   readonly form = signal<SubjectForm>(emptyForm());
 
+  /** نوع مالی/ملکی و منضمات اجباری فقط در دادخواست معنا دارند. */
+  readonly dadkhastSettings = computed(() => this.form().kinds.includes('Dadkhast'));
+
   readonly kindOptions: { value: RequestKind; label: string }[] = (
     ['Dadkhast', 'Shekvaieh', 'Layeh', 'Ekharnameh'] as RequestKind[]
   ).map((value) => ({ value, label: KIND_LABEL[value] }));
@@ -194,12 +197,13 @@ export class AdminClaimSubjectsComponent implements OnInit {
       return;
     }
 
+    const forDadkhast = form.kinds.includes('Dadkhast');
     const payload = {
       title: form.title.trim(),
-      isFinancial: form.isFinancial,
-      isProperty: form.isProperty,
+      isFinancial: forDadkhast ? form.isFinancial : false,
+      isProperty: forDadkhast ? form.isProperty : false,
       isActive: form.isActive,
-      documents: form.documents,
+      documents: forDadkhast ? form.documents : [],
       kinds: form.kinds,
     };
 

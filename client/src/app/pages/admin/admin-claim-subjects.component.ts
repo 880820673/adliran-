@@ -60,6 +60,22 @@ export class AdminClaimSubjectsComponent implements OnInit {
     return this.items().filter((item) => item.title.includes(term));
   });
 
+  readonly page = signal(1);
+  readonly pageSize = 10;
+
+  readonly totalPages = computed(() => Math.max(1, Math.ceil(this.filtered().length / this.pageSize)));
+
+  readonly paged = computed(() => {
+    const start = (this.page() - 1) * this.pageSize;
+    return this.filtered().slice(start, start + this.pageSize);
+  });
+
+  readonly rangeStart = computed(() =>
+    this.filtered().length === 0 ? 0 : (this.page() - 1) * this.pageSize + 1,
+  );
+
+  readonly rangeEnd = computed(() => Math.min(this.page() * this.pageSize, this.filtered().length));
+
   ngOnInit() {
     this.load();
   }
@@ -69,6 +85,7 @@ export class AdminClaimSubjectsComponent implements OnInit {
     this.api.adminClaimSubjects().subscribe({
       next: (items) => {
         this.items.set(items);
+        this.page.set(Math.min(this.page(), Math.max(1, Math.ceil(items.length / this.pageSize))));
         this.loading.set(false);
       },
       error: () => {
@@ -80,6 +97,16 @@ export class AdminClaimSubjectsComponent implements OnInit {
 
   onSearch(value: string) {
     this.search.set(value);
+    this.page.set(1);
+  }
+
+  goPage(page: number) {
+    this.page.set(Math.min(Math.max(1, page), this.totalPages()));
+  }
+
+  /** فهرست اسناد یک موضوع به‌صورت «دادخواست ، شکوائیه». */
+  kindsLabel(item: ClaimSubject): string {
+    return item.kinds.map((kind) => KIND_LABEL[kind] ?? kind).join(' ، ');
   }
 
   openCreate() {

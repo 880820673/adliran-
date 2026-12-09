@@ -49,18 +49,14 @@
           <span></span>
         </div>
 
-        @for (item of filtered(); track item.id) {
+        @for (item of paged(); track item.id) {
           <div class="subjects-table__row">
             <span class="subject-cell">
               <span class="subject-cell__icon"><app-icon name="clipboard" [size]="16" /></span>
               <strong>{{ item.title }}</strong>
             </span>
 
-            <span class="cell-kinds">
-              @for (kind of item.kinds; track kind) {
-                <span class="chip chip--info">{{ kindLabel(kind) }}</span>
-              }
-            </span>
+            <span class="cell-kinds">{{ kindsLabel(item) }}</span>
 
             <span class="cell-flags">
               @if (item.isFinancial) {
@@ -110,6 +106,31 @@
       </div>
     }
   </div>
+
+  @if (!loading() && filtered().length > 0) {
+    <div class="table-footer">
+      <span class="table-footer__range">
+        نمایش {{ rangeStart() | faNum }} تا {{ rangeEnd() | faNum }} از {{ filtered().length | faNum }} موضوع
+      </span>
+
+      <div class="pagination">
+        <button type="button" class="page-btn" [disabled]="page() === 1" (click)="goPage(page() - 1)">
+          <app-icon name="chevron-right" [size]="15" />
+        </button>
+        <span class="page-btn page-btn--active">{{ page() | faNum }}</span>
+        <button
+          type="button"
+          class="page-btn"
+          [disabled]="page() === totalPages()"
+          (click)="goPage(page() + 1)"
+        >
+          <app-icon name="chevron-left" [size]="15" />
+        </button>
+      </div>
+
+      <span class="table-footer__page">صفحه {{ page() | faNum }} از {{ totalPages() | faNum }}</span>
+    </div>
+  }
 </div>
 
 @if (editing()) {

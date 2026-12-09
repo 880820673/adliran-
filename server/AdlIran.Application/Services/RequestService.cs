@@ -537,11 +537,6 @@ public class RequestService(IApplicationDbContext db, BaleNotificationService no
             throw AppErrors.Forbidden();
         }
 
-        if (entity.RequestContacts.Count == 0 && entity.Kind == RequestKind.Ekharnameh)
-        {
-            throw AppErrors.BadRequest("حداقل یک مخاطب برای درخواست ثبت کنید.");
-        }
-
         ValidateReadyToSubmit(entity);
 
         entity.IsPaid = true;
@@ -833,6 +828,16 @@ public class RequestService(IApplicationDbContext db, BaleNotificationService no
                 if (!request.Parties.Any(p => p.Role == RequestPartyRole.Defendant))
                 {
                     throw AppErrors.BadRequest("حداقل یک مشتکی‌عنه برای شکواییه ثبت کنید.");
+                }
+
+                break;
+            }
+
+            case RequestKind.Ekharnameh:
+            {
+                if (!request.Parties.Any(p => p.Role == RequestPartyRole.Defendant))
+                {
+                    throw AppErrors.BadRequest("حداقل یک مخاطب برای اظهارنامه ثبت کنید.");
                 }
 
                 break;

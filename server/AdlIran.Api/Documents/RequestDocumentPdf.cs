@@ -19,10 +19,6 @@ public static class RequestDocumentPdf
     private const string FontFamily = "Vazirmatn";
 
     private static readonly Color FormBorder = Color.FromHex("#b9b9b9");
-    private static readonly Color HeaderFill = Color.FromHex("#e8f4f1");
-    private static readonly Color RoleFill = Color.FromHex("#f4f7f6");
-    private static readonly Color SectionLabelFill = Color.FromHex("#e7f1e9");
-    private static readonly Color SectionFill = Color.FromHex("#f3f8f2");
     private static readonly Color SignatureLine = Color.FromHex("#c2c2c2");
 
     private static readonly Lazy<bool> FontsReady = new(() =>
@@ -278,7 +274,6 @@ public static class RequestDocumentPdf
     private static IContainer HeaderCell(IContainer container) => container
         .Border(0.6f)
         .BorderColor(FormBorder)
-        .Background(HeaderFill)
         .PaddingVertical(4)
         .PaddingHorizontal(3)
         .AlignCenter()
@@ -294,7 +289,6 @@ public static class RequestDocumentPdf
     private static IContainer RoleCell(IContainer container) => container
         .Border(0.6f)
         .BorderColor(FormBorder)
-        .Background(RoleFill)
         .PaddingVertical(3)
         .PaddingHorizontal(3)
         .AlignCenter()
@@ -303,7 +297,6 @@ public static class RequestDocumentPdf
     private static IContainer SectionLabelCell(IContainer container) => container
         .Border(0.6f)
         .BorderColor(FormBorder)
-        .Background(SectionLabelFill)
         .PaddingVertical(6)
         .PaddingHorizontal(6)
         .AlignCenter()
@@ -312,7 +305,6 @@ public static class RequestDocumentPdf
     private static IContainer SectionBodyCell(IContainer container) => container
         .Border(0.6f)
         .BorderColor(FormBorder)
-        .Background(SectionFill)
         .PaddingVertical(6)
         .PaddingHorizontal(8);
 
@@ -360,12 +352,17 @@ public static class RequestDocumentPdf
     private static string PlaintiffLabel(string? kind) => kind switch
     {
         "Shekvaieh" => "شاکی",
-        "Layeh" => "متقاضی",
+        "Layeh" => "ارائه‌دهنده",
+        "Ekharnameh" => "اظهارکننده",
         _ => "خواهان"
     };
 
-    private static string DefendantLabel(string? kind) =>
-        kind == "Shekvaieh" ? "مشتکی‌عنه" : "خوانده";
+    private static string DefendantLabel(string? kind) => kind switch
+    {
+        "Shekvaieh" => "مشتکی‌عنه",
+        "Ekharnameh" => "مخاطب",
+        _ => "خوانده"
+    };
 
     private static List<PartyRow> BuildPartyRows(RequestDetailDto request, string role)
     {

@@ -2,6 +2,25 @@
   display: block;
 }
 
+/* وقتی داخل مودال با ارتفاع ثابت قرار می‌گیرد، ناحیهٔ سند فضای باقی‌مانده را پر می‌کند. */
+:host(.pdf-viewer-host--fill) {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+:host(.pdf-viewer-host--fill) .pdf-viewer {
+  flex: 1;
+  min-height: 0;
+}
+
+:host(.pdf-viewer-host--fill) .pdf-viewer__stage {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+}
+
 .pdf-viewer {
   display: flex;
   flex-direction: column;
@@ -17,6 +36,8 @@
   justify-content: space-between;
   gap: 8px;
   flex-wrap: wrap;
+  /* ارتفاع ثابت تا تغییر متن وضعیت باعث جابه‌جایی نشود. */
+  min-height: 46px;
   padding: 8px 12px;
   background: #fff;
   border-bottom: 1px solid #e4e9f1;
@@ -29,6 +50,13 @@
   font-size: 12.5px;
   font-weight: 600;
   color: #45566e;
+}
+
+/* دکمه‌ها از ابتدا رندر می‌شوند تا با آماده شدن PDF جابه‌جا نشوند. */
+.pdf-viewer__download--idle,
+.pdf-viewer__open--idle {
+  pointer-events: none;
+  opacity: 0.45;
 }
 
 .pdf-viewer__actions {
@@ -102,8 +130,12 @@
 .pdf-viewer__stage {
   position: relative;
   overflow: auto;
-  max-height: min(72vh, 900px);
+  height: min(72vh, 900px);
+  /* dvh در موبایل با باز/بسته شدن نوار آدرس تغییر نمی‌کند و از پرش جلوگیری می‌کند. */
+  height: min(72dvh, 900px);
   padding: 12px;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
   background:
     radial-gradient(600px 200px at 50% -40px, rgba(255, 255, 255, 0.55), transparent 70%),
     #e2e7ee;
@@ -168,7 +200,8 @@
   }
 
   .pdf-viewer__stage {
-    max-height: 68vh;
+    height: 68vh;
+    height: 68dvh;
     padding: 8px;
   }
 
@@ -179,5 +212,44 @@
   .pdf-viewer__download span,
   .pdf-viewer__download {
     font-size: 11.5px;
+  }
+}
+
+/* ————— چاپ: فقط صفحات سند روی کاغذ ————— */
+@media print {
+  .pdf-viewer__toolbar,
+  .pdf-viewer__placeholder {
+    display: none !important;
+  }
+
+  .pdf-viewer,
+  .pdf-viewer__stage,
+  .pdf-viewer__pages {
+    display: block !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: #fff !important;
+  }
+
+  .pdf-viewer__pages {
+    gap: 0 !important;
+  }
+
+  .pdf-page {
+    width: 100% !important;
+    height: auto !important;
+    max-width: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    break-after: page;
+    page-break-after: always;
+  }
+
+  .pdf-page:last-child {
+    break-after: auto;
+    page-break-after: auto;
   }
 }

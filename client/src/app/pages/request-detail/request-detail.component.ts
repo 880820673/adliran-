@@ -663,6 +663,7 @@ export class RequestDetailComponent implements OnInit {
     const kind = this.request()?.kind;
     if (kind === 'Dadkhast') return 'خوانده';
     if (kind === 'Shekvaieh') return 'مشتکی‌عنه';
+    if (kind === 'Ekharnameh') return 'مخاطب';
     return 'طرف مقابل';
   }
 

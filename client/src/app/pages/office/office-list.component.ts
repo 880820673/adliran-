@@ -6,6 +6,7 @@ import { OfficeRequestScope, OfficeSummary, RequestSummary } from '../../core/mo
 import { ToastService } from '../../core/toast.service';
 import { IconComponent } from '../../shared/icon.component';
 import { JalaliPipe } from '../../shared/pipes';
+import { RequestPdfComponent } from '../../shared/request-pdf.component';
 
 interface Deadline {
   text: string;
@@ -14,7 +15,7 @@ interface Deadline {
 
 @Component({
   selector: 'app-office-list',
-  imports: [RouterLink, IconComponent, JalaliPipe],
+  imports: [RouterLink, IconComponent, JalaliPipe, RequestPdfComponent],
   templateUrl: './office-list.component.html',
   styleUrl: './office-list.component.scss',
 })
@@ -29,6 +30,8 @@ export class OfficeListComponent implements OnInit {
   readonly summary = signal<OfficeSummary | null>(null);
   readonly loading = signal(true);
   readonly claiming = signal<string | null>(null);
+  /** درخواستی که پیش‌نمایش سندش در مودال باز است. */
+  readonly previewing = signal<RequestSummary | null>(null);
   readonly search = signal('');
   readonly kind = signal('');
   readonly status = signal('');
@@ -147,11 +150,20 @@ export class OfficeListComponent implements OnInit {
     this.page.set(Math.min(Math.max(1, page), this.totalPages()));
   }
 
+  openPreview(item: RequestSummary) {
+    this.previewing.set(item);
+  }
+
+  closePreview() {
+    this.previewing.set(null);
+  }
+
   claim(item: RequestSummary) {
     this.claiming.set(item.id);
     this.api.claimRequest(item.id).subscribe({
       next: () => {
         this.claiming.set(null);
+        this.previewing.set(null);
         this.toast.success('درخواست به کارتابل شما اضافه شد.');
         void this.router.navigate(['/office/requests', item.id]);
       },

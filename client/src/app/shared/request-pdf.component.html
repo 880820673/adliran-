@@ -41,15 +41,38 @@
         <app-icon name="plus" [size]="14" />
       </button>
 
-      @if (blobUrl(); as url) {
-        <a class="pdf-viewer__download" [href]="url" [download]="fileName()" title="دانلود PDF">
-          <app-icon name="download" [size]="14" />
-          دانلود
-        </a>
-        <a class="pdf-viewer__open" [href]="url" target="_blank" rel="noopener" title="باز کردن در تب جدید">
-          <app-icon name="external-link" [size]="14" />
-        </a>
-      }
+      <button
+        type="button"
+        class="pdf-viewer__btn"
+        (click)="print()"
+        [disabled]="loading() || !!error() || !blobUrl()"
+        aria-label="چاپ سند"
+        title="چاپ"
+      >
+        <app-icon name="printer" [size]="14" />
+      </button>
+      <a
+        class="pdf-viewer__download"
+        [class.pdf-viewer__download--idle]="!blobUrl()"
+        [attr.href]="blobUrl() ?? null"
+        [attr.download]="blobUrl() ? fileName() : null"
+        [attr.aria-disabled]="!blobUrl()"
+        title="دانلود PDF"
+      >
+        <app-icon name="download" [size]="14" />
+        دانلود
+      </a>
+      <a
+        class="pdf-viewer__open"
+        [class.pdf-viewer__open--idle]="!blobUrl()"
+        [attr.href]="blobUrl() ?? null"
+        [attr.target]="blobUrl() ? '_blank' : null"
+        [attr.aria-disabled]="!blobUrl()"
+        rel="noopener"
+        title="باز کردن در تب جدید"
+      >
+        <app-icon name="external-link" [size]="14" />
+      </a>
     </div>
   </div>
 

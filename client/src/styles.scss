@@ -1307,7 +1307,9 @@ ul {
   }
 
   .petition,
-  .petition * {
+  .petition *,
+  .pdf-viewer,
+  .pdf-viewer * {
     visibility: visible !important;
   }
 

@@ -124,7 +124,7 @@ export function subjectsFor(kind: RequestKind): string[] {
 }
 
 export function hasParties(kind: RequestKind): boolean {
-  return kind === 'Dadkhast' || kind === 'Shekvaieh';
+  return kind === 'Dadkhast' || kind === 'Shekvaieh' || kind === 'Ekharnameh';
 }
 
 export function hasCaseInfo(kind: RequestKind): boolean {

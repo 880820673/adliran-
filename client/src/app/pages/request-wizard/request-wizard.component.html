@@ -1,3 +1,11 @@
+@if (booting()) {
+  <div class="wizard content">
+    <div class="stage-boot card">
+      <app-icon name="hourglass" [size]="22" />
+      <span>در حال آماده‌سازی درخواست…</span>
+    </div>
+  </div>
+} @else {
 <div class="wizard content">
   <div class="workbench" [class.workbench--focused]="!mapOpen()">
     <aside class="workbench__aside">
@@ -30,14 +38,14 @@
                 type="button"
                 class="rail__step"
                 [class.rail__step--active]="activeStage() === box.n"
-                [class.rail__step--done]="activeStage() > box.n"
+                [class.rail__step--done]="isStageDone(box.n)"
                 [disabled]="!canOpenStage(box)"
                 [attr.title]="canOpenStage(box) ? null : 'این مرحله هنوز فعال نشده است'"
                 (click)="openStage(box)"
                 [attr.aria-current]="activeStage() === box.n ? 'step' : null"
               >
                 <span class="rail__marker">
-                  @if (activeStage() > box.n) {
+                  @if (isStageDone(box.n)) {
                     <app-icon name="check" [size]="13" />
                   } @else {
                     {{ box.n.toLocaleString('fa-IR') }}
@@ -79,49 +87,117 @@
             مراحل
           </button>
         }
-        @if (activeStage() === 1 && requestId()) {
+        @if (activeStage() === 1 && requestId() && canEdit()) {
             <div class="stage-head__substeps">
-              <button type="button" [class.is-active]="step() === 1 && !focusAttachments()" (click)="goToStep(1)">
-                ۱ · اسناد
+              <button
+                type="button"
+                [class.is-active]="step() === 1 && !focusAttachments()"
+                [class.is-done]="step() > 1"
+                (click)="goToStep(1)"
+              >
+                <span class="stage-head__dot">۱</span>
+                <span class="stage-head__label">اسناد</span>
               </button>
-              <button type="button" [class.is-active]="step() === 2" [disabled]="!canVisitStep(2)" (click)="goToStep(2)">
-                ۲ · خواهان‌ها
+              <button
+                type="button"
+                [class.is-active]="step() === 2"
+                [class.is-done]="step() > 2"
+                [disabled]="!canVisitStep(2)"
+                (click)="goToStep(2)"
+              >
+                <span class="stage-head__dot">۲</span>
+                <span class="stage-head__label">{{ kind() === 'Layeh' ? 'ارائه‌دهنده' : plaintiffLabel() }}</span>
               </button>
               @if (step3HasPartyView()) {
-                <button type="button" [class.is-active]="step() === 3 && step3View() === 'parties' && !focusAttachments()" [disabled]="!canVisitStep(3)" (click)="goToStepThree('parties')">
-                  ۳ · {{ kind() === 'Layeh' ? 'اطلاعات پرونده' : 'طرف مقابل' }}
+                <button
+                  type="button"
+                  [class.is-active]="step() === 3 && step3View() === 'parties' && !focusAttachments()"
+                  [class.is-done]="isStep3Done('parties')"
+                  [disabled]="!canVisitStep(3)"
+                  (click)="goToStepThree('parties')"
+                >
+                  <span class="stage-head__dot">{{ step3Num('parties') }}</span>
+                  <span class="stage-head__label">{{ kind() === 'Layeh' ? 'اطلاعات پرونده' : (kind() === 'Ekharnameh' ? 'مخاطب' : 'طرف مقابل') }}</span>
                 </button>
               }
-              <button type="button" [class.is-active]="step() === 3 && step3View() === 'lawyer' && !focusAttachments()" [disabled]="!canVisitStep(3)" (click)="goToStepThree('lawyer')">
-                {{ step3HasPartyView() ? '۴' : '۳' }} · وکیل
+              <button
+                type="button"
+                [class.is-active]="step() === 3 && step3View() === 'lawyer' && !focusAttachments()"
+                [class.is-done]="isStep3Done('lawyer')"
+                [disabled]="!canVisitStep(3)"
+                (click)="goToStepThree('lawyer')"
+              >
+                <span class="stage-head__dot">{{ step3Num('lawyer') }}</span>
+                <span class="stage-head__label">وکیل</span>
               </button>
-              <button type="button" [class.is-active]="step() === 3 && step3View() === 'representative' && !focusAttachments()" [disabled]="!canVisitStep(3)" (click)="goToStepThree('representative')">
-                {{ step3HasPartyView() ? '۵' : '۴' }} · نماینده
-              </button>
-              <button type="button" [class.is-active]="step() === 3 && step3View() === 'guardian' && !focusAttachments()" [disabled]="!canVisitStep(3)" (click)="goToStepThree('guardian')">
-                {{ step3HasPartyView() ? '۶' : '۵' }} · قیم
+              @if (hasRepresentativeStep()) {
+                <button
+                  type="button"
+                  [class.is-active]="step() === 3 && step3View() === 'representative' && !focusAttachments()"
+                  [class.is-done]="isStep3Done('representative')"
+                  [disabled]="!canVisitStep(3)"
+                  (click)="goToStepThree('representative')"
+                >
+                  <span class="stage-head__dot">{{ step3Num('representative') }}</span>
+                  <span class="stage-head__label">نماینده</span>
+                </button>
+              }
+              <button
+                type="button"
+                [class.is-active]="step() === 3 && step3View() === 'guardian' && !focusAttachments()"
+                [class.is-done]="isStep3Done('guardian')"
+                [disabled]="!canVisitStep(3)"
+                (click)="goToStepThree('guardian')"
+              >
+                <span class="stage-head__dot">{{ step3Num('guardian') }}</span>
+                <span class="stage-head__label">قیم</span>
               </button>
               <button
                 type="button"
                 [class.is-active]="step() === 3 && step3View() === 'content' && !focusAttachments()"
+                [class.is-done]="isStep3Done('content')"
                 [disabled]="!canVisitStep(3)"
                 (click)="goToStepThree('content')"
               >
-                {{ step3HasPartyView() ? '۷' : '۶' }} · شرح
+                <span class="stage-head__dot">{{ step3Num('content') }}</span>
+                <span class="stage-head__label">شرح</span>
               </button>
             </div>
         }
-        @if (activeStage() === 2 && requestId()) {
+        @if (activeStage() === 2 && requestId() && canEdit()) {
             <div class="stage-head__substeps">
-              <button type="button" [class.is-active]="stage2View() === 'witnesses'" [disabled]="!canVisitStep(3)" (click)="goToStage2('witnesses')">
-                ۱ · مطلع و گواه
+              <button
+                type="button"
+                [class.is-active]="stage2View() === 'witnesses'"
+                [class.is-done]="stage2View() === 'files'"
+                [disabled]="!canVisitStep(3)"
+                (click)="goToStage2('witnesses')"
+              >
+                <span class="stage-head__dot">۱</span>
+                <span class="stage-head__label">مطلع و گواه</span>
               </button>
-              <button type="button" [class.is-active]="stage2View() === 'files'" [disabled]="!canVisitStep(3)" (click)="goToStage2('files')">
-                ۲ · فایل‌های پیوست
+              <button
+                type="button"
+                [class.is-active]="stage2View() === 'files'"
+                [disabled]="!canVisitStep(3)"
+                (click)="goToStage2('files')"
+              >
+                <span class="stage-head__dot">۲</span>
+                <span class="stage-head__label">فایل‌های پیوست</span>
               </button>
             </div>
         }
       </div>
+
+      @if (requestId() && !canEdit() && request()) {
+        <div class="locked-note">
+          <app-icon name="lock" [size]="16" />
+          <span>
+            این درخواست ثبت و به دفتر قضایی ارسال شده است؛ ویرایش اطلاعات آن ممکن نیست و فقط از
+            همین پنل قابل پیگیری است.
+          </span>
+        </div>
+      }
 
       @if (step() === 1) {
         <header class="workbench__head">
@@ -159,45 +235,47 @@
                   </div>
                 </div>
 
-                <div class="contacts-block doc-claims">
-                  <div class="contacts-block__head">
-                    <h3>خواسته‌ها <small>({{ claims().length | faNum }})</small></h3>
-                    <button type="button" class="btn btn--ghost btn--sm" (click)="openClaimModal()">
-                      <app-icon name="plus" [size]="15" />
-                      افزودن خواسته
-                    </button>
-                  </div>
-                  <p class="doc-claims__lead">هر تعداد خواسته می‌توانید اضافه کنید؛ مثل مطالبه وجه، تأمین دلیل و هر خواستهٔ دیگر.</p>
-                  @if (claims().length) {
-                    <div class="selected-contacts">
-                      @for (claim of claims(); track $index; let i = $index) {
-                        <div class="selected-contact">
-                          <span class="selected-contact__avatar">{{ i + 1 | faNum }}</span>
-                          <div class="selected-contact__text">
-                            <strong>{{ claim.subject }}</strong>
-                            <small>
-                            {{ claimTypeSummary(claim) }}
-                            @if (claim.costType !== 'None') {
-                              · {{ fa(claim.amount ?? 0) }} ریال
-                            }
-                            @if (claim.documents.length) {
-                              · {{ claim.documents.length | faNum }} منضم اجباری
-                            }
-                          </small>
-                          </div>
-                          <button type="button" class="icon-btn" (click)="openClaimModal(i)" aria-label="ویرایش">
-                            <app-icon name="pen" [size]="15" />
-                          </button>
-                          <button type="button" class="icon-btn" (click)="removeClaim(i)" aria-label="حذف">
-                            <app-icon name="x" [size]="16" />
-                          </button>
-                        </div>
-                      }
+                @if (kindHasClaims()) {
+                  <div class="contacts-block doc-claims">
+                    <div class="contacts-block__head">
+                      <h3>خواسته‌ها <small>({{ claims().length | faNum }})</small></h3>
+                      <button type="button" class="btn btn--ghost btn--sm" (click)="openClaimModal()">
+                        <app-icon name="plus" [size]="15" />
+                        افزودن خواسته
+                      </button>
                     </div>
-                  } @else {
-                    <p class="form-row__hint">هنوز خواسته‌ای اضافه نشده است.</p>
-                  }
-                </div>
+                    <p class="doc-claims__lead">هر تعداد خواسته می‌توانید اضافه کنید؛ مثل مطالبه وجه، تأمین دلیل و هر خواستهٔ دیگر.</p>
+                    @if (claims().length) {
+                      <div class="selected-contacts">
+                        @for (claim of claims(); track $index; let i = $index) {
+                          <div class="selected-contact">
+                            <span class="selected-contact__avatar">{{ i + 1 | faNum }}</span>
+                            <div class="selected-contact__text">
+                              <strong>{{ claim.subject }}</strong>
+                              <small>
+                              {{ claimTypeSummary(claim) }}
+                              @if (claim.costType !== 'None') {
+                                · {{ fa(claim.amount ?? 0) }} ریال
+                              }
+                              @if (claim.documents.length) {
+                                · {{ claim.documents.length | faNum }} منضم اجباری
+                              }
+                            </small>
+                            </div>
+                            <button type="button" class="icon-btn" (click)="openClaimModal(i)" aria-label="ویرایش">
+                              <app-icon name="pen" [size]="15" />
+                            </button>
+                            <button type="button" class="icon-btn" (click)="removeClaim(i)" aria-label="حذف">
+                              <app-icon name="x" [size]="16" />
+                            </button>
+                          </div>
+                        }
+                      </div>
+                    } @else {
+                      <p class="form-row__hint">هنوز خواسته‌ای اضافه نشده است.</p>
+                    }
+                  </div>
+                }
 
                 @if (kind() === 'Shekvaieh') {
                   <div class="contacts-block doc-claims">
@@ -281,48 +359,77 @@
           <p>{{ step2Hint() }}</p>
         </header>
 
-        <div class="form-block">
-          <div class="form-block__head">
-            <span class="form-block__num">۰۲</span>
-            <div>
-              <h2>خواهان‌ها <small>({{ plaintiffs().length | faNum }})</small></h2>
-              <p>حداقل یک خواهان الزامی است.</p>
+        @if (kind() === 'Layeh') {
+          <div class="form-block">
+            <div class="form-block__head">
+              <span class="form-block__num">۰۲</span>
+              <div>
+                <h2>ارائه‌دهنده</h2>
+                <p>لایحه فقط ارائه‌دهنده دارد و خوانده یا طرف مقابلی برای آن ثبت نمی‌شود.</p>
+              </div>
             </div>
-            <button type="button" class="btn btn--gold btn--sm form-head__action" (click)="openPlaintiffModal()">
-              <app-icon name="plus" [size]="15" />
-              افزودن خواهان
-            </button>
-          </div>
 
-          <div class="form-block__body">
-            @if (plaintiffs().length) {
+            <div class="form-block__body">
               <div class="plaintiff-list">
-                @for (p of plaintiffs(); track p.nationalCode; let i = $index) {
-                  <div class="plaintiff-card">
-                    <span class="plaintiff-card__avatar">{{ (p.fullName || 'م').charAt(0) }}</span>
-                    <div class="plaintiff-card__text">
-                      <strong>
-                        {{ p.fullName || 'بدون نام' }}
-                        @if (p.isSelf) {
-                          <span class="plaintiff-card__self">خودم</span>
-                        }
-                      </strong>
-                      <small>کد ملی {{ fa(p.nationalCode) }}{{ p.mobile ? ' · ' + fa(p.mobile) : '' }}</small>
-                    </div>
-                    <button type="button" class="icon-btn" (click)="removePlaintiff(p.nationalCode)" aria-label="حذف">
-                      <app-icon name="x" [size]="16" />
-                    </button>
+                <div class="plaintiff-card">
+                  <span class="plaintiff-card__avatar">{{ (auth.user()?.fullName || 'م').charAt(0) }}</span>
+                  <div class="plaintiff-card__text">
+                    <strong>
+                      {{ auth.user()?.fullName }}
+                      <span class="plaintiff-card__self">ارائه‌دهنده</span>
+                    </strong>
+                    <small>
+                      کد ملی {{ fa(auth.user()?.nationalCode ?? '') }}{{ auth.user()?.mobile ? ' · ' + fa(auth.user()?.mobile ?? '') : '' }}
+                    </small>
                   </div>
-                }
+                </div>
               </div>
-            } @else {
-              <div class="plaintiff-empty">
-                <app-icon name="users" [size]="22" />
-                <span>هیچ خواهانی انتخاب نشده است. با دکمهٔ «افزودن خواهان» اضافه کنید.</span>
-              </div>
-            }
+            </div>
           </div>
-        </div>
+        } @else {
+          <div class="form-block">
+            <div class="form-block__head">
+              <span class="form-block__num">۰۲</span>
+              <div>
+                <h2>{{ plaintiffLabel() }} <small>({{ plaintiffs().length | faNum }})</small></h2>
+                <p>حداقل یک {{ plaintiffSingular() }} الزامی است.</p>
+              </div>
+              <button type="button" class="btn btn--gold btn--sm form-head__action" (click)="openPlaintiffModal()">
+                <app-icon name="plus" [size]="15" />
+                افزودن {{ plaintiffSingular() }}
+              </button>
+            </div>
+
+            <div class="form-block__body">
+              @if (plaintiffs().length) {
+                <div class="plaintiff-list">
+                  @for (p of plaintiffs(); track p.nationalCode; let i = $index) {
+                    <div class="plaintiff-card">
+                      <span class="plaintiff-card__avatar">{{ (p.fullName || 'م').charAt(0) }}</span>
+                      <div class="plaintiff-card__text">
+                        <strong>
+                          {{ p.fullName || 'بدون نام' }}
+                          @if (p.isSelf) {
+                            <span class="plaintiff-card__self">خودم</span>
+                          }
+                        </strong>
+                        <small>کد ملی {{ fa(p.nationalCode) }}{{ p.mobile ? ' · ' + fa(p.mobile) : '' }}</small>
+                      </div>
+                      <button type="button" class="icon-btn" (click)="removePlaintiff(p.nationalCode)" aria-label="حذف">
+                        <app-icon name="x" [size]="16" />
+                      </button>
+                    </div>
+                  }
+                </div>
+              } @else {
+                <div class="plaintiff-empty">
+                  <app-icon name="users" [size]="22" />
+                  <span>هیچ موردی انتخاب نشده است. با دکمهٔ «افزودن {{ plaintiffSingular() }}» اضافه کنید.</span>
+                </div>
+              }
+            </div>
+          </div>
+        }
 
         <div class="form-block wizard-foot">
           <div class="form-foot">
@@ -437,7 +544,7 @@
             <div class="form-block__head">
               <span class="form-block__num">۰۳</span>
               <div>
-                <h2>{{ kind() === 'Dadkhast' ? 'خوانده‌ها' : 'مشتکی‌عنه‌ها' }}</h2>
+                <h2>{{ defendantLabel() }}</h2>
                 <p>طرف مقابل سند را ثبت کنید؛ مطلع و گواه بعداً در بخش ضمائم اضافه می‌شود.</p>
               </div>
             </div>
@@ -446,7 +553,7 @@
               <div class="stack">
                 <div class="contacts-block">
                   <div class="contacts-block__head">
-                    <h3>{{ kind() === 'Dadkhast' ? 'خوانده‌ها' : 'مشتکی‌عنه‌ها' }}</h3>
+                    <h3>{{ defendantLabel() }}</h3>
                     <button type="button" class="btn btn--ghost btn--sm" (click)="openPartyModal('Defendant')">
                       <app-icon name="plus" [size]="15" />
                       افزودن
@@ -1020,7 +1127,9 @@
           <div class="form-foot stage-foot">
             <span class="form-foot__meta">مرحله ۳ از ۸ · جزئیات و پیش‌نمایش</span>
             <div class="form-foot__actions">
-              <button type="button" class="btn btn--ghost" (click)="backToContent()">ویرایش اطلاعات</button>
+              @if (canEdit()) {
+                <button type="button" class="btn btn--ghost" (click)="backToContent()">ویرایش اطلاعات</button>
+              }
               <button type="button" class="btn btn--gold" (click)="goToStep(5)">
                 تأیید و ادامه به پرداخت
                 <app-icon name="arrow-left" [size]="17" />
@@ -1050,6 +1159,7 @@
     </section>
   </div>
 </div>
+}
 
 @if (contactModalOpen() && lookups(); as lk) {
   <app-contact-modal
@@ -1064,7 +1174,7 @@
   <div class="modal-backdrop" (click)="closePartyModal()">
     <div class="modal-card" (click)="$event.stopPropagation()" [formGroup]="partyForm">
       <div class="modal-card__head">
-        <strong>{{ partyForm.controls.role.value === 'Witness' ? 'مطلع و گواه' : (kind() === 'Dadkhast' ? 'خوانده' : 'مشتکی‌عنه') }}</strong>
+        <strong>{{ partyForm.controls.role.value === 'Witness' ? 'مطلع و گواه' : defendantSingular() }}</strong>
         <button type="button" class="icon-btn" (click)="closePartyModal()" aria-label="بستن">
           <app-icon name="x" [size]="16" />
         </button>
@@ -1422,7 +1532,7 @@
   <div class="modal-backdrop" (click)="closePlaintiffModal()">
     <div class="modal-card" (click)="$event.stopPropagation()" [formGroup]="plaintiffForm">
       <div class="modal-card__head">
-        <strong>افزودن خواهان</strong>
+        <strong>افزودن {{ plaintiffSingular() }}</strong>
         <button type="button" class="icon-btn" (click)="closePlaintiffModal()" aria-label="بستن">
           <app-icon name="x" [size]="16" />
         </button>
@@ -1540,14 +1650,22 @@
           <div class="form-row__control">
             <label class="checkbox">
               <input type="checkbox" formControlName="forAllPlaintiffs" (change)="onAllPlaintiffsChange()" />
-              برای همهٔ خواهان‌ها
+              {{
+                agentForm.controls.role.value === 'Representative'
+                  ? 'برای همهٔ خواهان‌های حقوقی'
+                  : 'برای همهٔ خواهان‌ها'
+              }}
             </label>
             <span class="form-row__hint">
-              برای انتخاب تک‌به‌تک، تیک «برای همهٔ خواهان‌ها» را بردارید.
+              @if (agentForm.controls.role.value === 'Representative') {
+                نماینده فقط برای خواهان حقوقی انتخاب می‌شود.
+              } @else {
+                برای انتخاب تک‌به‌تک، تیک «برای همهٔ خواهان‌ها» را بردارید.
+              }
             </span>
 
             <div class="agent-plaintiffs">
-              @for (p of plaintiffs(); track p.nationalCode) {
+              @for (p of agentPlaintiffOptions(); track p.nationalCode) {
                 <label class="checkbox" [class.checkbox--disabled]="agentForm.controls.forAllPlaintiffs.value">
                   <input
                     type="checkbox"
@@ -1558,7 +1676,13 @@
                   {{ p.fullName }}
                 </label>
               } @empty {
-                <span class="form-row__hint">خواهانی انتخاب نشده است.</span>
+                <span class="form-row__hint">
+                  {{
+                    agentForm.controls.role.value === 'Representative'
+                      ? 'خواهان حقوقی برای این سند ثبت نشده است.'
+                      : 'خواهانی انتخاب نشده است.'
+                  }}
+                </span>
               }
             </div>
           </div>

@@ -45,6 +45,7 @@ export class RequestPdfComponent implements OnDestroy {
   private pdf: PDFDocumentProxy | null = null;
   private loadingTask: PDFDocumentLoadingTask | null = null;
   private renderToken = 0;
+  private lastRenderKey = '';
   private resizeObserver: ResizeObserver | null = null;
   private resizeTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -94,10 +95,15 @@ export class RequestPdfComponent implements OnDestroy {
     void this.load(this.requestId());
   }
 
+  print(): void {
+    window.print();
+  }
+
   private async load(id: string): Promise<void> {
     this.loading.set(true);
     this.error.set(null);
     this.pageCount.set(0);
+    this.lastRenderKey = '';
     await this.disposePdf();
 
     try {
@@ -130,14 +136,20 @@ export class RequestPdfComponent implements OnDestroy {
     const host = this.pagesHost().nativeElement;
     if (!doc || !host) return;
 
-    const token = ++this.renderToken;
     const available = Math.floor(host.clientWidth) - 2;
     // عرض نهایی: متناسب با ظرف، حداکثر ۹۰۰ پیکسل تا در دسکتاپ بیش از حد بزرگ نشود.
     const width = Math.max(240, Math.min(available > 0 ? available : 240, 900));
     const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
     const zoom = this.zoom();
 
-    host.replaceChildren();
+    // اگر عرض و بزرگ‌نمایی تغییر نکرده، دوباره رندر نکن؛ وگرنه با تغییر ارتفاع ظرف، حلقهٔ رندر ایجاد می‌شود.
+    const key = `${width}|${zoom}`;
+    if (key === this.lastRenderKey && host.childElementCount > 0) return;
+    this.lastRenderKey = key;
+
+    const token = ++this.renderToken;
+    // ابتدا همهٔ صفحات در یک قطعهٔ جدا ساخته می‌شوند تا ظرف در میانهٔ کار خالی و دوباره پر نشود.
+    const fragment = document.createDocumentFragment();
 
     for (let index = 1; index <= doc.numPages; index++) {
       if (token !== this.renderToken) return;
@@ -159,8 +171,11 @@ export class RequestPdfComponent implements OnDestroy {
       await page.render({ viewport, canvas, intent: 'print' }).promise;
 
       if (token !== this.renderToken) return;
-      host.appendChild(canvas);
+      fragment.appendChild(canvas);
     }
+
+    if (token !== this.renderToken) return;
+    host.replaceChildren(fragment);
   }
 
   private observeResize(): void {

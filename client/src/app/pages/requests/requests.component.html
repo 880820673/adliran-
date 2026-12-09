@@ -39,7 +39,11 @@
           <span></span>
         </div>
         @for (request of filtered(); track request.id) {
-          <a class="requests-table__row" [routerLink]="['/requests', request.id]">
+          <a
+            class="requests-table__row"
+            [routerLink]="['/requests', request.id]"
+            [queryParams]="{ view: 'form' }"
+          >
             <span class="request-kind">
               <span class="request-kind__code">{{ request.trackingCode }}</span>
               <strong>{{ request.kindLabel }}</strong>

@@ -433,6 +433,13 @@
     table-layout: fixed;
   }
 
+  .petition__table thead th,
+  .petition__role,
+  .petition__row-label,
+  .petition__row-body {
+    background: #fff !important;
+  }
+
   .petition__head,
   .petition__meta,
   .petition__addressee,

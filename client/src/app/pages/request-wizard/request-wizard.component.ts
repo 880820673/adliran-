@@ -97,6 +97,7 @@ export interface PlaintiffDraft {
   fullName: string;
   mobile: string;
   isSelf: boolean;
+  type: RequestPartyTypeKind;
 }
 
 /** وکیل، نماینده یا قیمِ سند. */
@@ -204,6 +205,9 @@ export class RequestWizardComponent implements OnInit {
   readonly selectedIds = signal<string[]>([]);
   readonly attachments = signal<Attachment[]>([]);
   readonly loading = signal(true);
+  /** تا کامل‌شدن اولین بارگذاری، فرم رندر نمی‌شود تا مرحلهٔ درست مستقیم باز شود. */
+  readonly booting = signal(true);
+  private bootedId: string | null = null;
   readonly saving = signal(false);
   readonly uploading = signal(false);
   readonly uploadingDoc = signal(false);
@@ -430,6 +434,56 @@ export class RequestWizardComponent implements OnInit {
 
   readonly kindHasParties = computed(() => hasParties(this.kind()));
   readonly kindHasCaseInfo = computed(() => hasCaseInfo(this.kind()));
+  /** خواسته فقط در دادخواست و شکوائیه معنا دارد. */
+  readonly kindHasClaims = computed(
+    () => this.kind() === 'Dadkhast' || this.kind() === 'Shekvaieh',
+  );
+
+  /** نام گام خواهان/اظهارکننده بر اساس نوع سند. */
+  readonly plaintiffLabel = computed(() => {
+    switch (this.kind()) {
+      case 'Shekvaieh':
+        return 'شاکی‌ها';
+      case 'Ekharnameh':
+        return 'اظهارکننده';
+      default:
+        return 'خواهان‌ها';
+    }
+  });
+
+  readonly plaintiffSingular = computed(() => {
+    switch (this.kind()) {
+      case 'Shekvaieh':
+        return 'شاکی';
+      case 'Ekharnameh':
+        return 'اظهارکننده';
+      default:
+        return 'خواهان';
+    }
+  });
+
+  /** نام طرف مقابل بر اساس نوع سند. */
+  readonly defendantLabel = computed(() => {
+    switch (this.kind()) {
+      case 'Shekvaieh':
+        return 'مشتکی‌عنه‌ها';
+      case 'Ekharnameh':
+        return 'مخاطب';
+      default:
+        return 'خوانده‌ها';
+    }
+  });
+
+  readonly defendantSingular = computed(() => {
+    switch (this.kind()) {
+      case 'Shekvaieh':
+        return 'مشتکی‌عنه';
+      case 'Ekharnameh':
+        return 'مخاطب';
+      default:
+        return 'خوانده';
+    }
+  });
   readonly subjectOptions = computed(() => {
     switch (this.kind()) {
       case 'Layeh':
@@ -443,11 +497,27 @@ export class RequestWizardComponent implements OnInit {
     }
   });
 
-  readonly step2Title = computed(() => 'خواهان‌های سند');
+  readonly step2Title = computed(() => {
+    switch (this.kind()) {
+      case 'Ekharnameh':
+        return 'اظهارکننده';
+      case 'Layeh':
+        return 'ارائه‌دهنده';
+      default:
+        return `${this.plaintiffLabel()} سند`;
+    }
+  });
 
-  readonly step2Hint = computed(
-    () => 'خواهان‌های این سند را مشخص کنید؛ خودتان به‌صورت پیش‌فرض اضافه شده‌اید.',
-  );
+  readonly step2Hint = computed(() => {
+    switch (this.kind()) {
+      case 'Ekharnameh':
+        return 'اظهارکنندهٔ اظهارنامه را مشخص کنید؛ خودتان به‌صورت پیش‌فرض اضافه شده‌اید. مخاطب در گام بعد ثبت می‌شود.';
+      case 'Layeh':
+        return 'لایحه فقط ارائه‌دهنده دارد؛ خوانده و طرف مقابلی ثبت نمی‌شود.';
+      default:
+        return `${this.plaintiffLabel()} این سند را مشخص کنید؛ خودتان به‌صورت پیش‌فرض اضافه شده‌اید.`;
+    }
+  });
 
   readonly step3Title = computed(() => {
     switch (this.kind()) {
@@ -475,9 +545,16 @@ export class RequestWizardComponent implements OnInit {
     }
   });
 
-  readonly step3PartyTitle = computed(() =>
-    this.kind() === 'Layeh' ? 'اطلاعات پرونده' : 'طرف مقابل سند',
-  );
+  readonly step3PartyTitle = computed(() => {
+    switch (this.kind()) {
+      case 'Layeh':
+        return 'اطلاعات پرونده';
+      case 'Ekharnameh':
+        return 'مخاطب سند';
+      default:
+        return 'طرف مقابل سند';
+    }
+  });
 
   readonly step3PartyHint = computed(() => {
     switch (this.kind()) {
@@ -487,12 +564,15 @@ export class RequestWizardComponent implements OnInit {
         return 'خوانده‌های این دادخواست را ثبت کنید؛ مطلع و گواه بعداً در بخش ضمائم اضافه می‌شود.';
       case 'Shekvaieh':
         return 'مشتکی‌عنه‌های این شکوائیه را ثبت کنید؛ مطلع و گواه بعداً در بخش ضمائم اضافه می‌شود.';
+      case 'Ekharnameh':
+        return 'مخاطب اظهارنامه (همان خوانده) را ثبت کنید؛ مطلع و گواه بعداً در بخش ضمائم اضافه می‌شود.';
       default:
         return 'این سند طرف مقابل ندارد.';
     }
   });
 
-  readonly step3HasPartyView = computed(() => this.kind() !== 'Ekharnameh');
+  /** نمای «طرف مقابل / اطلاعات پرونده» برای همهٔ اسناد لازم است (لایحه: اطلاعات پرونده، اظهارنامه: مخاطب). */
+  readonly step3HasPartyView = computed(() => true);
 
   readonly lawyerAgents = computed(() => this.agents().filter((a) => a.role === 'Lawyer'));
 
@@ -501,6 +581,23 @@ export class RequestWizardComponent implements OnInit {
   );
 
   readonly guardianAgents = computed(() => this.agents().filter((a) => a.role === 'Guardian'));
+
+  /** فقط خواهان‌های حقوقی می‌توانند نماینده داشته باشند. */
+  readonly legalPlaintiffs = computed(() =>
+    this.plaintiffs().filter((p) => p.type === 'LegalIranian'),
+  );
+
+  /** اگر خواهان حقوقی (یا نمایندهٔ ثبت‌شده) نباشد، مرحلهٔ نماینده کاملاً حذف می‌شود. */
+  readonly hasRepresentativeStep = computed(
+    () => this.legalPlaintiffs().length > 0 || this.representativeAgents().length > 0,
+  );
+
+  /** گزینه‌های انتخاب خواهان در فرم وکیل/نماینده/قیم. */
+  readonly agentPlaintiffOptions = computed(() =>
+    this.agentForm.controls.role.value === 'Representative'
+      ? this.legalPlaintiffs()
+      : this.plaintiffs(),
+  );
 
   /** برای هر وکیل/نماینده/قیم و هر منضم خواسته، یک مدرک با عنوان مشخص در ضمائم لازم است. */
   readonly requiredDocSlots = computed<RequiredDocSlot[]>(() => {
@@ -670,11 +767,13 @@ export class RequestWizardComponent implements OnInit {
         this.loadLookups();
         this.loadContacts();
         this.loading.set(false);
+        this.booting.set(false);
         return;
       }
 
       if (id) {
         this.requestId.set(id);
+        if (id !== this.bootedId) this.booting.set(true);
         const requested = this.normalizeStep(Number(params.get('step') ?? 2));
         this.step.set(requested);
         this.focusAttachments.set(this.route.snapshot.queryParamMap.get('focus') === 'attachments');
@@ -796,6 +895,7 @@ export class RequestWizardComponent implements OnInit {
               fullName: p.displayName,
               mobile: p.mobile ?? '',
               isSelf: p.nationalCode === this.auth.user()?.nationalCode,
+              type: p.type,
             })),
         );
 
@@ -842,7 +942,9 @@ export class RequestWizardComponent implements OnInit {
         if (requestedStep === 3 && !this.focusAttachments()) {
           const s3 = this.route.snapshot.queryParamMap.get('s3');
           if (s3 === 'parties' || s3 === 'lawyer' || s3 === 'representative' || s3 === 'guardian' || s3 === 'content') {
-            this.step3View.set(s3);
+            this.step3View.set(
+              s3 === 'representative' && !this.hasRepresentativeStep() ? 'guardian' : s3,
+            );
           } else if (this.step3HasPartyView() && !this.step3PartiesComplete()) {
             this.step3View.set('parties');
           } else {
@@ -861,12 +963,17 @@ export class RequestWizardComponent implements OnInit {
                 replaceUrl: true,
                 queryParamsHandling: 'preserve',
               });
+              return;
             }
           }
         }
+
+        this.bootedId = id;
+        this.booting.set(false);
       },
       error: () => {
         this.loading.set(false);
+        this.booting.set(false);
         this.toast.error('دریافت اطلاعات درخواست انجام نشد.');
       },
     });
@@ -950,9 +1057,14 @@ export class RequestWizardComponent implements OnInit {
 
   readonly currentStageTitle = computed(() => this.stageBoxes[this.activeStage() - 1]?.title ?? '');
   readonly currentStageHint = computed(() => this.stageBoxes[this.activeStage() - 1]?.hint ?? '');
-  readonly stageProgress = computed(() => Math.round(((this.activeStage() - 1) / this.stageBoxes.length) * 100));
+  readonly stageProgress = computed(() =>
+    Math.round(
+      ((Math.max(this.activeStage(), this.reachedStage()) - 1) / this.stageBoxes.length) * 100,
+    ),
+  );
 
   canVisitStep(target: number): boolean {
+    if (target >= 1 && target <= 3 && !this.canEdit()) return false;
     if (target <= 1) return true;
     const detail = this.request();
     if (!detail) return false;
@@ -970,6 +1082,48 @@ export class RequestWizardComponent implements OnInit {
     const status = this.request()?.status;
     return status === 'Draft' || status === 'AwaitingPayment';
   });
+
+  /** فقط پیش‌نویس و درخواست نیازمند اصلاح قابل ویرایش است. */
+  readonly canEdit = computed(() => {
+    const status = this.request()?.status;
+    if (!status) return true;
+    return status === 'Draft' || status === 'NeedsRevision';
+  });
+
+  /** مرحله‌ای که درخواست تا آن پیش رفته است؛ مستقل از مرحله‌ای که کاربر باز کرده. */
+  readonly reachedStage = computed(() => {
+    const detail = this.request();
+    if (!detail) return this.activeStage();
+    switch (detail.status) {
+      case 'Draft':
+        if (detail.currentStep >= 4) return 3;
+        if (detail.currentStep >= 3) return 2;
+        return 1;
+      case 'NeedsRevision':
+        return 2;
+      case 'AwaitingPayment':
+        return 4;
+      case 'AwaitingOffice':
+      case 'AcceptedByOffice':
+      case 'Revised':
+      case 'Rejected':
+        return 5;
+      case 'AwaitingCourtFee':
+        return 6;
+      case 'PaymentConfirmed':
+      case 'AwaitingSignature':
+        return 7;
+      case 'Completed':
+      case 'Archived':
+        return 9;
+      default:
+        return 3;
+    }
+  });
+
+  isStageDone(n: number): boolean {
+    return n < this.reachedStage() && this.activeStage() !== n;
+  }
 
   canOpenStage(box: { steps: number[] }): boolean {
     if (!this.requestId()) return box.steps.includes(1);
@@ -1007,12 +1161,14 @@ export class RequestWizardComponent implements OnInit {
     if (!this.canVisitStep(step)) return;
     this.focusAttachments.set(false);
     this.mapOpen.set(false);
-    void this.router.navigate(['/requests', id, 'wizard', this.normalizeStep(step)], {
-      queryParams: { view: 'form' },
-    });
+    const target = this.normalizeStep(step);
+    const queryParams: Record<string, string> = { view: 'form' };
+    if (target === 3) queryParams['s3'] = this.step3View();
+    void this.router.navigate(['/requests', id, 'wizard', target], { queryParams });
   }
 
   backToContent() {
+    this.step3View.set('content');
     this.goToStep(3);
   }
 
@@ -1380,7 +1536,7 @@ export class RequestWizardComponent implements OnInit {
 
     const plaintiffParties: SaveParty[] = this.plaintiffs().map((p) => ({
       role: 'Plaintiff',
-      type: 'NaturalIranian',
+      type: p.type,
       firstName: p.firstName || null,
       lastName: p.lastName || null,
       nationalCode: p.nationalCode || null,
@@ -1418,9 +1574,7 @@ export class RequestWizardComponent implements OnInit {
         courtName: v.courtName || null,
       };
     } else if (this.kindHasParties() && !this.defendantParties().length) {
-      this.toast.error(
-        this.kind() === 'Dadkhast' ? 'حداقل یک خوانده ثبت کنید.' : 'حداقل یک مشتکی‌عنه ثبت کنید.',
-      );
+      this.toast.error(`حداقل یک ${this.defendantSingular()} ثبت کنید.`);
       return;
     }
 
@@ -1440,7 +1594,7 @@ export class RequestWizardComponent implements OnInit {
 
   saveLawyerStep() {
     this.persistAgents(() => {
-      this.step3View.set('representative');
+      this.step3View.set(this.hasRepresentativeStep() ? 'representative' : 'guardian');
     });
   }
 
@@ -1485,6 +1639,24 @@ export class RequestWizardComponent implements OnInit {
     });
   }
 
+  /** زیرمرحله‌های مرحلهٔ ۱ به ترتیب نمایش، برای رنگ «طی‌شده». */
+  private readonly step3Order = computed<readonly string[]>(() => {
+    const flow = this.step3HasPartyView()
+      ? ['parties', 'lawyer', 'representative', 'guardian', 'content']
+      : ['lawyer', 'representative', 'guardian', 'content'];
+    return this.hasRepresentativeStep() ? flow : flow.filter((view) => view !== 'representative');
+  });
+
+  isStep3Done(view: 'parties' | 'lawyer' | 'representative' | 'guardian' | 'content'): boolean {
+    if (this.step() !== 3) return this.step() > 3;
+    return this.step3Order().indexOf(view) < this.step3Order().indexOf(this.step3View());
+  }
+
+  /** شمارهٔ نمایشی زیرمرحله؛ با حذف مرحلهٔ نماینده خودکار جابه‌جا می‌شود. */
+  step3Num(view: 'parties' | 'lawyer' | 'representative' | 'guardian' | 'content'): string {
+    return (this.step3Order().indexOf(view) + 1).toLocaleString('fa-IR');
+  }
+
   goToStepThree(view: 'parties' | 'lawyer' | 'representative' | 'guardian' | 'content') {
     const id = this.requestId();
     if (!id || !this.canVisitStep(3)) return;
@@ -1492,7 +1664,7 @@ export class RequestWizardComponent implements OnInit {
     this.step3View.set(view);
     this.mapOpen.set(false);
     void this.router.navigate(['/requests', id, 'wizard', 3], {
-      queryParams: { view: 'form' },
+      queryParams: { view: 'form', s3: view },
     });
   }
 
@@ -1512,7 +1684,7 @@ export class RequestWizardComponent implements OnInit {
   }
 
   backFromGuardian() {
-    this.step3View.set('representative');
+    this.step3View.set(this.hasRepresentativeStep() ? 'representative' : 'lawyer');
   }
 
   backFromRepresentative() {
@@ -1547,7 +1719,7 @@ export class RequestWizardComponent implements OnInit {
 
     const plaintiffParties: SaveParty[] = this.plaintiffs().map((p) => ({
       role: 'Plaintiff',
-      type: 'NaturalIranian',
+      type: p.type,
       firstName: p.firstName || null,
       lastName: p.lastName || null,
       nationalCode: p.nationalCode || null,
@@ -1648,14 +1820,14 @@ export class RequestWizardComponent implements OnInit {
     const id = this.requestId();
     if (!id) return;
 
-    if (!this.plaintiffs().length) {
-      this.toast.error('حداقل یک خواهان انتخاب کنید.');
+    if (this.kind() !== 'Layeh' && !this.plaintiffs().length) {
+      this.toast.error(`حداقل یک ${this.plaintiffSingular()} انتخاب کنید.`);
       return;
     }
 
     const plaintiffParties: SaveParty[] = this.plaintiffs().map((p) => ({
       role: 'Plaintiff',
-      type: 'NaturalIranian',
+      type: p.type,
       firstName: p.firstName || null,
       lastName: p.lastName || null,
       nationalCode: p.nationalCode || null,
@@ -1687,6 +1859,7 @@ export class RequestWizardComponent implements OnInit {
   }
 
   private seedPlaintiffs() {
+    if (this.kind() === 'Layeh') return;
     const user = this.auth.user();
     if (!user?.nationalCode) return;
     this.plaintiffs.set([
@@ -1697,6 +1870,7 @@ export class RequestWizardComponent implements OnInit {
         fullName: user.fullName,
         mobile: user.mobile ?? '',
         isSelf: true,
+        type: 'NaturalIranian',
       },
     ]);
   }
@@ -1757,6 +1931,7 @@ export class RequestWizardComponent implements OnInit {
             fullName,
             mobile: res.mobile ?? '',
             isSelf: false,
+            type: 'NaturalIranian',
           },
         ]);
         this.plaintiffModalOpen.set(false);

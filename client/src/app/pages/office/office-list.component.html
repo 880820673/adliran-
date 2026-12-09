@@ -123,6 +123,15 @@
               @if (scope === 'pool') {
                 <button
                   type="button"
+                  class="btn btn--ghost btn--sm claim-btn"
+                  (click)="openPreview(item)"
+                  title="پیش‌نمایش سند پیش از پذیرش"
+                >
+                  <app-icon name="eye" [size]="15" />
+                  پیش‌نمایش
+                </button>
+                <button
+                  type="button"
                   class="btn btn--primary btn--sm claim-btn"
                   [disabled]="claiming() === item.id"
                   (click)="claim(item)"
@@ -185,6 +194,53 @@
       <span class="table-footer__page">
         صفحه {{ page().toLocaleString('fa-IR') }} از {{ totalPages().toLocaleString('fa-IR') }}
       </span>
+    </div>
+  }
+
+  @if (previewing(); as preview) {
+    <div class="modal-backdrop" (click)="closePreview()">
+      <div class="modal modal--wide preview-modal" (click)="$event.stopPropagation()">
+        <div class="modal__head">
+          <div>
+            <h2 class="modal__title">پیش‌نمایش {{ preview.kindLabel }}</h2>
+            <p class="modal__subtitle">
+              کد پیگیری <span dir="ltr">{{ preview.trackingCode }}</span>
+              · {{ preview.subject || 'بدون موضوع' }}
+              · {{ preview.citizenName }}
+            </p>
+          </div>
+          <button type="button" class="modal__close" (click)="closePreview()" aria-label="بستن">
+            <app-icon name="x" [size]="16" />
+          </button>
+        </div>
+
+        <p class="preview-modal__note">
+          سند را بررسی کنید؛ پس از پذیرش، درخواست از استخر عمومی خارج و به کارتابل دفتر شما منتقل می‌شود.
+        </p>
+
+        <app-request-pdf
+          class="pdf-viewer-host--fill"
+          [requestId]="preview.id"
+          [fileName]="preview.trackingCode + '.pdf'"
+        />
+
+        <div class="modal__actions">
+          <button type="button" class="btn btn--ghost" (click)="closePreview()">بستن</button>
+          <button
+            type="button"
+            class="btn btn--primary"
+            [disabled]="claiming() === preview.id"
+            (click)="claim(preview)"
+          >
+            @if (claiming() === preview.id) {
+              در حال پذیرش...
+            } @else {
+              <app-icon name="check-circle" [size]="16" />
+              پذیرش و افزودن به کارتابل
+            }
+          </button>
+        </div>
+      </div>
     </div>
   }
 </div>

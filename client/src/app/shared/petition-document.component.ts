@@ -68,19 +68,38 @@ export class PetitionDocumentComponent {
     });
   }
 
-  readonly plaintiffs = computed(() => this.partyRows('Plaintiff'));
+  readonly plaintiffs = computed(() => {
+    const rows = this.partyRows('Plaintiff');
+    const req = this.request();
+    // در لایحه، ارائه‌دهنده همان کاربر است؛ اگر طرفی ذخیره نشده باشد از مشخصات کاربر پر می‌شود.
+    if (!rows.length && req?.kind === 'Layeh') {
+      rows.push(this.citizenRow(req));
+    }
+    return rows;
+  });
   readonly defendants = computed(() => this.partyRows('Defendant'));
   readonly lawyers = computed(() => this.agentRows('Lawyer'));
   readonly representatives = computed(() => this.agentRows('Representative'));
   readonly guardians = computed(() => this.agentRows('Guardian'));
 
-  readonly partyGroups = computed<PartyGroup[]>(() => [
-    { key: 'plaintiff', label: this.plaintiffLabel(), rows: this.plaintiffs() },
-    { key: 'defendant', label: this.defendantLabel(), rows: this.defendants() },
-    { key: 'lawyer', label: 'وکیل', rows: this.lawyers() },
-    { key: 'representative', label: 'نماینده', rows: this.representatives() },
-    { key: 'guardian', label: 'قیم', rows: this.guardians() },
-  ]);
+  readonly partyGroups = computed<PartyGroup[]>(() => {
+    const groups: PartyGroup[] = [
+      { key: 'plaintiff', label: this.plaintiffLabel(), rows: this.plaintiffs() },
+      { key: 'defendant', label: this.defendantLabel(), rows: this.defendants() },
+      { key: 'lawyer', label: 'وکیل', rows: this.lawyers() },
+      { key: 'representative', label: 'نماینده', rows: this.representatives() },
+      { key: 'guardian', label: 'قیم', rows: this.guardians() },
+    ];
+
+    // لایحه خوانده ندارد و ردیف‌های خالی وکیل/نماینده/قیم در آن نمایش داده نمی‌شوند.
+    // در دادخواست، اظهارنامه و شکوائیه، همهٔ ردیف‌ها مثل فرم رسمی نمایش داده می‌شوند.
+    const kind = this.request()?.kind;
+    if (kind !== 'Layeh') return groups;
+
+    return groups.filter((group) => group.key !== 'defendant' && group.rows.length > 0);
+
+    return groups;
+  });
 
   readonly title = computed(() => this.request()?.kindLabel ?? 'سند');
 
@@ -109,8 +128,49 @@ export class PetitionDocumentComponent {
       .map((claim) => (claim.description ? `${claim.subject} — ${claim.description}` : claim.subject))
       .filter(Boolean);
     if (!items.length && req.subject) items.push(req.subject);
-    return items.length ? items : ['خواسته‌ای ثبت نشده است.'];
+    if (items.length) return items;
+    return req.kind === 'Layeh' ? [] : ['خواسته‌ای ثبت نشده است.'];
   });
+
+  /** عنوان بخش خواسته‌ها؛ در لایحه «موضوع لایحه» است. */
+  readonly claimsLabel = computed(() =>
+    this.request()?.kind === 'Layeh' ? 'موضوع لایحه' : 'تعیین خواسته‌های آن',
+  );
+
+  /** عنوان بخش دلایل؛ در لایحه «دلایل و مستندات» است. */
+  readonly reasonsLabel = computed(() =>
+    this.request()?.kind === 'Layeh' ? 'دلایل و مستندات' : 'دلایل و مستندات دادخواست',
+  );
+
+  /** مشخصات پروندهٔ مرتبط؛ فقط لایحه این بخش را دارد. */
+  readonly caseRows = computed<{ label: string; value: string }[]>(() => {
+    const req = this.request();
+    if (!req || req.kind !== 'Layeh' || !req.caseInfo) return [];
+    const info = req.caseInfo;
+    const rows: { label: string; value: string }[] = [];
+
+    if (info.caseNumber) {
+      const sub = info.caseSubRow ? ` — ردیف فرعی: ${info.caseSubRow}` : '';
+      rows.push({ label: 'شماره پرونده', value: `${info.caseNumber}${sub}` });
+    }
+    if (info.archiveNumber) {
+      rows.push({ label: 'شماره بایگانی', value: info.archiveNumber });
+    }
+    const place = [info.provinceName, info.cityName].filter(Boolean).join('، ');
+    if (place) {
+      rows.push({ label: 'محل', value: place });
+    }
+    if (info.courtName) {
+      rows.push({ label: 'مرجع قضایی', value: info.courtName });
+    }
+    return rows;
+  });
+
+  readonly caseRowsText = computed(() =>
+    this.caseRows()
+      .map((row) => `${row.label}: ${row.value}`)
+      .join('؛ '),
+  );
 
   readonly reasons = computed<ReasonItem[]>(() => {
     const req = this.request();
@@ -208,10 +268,14 @@ export class PetitionDocumentComponent {
       }
     }
 
-    lines.push('', 'تعیین خواسته‌های آن:');
+    for (const info of this.caseRows()) {
+      lines.push(`${info.label}: ${info.value}`);
+    }
+
+    lines.push('', this.claimsLabel() + ':');
     this.claims().forEach((item, index) => lines.push(`${index + 1}. ${item}`));
 
-    lines.push('', 'دلایل و منظمات دادخواست:');
+    lines.push('', this.reasonsLabel() + ':');
     this.reasons().forEach((item) => {
       lines.push(`- ${item.text}${item.url ? ` (${item.url})` : ''}`);
     });
@@ -226,8 +290,23 @@ export class PetitionDocumentComponent {
     );
   }
 
-  private partyRows(role: string): DocumentRow[] {
-    const req = this.request();
+  /** ردیف ارائه‌دهندهٔ لایحه از مشخصات کاربر ثبت‌کننده. */
+  private citizenRow(req: RequestDetail): DocumentRow {
+    const parts = (req.citizen.fullName ?? '').trim().split(/\s+/).filter(Boolean);
+
+    return {
+      name: parts[0] || '—',
+      family: parts.slice(1).join(' ') || '—',
+      nationalCode: req.citizen.nationalCode ?? '',
+      codeLabel: 'کد ملی',
+      mobile: req.citizen.mobile ?? '',
+      father: req.citizen.fatherName || '—',
+      job: '—',
+      address: req.citizen.address || '—',
+    };
+  }
+
+  private partyRows(role: string): DocumentRow[] {    const req = this.request();
     if (!req) return [];
     return req.parties.filter((party) => party.role === role).map((party) => this.partyRow(party, req));
   }

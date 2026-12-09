@@ -192,9 +192,44 @@
       </tbody>
     </table>
 
+    @if (caseRows().length) {
+      <div class="petition__row">
+        <div class="petition__row-label">
+          <span>مشخصات پرونده</span>
+          <button
+            type="button"
+            class="petition__copy"
+            (click)="copy(caseRowsText(), 'مشخصات پرونده')"
+            aria-label="کپی مشخصات پرونده"
+            title="کپی همهٔ مشخصات پرونده"
+          >
+            <app-icon name="copy" [size]="14" />
+          </button>
+        </div>
+        <div class="petition__row-body">
+          <ul class="petition__list petition__list--bullet petition__list--plain">
+            @for (row of caseRows(); track row.label) {
+              <li>
+                <span><b>{{ row.label }}:</b> {{ row.value }}</span>
+                <button
+                  type="button"
+                  class="petition__copy"
+                  (click)="copy(row.value, row.label)"
+                  [attr.aria-label]="'کپی ' + row.label"
+                  title="کپی"
+                >
+                  <app-icon name="copy" [size]="14" />
+                </button>
+              </li>
+            }
+          </ul>
+        </div>
+      </div>
+    }
+
     <div class="petition__row">
       <div class="petition__row-label">
-        <span>تعیین خواسته‌های آن</span>
+        <span>{{ claimsLabel() }}</span>
         <button
           type="button"
           class="petition__copy"
@@ -206,28 +241,32 @@
         </button>
       </div>
       <div class="petition__row-body">
-        <ol class="petition__list">
-          @for (item of claims(); track $index) {
-            <li>
-              <span>{{ item }}</span>
-              <button
-                type="button"
-                class="petition__copy"
-                (click)="copy(item, 'خواسته')"
-                aria-label="کپی خواسته"
-                title="کپی"
-              >
-                <app-icon name="copy" [size]="14" />
-              </button>
-            </li>
-          }
-        </ol>
+        @if (claims().length) {
+          <ol class="petition__list">
+            @for (item of claims(); track $index) {
+              <li>
+                <span>{{ item }}</span>
+                <button
+                  type="button"
+                  class="petition__copy"
+                  (click)="copy(item, 'خواسته')"
+                  aria-label="کپی خواسته"
+                  title="کپی"
+                >
+                  <app-icon name="copy" [size]="14" />
+                </button>
+              </li>
+            }
+          </ol>
+        } @else {
+          <span>—</span>
+        }
       </div>
     </div>
 
     <div class="petition__row">
       <div class="petition__row-label">
-        <span>دلایل و مستندات دادخواست</span>
+        <span>{{ reasonsLabel() }}</span>
         <button
           type="button"
           class="petition__copy"

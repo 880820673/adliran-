@@ -11,6 +11,24 @@
   </header>
 
   @if (data(); as d) {
+    <section class="stage-flow">
+      @for (stage of stageFlow; track stage.status) {
+        <a
+          class="stage-card card"
+          [routerLink]="['/admin/requests']"
+          [queryParams]="{ status: stage.status }"
+        >
+          <span class="stage-card__icon"><app-icon [name]="stage.icon" [size]="20" /></span>
+          <span class="stage-card__body">
+            <small>{{ stage.label }}</small>
+            <strong>{{ stageCount(stage.status) | faNum }}</strong>
+            <span>{{ stage.hint }}</span>
+          </span>
+          <app-icon name="chevron-left" [size]="16" />
+        </a>
+      }
+    </section>
+
     <section class="stat-grid">
       <article class="stat-card card">
         <span class="stat-card__icon stat-card__icon--blue"><app-icon name="users" [size]="20" /></span>

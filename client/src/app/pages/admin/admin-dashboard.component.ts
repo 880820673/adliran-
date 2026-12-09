@@ -31,6 +31,25 @@ export class AdminDashboardComponent implements OnInit {
 
   statusClass = statusClass;
 
+  readonly stageFlow = [
+    { label: 'پذیرش دفتر', status: 'AwaitingOffice', icon: 'hourglass', hint: 'در انتظار بررسی کارشناس' },
+    { label: 'هزینهٔ دادرسی', status: 'AwaitingCourtFee', icon: 'credit-card', hint: 'در انتظار اعلام و پرداخت' },
+    { label: 'امضای نهایی', status: 'AwaitingSignature', icon: 'file-signature', hint: 'در انتظار امضای طرفین' },
+    { label: 'تکمیل‌شده', status: 'Completed', icon: 'check-circle', hint: 'سند آمادهٔ چاپ' },
+  ];
+
+  private readonly statusLabels: Record<string, string> = {
+    AwaitingOffice: 'در انتظار پذیرش دفتر',
+    AwaitingCourtFee: 'در انتظار پرداخت هزینه دادرسی',
+    AwaitingSignature: 'در انتظار امضا',
+    Completed: 'تکمیل شده',
+  };
+
+  stageCount(status: string) {
+    const label = this.statusLabels[status];
+    return this.data()?.statusBreakdown.find((item) => item.label === label)?.value ?? 0;
+  }
+
   ngOnInit() {
     this.load();
   }

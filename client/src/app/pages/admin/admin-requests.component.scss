@@ -2,6 +2,49 @@
   padding: 26px 32px 44px;
 }
 
+.stage-tabs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 0 0 14px;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: #fff;
+}
+
+.stage-tab {
+  height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #6b7280;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.stage-tab:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+.stage-tab--active {
+  background: var(--primary);
+  color: #fff;
+}
+
+.stage-tab--active:hover {
+  background: var(--primary-600);
+  color: #fff;
+}
+
 .toolbar {
   display: flex;
   align-items: center;

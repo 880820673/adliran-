@@ -1,5 +1,6 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ApiService } from '../../core/api.service';
 import { RequestSummary } from '../../core/models';
 import { statusClass } from '../../core/request-kinds';
@@ -16,6 +17,9 @@ import { FaNumberPipe, JalaliPipe, TomanPipe } from '../../shared/pipes';
 export class AdminRequestsComponent implements OnInit {
   private readonly api = inject(ApiService);
   private readonly toast = inject(ToastService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly items = signal<RequestSummary[]>([]);
   readonly total = signal(0);
@@ -51,6 +55,14 @@ export class AdminRequestsComponent implements OnInit {
     { value: 'Archived', label: 'آرشیو' },
   ];
 
+  readonly stageTabs = [
+    { value: 'AwaitingOffice', label: 'بررسی دفتر' },
+    { value: 'AwaitingCourtFee', label: 'هزینهٔ دادرسی' },
+    { value: 'AwaitingSignature', label: 'انتظار امضا' },
+    { value: 'NeedsRevision', label: 'نیازمند ویرایش' },
+    { value: 'Completed', label: 'تکمیل‌شده' },
+  ];
+
   readonly totalPages = computed(() => Math.max(1, Math.ceil(this.total() / this.pageSize)));
   readonly rangeStart = computed(() => (this.total() === 0 ? 0 : (this.page() - 1) * this.pageSize + 1));
   readonly rangeEnd = computed(() => Math.min(this.page() * this.pageSize, this.total()));
@@ -58,7 +70,13 @@ export class AdminRequestsComponent implements OnInit {
   private searchTimer?: ReturnType<typeof setTimeout>;
 
   ngOnInit() {
-    this.load();
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      this.status.set(params.get('status') ?? '');
+      this.kind.set(params.get('kind') ?? '');
+      this.paid.set(params.get('paid') ?? '');
+      this.page.set(1);
+      this.load();
+    });
   }
 
   load() {
@@ -96,8 +114,13 @@ export class AdminRequestsComponent implements OnInit {
     if (key === 'status') this.status.set(value);
     if (key === 'kind') this.kind.set(value);
     if (key === 'paid') this.paid.set(value);
-    this.page.set(1);
-    this.load();
+
+    const queryParams: Record<string, string> = {};
+    if (this.status()) queryParams['status'] = this.status();
+    if (this.kind()) queryParams['kind'] = this.kind();
+    if (this.paid()) queryParams['paid'] = this.paid();
+
+    this.router.navigate([], { relativeTo: this.route, queryParams, replaceUrl: true });
   }
 
   goPage(page: number) {

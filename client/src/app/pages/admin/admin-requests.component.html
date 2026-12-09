@@ -10,6 +10,22 @@
     </button>
   </header>
 
+  <div class="stage-tabs">
+    <button type="button" class="stage-tab" [class.stage-tab--active]="!status()" (click)="setFilter('status', '')">
+      همه مراحل
+    </button>
+    @for (stage of stageTabs; track stage.value) {
+      <button
+        type="button"
+        class="stage-tab"
+        [class.stage-tab--active]="status() === stage.value"
+        (click)="setFilter('status', stage.value)"
+      >
+        {{ stage.label }}
+      </button>
+    }
+  </div>
+
   <div class="toolbar">
     <div class="toolbar__search">
       <app-icon name="search" [size]="17" />

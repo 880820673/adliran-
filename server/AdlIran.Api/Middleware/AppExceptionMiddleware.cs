@@ -17,6 +17,9 @@ public class AppExceptionMiddleware(RequestDelegate next, ILogger<AppExceptionMi
                 throw;
             }
 
+            logger.LogWarning("Request rejected: {Method} {Path} → {Status} {Message}", context.Request.Method,
+                context.Request.Path, exception.StatusCode, exception.Message);
+
             context.Response.Clear();
             context.Response.StatusCode = exception.StatusCode;
 

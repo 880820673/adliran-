@@ -14,7 +14,7 @@ public static class AppErrors
 
     public static AppException Unauthorized(string message) => new(401, message);
 
-    public static AppException Forbidden() => new(403);
+    public static AppException Forbidden(string? message = null) => new(403, message ?? "دسترسی به این مورد مجاز نیست.");
 
-    public static AppException NotFound() => new(404);
+    public static AppException NotFound(string? message = null) => new(404, message ?? "مورد درخواستی یافت نشد.");
 }

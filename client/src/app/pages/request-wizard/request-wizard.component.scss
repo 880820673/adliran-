@@ -693,6 +693,62 @@
   gap: 14px;
 }
 
+/* حالت مجهول الهویه: بقیهٔ فیلدها غیرفعال به نظر می‌رسند. */
+.modal-card__body.is-locked .form-row {
+  opacity: 0.45;
+  pointer-events: none;
+  filter: grayscale(0.4);
+}
+
+.unknown-identity {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px dashed var(--line);
+  border-radius: 14px;
+  background: var(--surface-2);
+  cursor: pointer;
+  transition:
+    border-color 0.16s var(--ease),
+    background 0.16s var(--ease);
+}
+
+.unknown-identity:hover {
+  border-color: #d8d3c7;
+}
+
+.unknown-identity.is-checked {
+  border-style: solid;
+  border-color: var(--primary-300, #8fc9c1);
+  background: var(--primary-50);
+}
+
+.unknown-identity input {
+  margin-top: 3px;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--primary);
+  flex-shrink: 0;
+}
+
+.unknown-identity__text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  line-height: 1.7;
+}
+
+.unknown-identity__text strong {
+  font-size: 12px;
+  color: var(--ink);
+}
+
+.unknown-identity__text small {
+  font-size: 10.5px;
+  color: var(--muted-2);
+}
+
 .modal-card__foot {
   display: flex;
   justify-content: flex-end;
@@ -1035,9 +1091,12 @@
   display: flex;
   align-items: center;
   width: 100%;
-  margin: 0;
-  padding: 12px 0 2px;
-  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  margin: 4px -16px -14px;
+  padding: 10px 16px;
+  border-top: 0;
+  border-radius: 0 0 16px 16px;
+  background: #fff;
+  gap: 4px;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -1046,91 +1105,98 @@
   display: none;
 }
 
+/* هر گام یک فلش است: دنبالهٔ بریده در سمت راست و نوک در سمت چپ (راست‌به‌چپ). */
 .stage-head__substeps button {
+  position: relative;
   display: inline-flex;
-  flex: 0 0 auto;
+  flex: 1 1 0;
+  min-width: 104px;
   align-items: center;
-  gap: 7px;
-  padding: 3px 0;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 20px 0 26px;
+  padding-inline-start: 20px;
+  padding-inline-end: 26px;
   font-family: inherit;
   font-size: 11px;
-  font-weight: 500;
-  line-height: 1.6;
-  color: rgba(226, 242, 238, 0.72);
+  font-weight: 600;
+  line-height: 1;
+  color: #6b7480;
   white-space: nowrap;
-  background: none;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  background: #d9dee4;
   border: 0;
   cursor: pointer;
-  transition: color 0.16s var(--ease);
+  clip-path: polygon(
+    14px 0,
+    100% 0,
+    calc(100% - 13px) 50%,
+    100% 100%,
+    14px 100%,
+    0 50%
+  );
+  transition:
+    background 0.18s var(--ease),
+    color 0.18s var(--ease);
 }
 
-/* خط اتصال گام‌ها */
-.stage-head__substeps button + button::before {
-  content: '';
-  width: 26px;
-  height: 1px;
-  margin: 0 9px;
-  background: rgba(255, 255, 255, 0.25);
+/* گام نخست: لبهٔ راست صاف. */
+.stage-head__substeps button:first-child {
+  padding-inline-start: 16px;
+  clip-path: polygon(100% 0, 100% 100%, 14px 100%, 0 50%, 14px 0);
 }
 
 .stage-head__dot {
-  display: inline-grid;
-  place-items: center;
-  width: 21px;
-  height: 21px;
-  font-size: 10px;
-  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  height: auto;
+  font-size: 10.5px;
+  font-weight: 800;
   line-height: 1;
-  color: rgba(226, 242, 238, 0.85);
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  border-radius: 50%;
-  transition:
-    background 0.16s var(--ease),
-    border-color 0.16s var(--ease),
-    color 0.16s var(--ease),
-    box-shadow 0.16s var(--ease);
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  opacity: 0.75;
+  transition: opacity 0.18s var(--ease);
 }
 
 .stage-head__substeps button:hover:not(:disabled) {
-  color: #fff;
-}
-
-.stage-head__substeps button:hover:not(:disabled) .stage-head__dot {
-  border-color: rgba(255, 255, 255, 0.75);
+  background: #c9d1d9;
+  color: #3f4854;
 }
 
 .stage-head__substeps button.is-done {
-  color: rgba(226, 242, 238, 0.92);
-}
-
-.stage-head__substeps button.is-done .stage-head__dot {
-  color: #0b4a42;
-  background: #bfe4dc;
-  border-color: #bfe4dc;
-}
-
-.stage-head__substeps button.is-active {
-  font-weight: 700;
+  background: #12857a;
   color: #fff;
 }
 
+.stage-head__substeps button.is-done .stage-head__dot {
+  opacity: 1;
+}
+
+.stage-head__substeps button.is-active {
+  background: #47535f;
+  color: #fff;
+  font-weight: 700;
+}
+
 .stage-head__substeps button.is-active .stage-head__dot {
-  color: var(--primary-700);
-  background: #fff;
-  border-color: #fff;
-  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.18);
+  opacity: 1;
 }
 
 .stage-head__substeps button:disabled {
-  color: rgba(217, 237, 233, 0.35);
+  background: #e4e8ec;
+  color: #a7aeb6;
   cursor: default;
 }
 
 .stage-head__substeps button:disabled .stage-head__dot {
-  color: rgba(217, 237, 233, 0.4);
-  background: transparent;
-  border-color: rgba(255, 255, 255, 0.16);
+  opacity: 0.6;
 }
 
 /* نمای نقشهٔ مراحل: تمام‌عرض، سپس با کلیک روی باکس نقشه کنار می‌رود و فرم می‌آید */
@@ -1312,15 +1378,163 @@
   color: var(--muted-2);
 }
 
+/* انتخاب موضوع: پنل افزودن + فهرست شماره‌دار */
 .subject-picker {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 10px;
+  padding: 10px;
+  border: 1px dashed var(--line);
+  border-radius: 16px;
+  background: #fff;
+  transition:
+    border-color 0.16s var(--ease),
+    box-shadow 0.16s var(--ease);
 }
 
-.subject-picker .select {
-  min-width: 220px;
+.subject-picker:focus-within {
+  border-color: var(--primary-300, #8fc9c1);
+  border-style: solid;
+  box-shadow: 0 0 0 3px rgba(14, 107, 98, 0.08);
+}
+
+.subject-picker__field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+}
+
+.subject-picker__icon {
+  position: absolute;
+  inset-inline-start: 14px;
+  color: var(--muted-2);
+  pointer-events: none;
+}
+
+.subject-picker__field .select {
+  width: 100%;
+  height: 42px;
+  padding-inline-start: 40px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  border-color: transparent;
+  font-size: 12px;
+  transition:
+    background 0.16s var(--ease),
+    border-color 0.16s var(--ease);
+}
+
+.subject-picker__field .select:hover {
+  background: #fff;
+  border-color: var(--line);
+}
+
+.subject-picker__field .select:focus {
+  background: #fff;
+}
+
+.subject-picker__add {
+  flex-shrink: 0;
+  height: 42px;
+  padding: 0 18px;
+  border-radius: 12px;
+  white-space: nowrap;
+}
+
+.subject-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.subject-chip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: #fff;
+  padding: 9px 12px;
+  transition:
+    border-color 0.16s var(--ease),
+    box-shadow 0.16s var(--ease);
+}
+
+.subject-chip:hover {
+  border-color: #d6e6e1;
+  box-shadow: 0 10px 22px -18px rgba(22, 32, 42, 0.5);
+}
+
+.subject-chip__num {
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  background: var(--primary-50, #e8f4f2);
+  color: var(--primary-700, #0b5f57);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.subject-chip__text {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.subject-chip__remove {
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted-2);
+  cursor: pointer;
+  transition:
+    background 0.16s var(--ease),
+    color 0.16s var(--ease);
+}
+
+.subject-chip__remove:hover {
+  background: #fbeceb;
+  color: var(--danger, #c2413a);
+}
+
+.subject-list__empty {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  font-size: 10.5px;
+  color: var(--muted-2);
+}
+
+@media (max-width: 640px) {
+  .subject-picker {
+    flex-direction: column;
+  }
+
+  .subject-picker__add {
+    width: 100%;
+  }
 }
 
 .claim-docs__list {

@@ -235,25 +235,10 @@
                   </div>
                 </div>
 
+                @if (kind() !== 'Shekvaieh') {
                 <div class="contacts-block doc-claims">
                   <div class="contacts-block__head">
                     <h3>موضوعات <small>({{ subjects().length | faNum }})</small></h3>
-                    <div class="subject-picker">
-                      <select class="select" #subjectPick>
-                        <option value="">انتخاب موضوع</option>
-                        @for (option of subjectOptions(); track option) {
-                          <option [value]="option">{{ option }}</option>
-                        }
-                      </select>
-                      <button
-                        type="button"
-                        class="btn btn--ghost btn--sm"
-                        (click)="addSubject(subjectPick.value); subjectPick.value = ''"
-                      >
-                        <app-icon name="plus" [size]="15" />
-                        افزودن موضوع
-                      </button>
-                    </div>
                   </div>
                   <p class="doc-claims__lead">
                     هر تعداد موضوع می‌توانید اضافه کنید؛ همهٔ موضوع‌ها در سند ثبت می‌شوند.
@@ -261,24 +246,52 @@
                       <span> (اختیاری)</span>
                     }
                   </p>
-                  @if (subjects().length) {
-                    <div class="selected-contacts">
-                      @for (item of subjects(); track $index; let i = $index) {
-                        <div class="selected-contact">
-                          <span class="selected-contact__avatar">{{ i + 1 | faNum }}</span>
-                          <div class="selected-contact__text">
-                            <strong>{{ item }}</strong>
-                          </div>
-                          <button type="button" class="icon-btn" (click)="removeSubject(i)" aria-label="حذف">
-                            <app-icon name="x" [size]="16" />
-                          </button>
-                        </div>
-                      }
+
+                  <div class="subject-picker">
+                    <div class="subject-picker__field">
+                      <app-icon name="file-text" [size]="16" class="subject-picker__icon" />
+                      <select class="select" #subjectPick aria-label="انتخاب موضوع">
+                        <option value="">انتخاب موضوع</option>
+                        @for (option of subjectOptions(); track option) {
+                          <option [value]="option">{{ option }}</option>
+                        }
+                      </select>
                     </div>
+                    <button
+                      type="button"
+                      class="btn btn--gold btn--sm subject-picker__add"
+                      (click)="addSubject(subjectPick.value); subjectPick.value = ''"
+                    >
+                      <app-icon name="plus" [size]="15" />
+                      افزودن موضوع
+                    </button>
+                  </div>
+
+                  @if (subjects().length) {
+                    <ul class="subject-list">
+                      @for (item of subjects(); track $index; let i = $index) {
+                        <li class="subject-chip">
+                          <span class="subject-chip__num">{{ i + 1 | faNum }}</span>
+                          <span class="subject-chip__text">{{ item }}</span>
+                          <button
+                            type="button"
+                            class="subject-chip__remove"
+                            (click)="removeSubject(i)"
+                            aria-label="حذف موضوع"
+                          >
+                            <app-icon name="x" [size]="14" />
+                          </button>
+                        </li>
+                      }
+                    </ul>
                   } @else {
-                    <p class="form-row__hint">هنوز موضوعی اضافه نشده است.</p>
+                    <p class="subject-list__empty">
+                      <app-icon name="info" [size]="14" />
+                      هنوز موضوعی اضافه نشده است.
+                    </p>
                   }
                 </div>
+                }
 
                 @if (kindHasClaims()) {
                   <div class="contacts-block doc-claims">
@@ -611,8 +624,8 @@
                         <div class="selected-contact">
                           <span class="selected-contact__avatar">{{ (party.firstName || party.companyName || 'م').charAt(0) }}</span>
                           <div class="selected-contact__text">
-                            <strong>{{ party.firstName ? party.firstName + ' ' + party.lastName : party.companyName }}</strong>
-                            <small>{{ party.nationalCode || party.legalId || 'بدون شناسه' }}</small>
+                            <strong>{{ party.unknownIdentity ? 'مجهول الهویه' : (party.firstName ? party.firstName + ' ' + party.lastName : party.companyName) }}</strong>
+                            <small>{{ party.unknownIdentity ? 'مشخصات نامشخص' : (party.nationalCode || party.legalId || 'بدون شناسه') }}</small>
                           </div>
                           <button type="button" class="icon-btn" (click)="openPartyModal('Defendant', i)" aria-label="ویرایش">
                             <app-icon name="pen" [size]="15" />
@@ -1229,7 +1242,19 @@
         </button>
       </div>
 
-      <div class="modal-card__body">
+      <div class="modal-card__body" [class.is-locked]="unknownIdentity()">
+        @if (kind() === 'Shekvaieh' && partyForm.controls.role.value === 'Defendant') {
+          <label class="unknown-identity" [class.is-checked]="unknownIdentity()">
+            <input type="checkbox" formControlName="unknownIdentity" />
+            <span class="unknown-identity__text">
+              <strong>مجهول الهویه</strong>
+              <small>
+                با تیک زدن، مشخصات مشتکی‌عنه لازم نیست و در سند «مجهول الهویه» درج می‌شود.
+              </small>
+            </span>
+          </label>
+        }
+
         @if (contactParties().length) {
           <div class="form-row">
             <label class="form-row__label">انتخاب از مخاطبین</label>

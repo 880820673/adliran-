@@ -43,6 +43,8 @@ import { RequestDetailComponent } from '../request-detail/request-detail.compone
 export interface PartyDraft {
   role: 'Defendant' | 'Witness';
   type: RequestPartyTypeKind;
+  /** در شکوائیه، طرف مقابل می‌تواند «مجهول الهویه» باشد. */
+  unknownIdentity: boolean;
   firstName: string;
   lastName: string;
   companyName: string;
@@ -141,6 +143,7 @@ function emptyParty(role: 'Defendant' | 'Witness'): PartyDraft {
   return {
     role,
     type: 'NaturalIranian',
+    unknownIdentity: false,
     firstName: '',
     lastName: '',
     companyName: '',
@@ -208,6 +211,8 @@ export class RequestWizardComponent implements OnInit {
   /** تا کامل‌شدن اولین بارگذاری، فرم رندر نمی‌شود تا مرحلهٔ درست مستقیم باز شود. */
   readonly booting = signal(true);
   private bootedId: string | null = null;
+  /** شمارندهٔ بارگذاری درخواست؛ پاسخ‌های قدیمی با آن نادیده گرفته می‌شوند. */
+  private loadSeq = 0;
   readonly saving = signal(false);
   readonly uploading = signal(false);
   readonly uploadingDoc = signal(false);
@@ -318,6 +323,7 @@ export class RequestWizardComponent implements OnInit {
   readonly partyForm = this.fb.nonNullable.group({
     role: ['Defendant'],
     type: ['NaturalIranian'],
+    unknownIdentity: [false],
     firstName: [''],
     lastName: [''],
     companyName: [''],
@@ -409,6 +415,9 @@ export class RequestWizardComponent implements OnInit {
     initialValue: this.partyForm.getRawValue(),
   });
 
+  /** تیک «مجهول الهویه» فقط برای مشتکی‌عنه در شکوائیه. */
+  readonly unknownIdentity = computed(() => this.partyValue().unknownIdentity);
+
   readonly partyCities = computed(() => {
     const id = this.partyValue().provinceId;
     return this.lookups()?.provinces.find((p) => p.id === id)?.cities ?? [];
@@ -437,10 +446,8 @@ export class RequestWizardComponent implements OnInit {
 
   readonly kindHasParties = computed(() => hasParties(this.kind()));
   readonly kindHasCaseInfo = computed(() => hasCaseInfo(this.kind()));
-  /** خواسته فقط در دادخواست و شکوائیه معنا دارد. */
-  readonly kindHasClaims = computed(
-    () => this.kind() === 'Dadkhast' || this.kind() === 'Shekvaieh',
-  );
+  /** خواسته فقط در دادخواست معنا دارد؛ در شکوائیه موضوع‌های شکایت ثبت می‌شود. */
+  readonly kindHasClaims = computed(() => this.kind() === 'Dadkhast');
 
   /** نام گام خواهان/اظهارکننده بر اساس نوع سند. */
   readonly plaintiffLabel = computed(() => {
@@ -846,9 +853,12 @@ export class RequestWizardComponent implements OnInit {
   }
 
   private loadRequest(id: string, forStepOne: boolean, requestedStep?: number) {
+    const seq = ++this.loadSeq;
     this.loading.set(true);
     this.api.request(id).subscribe({
       next: (detail) => {
+        // پاسخ دیررسِ ناوبری‌های قبلی نباید صفحه را به عقب برگرداند.
+        if (seq !== this.loadSeq) return;
         this.loading.set(false);
         this.request.set(detail);
         this.kind.set(detail.kind);
@@ -998,7 +1008,8 @@ export class RequestWizardComponent implements OnInit {
             requested === 4 && (detail.status !== 'Draft' || detail.currentStep >= 4);
           if (!previewOverride) {
             const target = this.resolveStep(detail, requested);
-            if (target !== this.step()) {
+            // مقایسه با گامِ درخواست‌شده (نه گام فعلی) تا ناوبری تکراری و حلقه ایجاد نشود.
+            if (target !== requested) {
               void this.router.navigate(['/requests', detail.id, 'wizard', target], {
                 replaceUrl: true,
                 queryParamsHandling: 'preserve',
@@ -1012,6 +1023,7 @@ export class RequestWizardComponent implements OnInit {
         this.booting.set(false);
       },
       error: () => {
+        if (seq !== this.loadSeq) return;
         this.loading.set(false);
         this.booting.set(false);
         this.toast.error('دریافت اطلاعات درخواست انجام نشد.');
@@ -1202,6 +1214,8 @@ export class RequestWizardComponent implements OnInit {
     this.focusAttachments.set(false);
     this.mapOpen.set(false);
     const target = this.normalizeStep(step);
+    // کلیک روی گام فعلی نیازی به ناوبری دوباره ندارد.
+    if (target === this.step()) return;
     const queryParams: Record<string, string> = { view: 'form' };
     if (target === 3) queryParams['s3'] = this.step3View();
     void this.router.navigate(['/requests', id, 'wizard', target], { queryParams });
@@ -1275,10 +1289,22 @@ export class RequestWizardComponent implements OnInit {
       return;
     }
 
+    if (this.kind() === 'Shekvaieh' && !this.complaintSubjects().length) {
+      this.toast.error('حداقل یک موضوع شکایت اضافه کنید.');
+      return;
+    }
+
     const existingId = this.requestId();
     if (existingId) {
       this.saving.set(true);
-      this.api.saveClaims(existingId, this.claimsPayload()).subscribe({
+      // در شکوائیه، موضوع‌های شکایت همان گام اول ذخیره می‌شوند؛ در دادخواست خواسته‌ها.
+      const save$ =
+        this.kind() === 'Shekvaieh'
+          ? this.api.saveDetails(existingId, {
+              complaintSubjects: this.complaintSubjectsPayload(),
+            })
+          : this.api.saveClaims(existingId, this.claimsPayload());
+      save$.subscribe({
         next: () => {
           this.saving.set(false);
           void this.router.navigate(['/requests', existingId, 'wizard', 2], {
@@ -1287,7 +1313,7 @@ export class RequestWizardComponent implements OnInit {
         },
         error: (error) => {
           this.saving.set(false);
-          this.toast.error(error?.error?.message ?? 'ثبت خواسته‌ها انجام نشد.');
+          this.toast.error(error?.error?.message ?? 'ثبت اطلاعات این مرحله انجام نشد.');
         },
       });
       return;
@@ -1509,10 +1535,7 @@ export class RequestWizardComponent implements OnInit {
 
     const isRevision = this.request()?.status === 'NeedsRevision';
     const value = this.contentForm.getRawValue();
-    // موضوع‌ها در گام اول انتخاب می‌شوند و اینجا با «،» به هم متصل و ذخیره می‌شوند.
-    const subject = this.subjects().length
-      ? this.subjects().join('، ')
-      : value.subject || this.documentTitle();
+    const subject = this.documentSubject(value.subject || this.documentTitle());
     this.saving.set(true);
 
     const persistContent = () => {
@@ -1828,9 +1851,7 @@ export class RequestWizardComponent implements OnInit {
 
     const detail = this.request();
     const value = this.contentForm.getRawValue();
-    const subject = this.subjects().length
-      ? this.subjects().join('، ')
-      : value.subject || detail?.subject || this.documentTitle();
+    const subject = this.documentSubject(value.subject || detail?.subject || this.documentTitle());
     const content = value.content || detail?.content || '';
     const isRevision = detail?.status === 'NeedsRevision';
 
@@ -2030,8 +2051,20 @@ export class RequestWizardComponent implements OnInit {
     }));
   }
 
-  private complaintSubjectsPayload(): SaveComplaintSubject[] {
-    return this.complaintSubjects().map((subject) => ({
+  /** موضوع سند: در شکوائیه از موضوع‌های شکایت، در بقیه از موضوع‌های گام اول ساخته می‌شود. */
+  private documentSubject(fallback: string): string {
+    if (this.kind() === 'Shekvaieh') {
+      const titles = this.complaintSubjects()
+        .map((item) => item.subject.trim())
+        .filter(Boolean);
+      if (titles.length) return titles.join('، ');
+    }
+
+    if (this.subjects().length) return this.subjects().join('، ');
+    return fallback;
+  }
+
+  private complaintSubjectsPayload(): SaveComplaintSubject[] {    return this.complaintSubjects().map((subject) => ({
       subject: subject.subject,
       crimeDate: subject.crimeDate || null,
       provinceId: subject.provinceId,
@@ -2276,6 +2309,30 @@ export class RequestWizardComponent implements OnInit {
 
   saveParty() {
     const value = this.partyForm.getRawValue();
+    const role = value.role;
+    const index = this.partyEditIndex();
+
+    // مشتکی‌عنهٔ مجهول الهویه: بدون نیاز به مشخصات ثبت می‌شود.
+    if (value.unknownIdentity && role === 'Defendant' && this.kind() === 'Shekvaieh') {
+      const unknown: PartyDraft = {
+        ...emptyParty('Defendant'),
+        unknownIdentity: true,
+        firstName: 'مجهول الهویه',
+        lastName: '',
+        nationalCode: '',
+        mobile: '',
+      };
+
+      this.parties.update((items) => {
+        if (index === null) return [...items, unknown];
+        const roleItems = items.filter((p) => p.role === role);
+        const target = roleItems[index];
+        return items.map((p) => (p === target ? unknown : p));
+      });
+      this.partyModalOpen.set(false);
+      return;
+    }
+
     const draft = value as unknown as PartyDraft;
 
     if (draft.type !== 'LegalIranian') {
@@ -2287,9 +2344,6 @@ export class RequestWizardComponent implements OnInit {
       this.toast.error('نام و شناسه ملی شخص حقوقی الزامی است.');
       return;
     }
-
-    const index = this.partyEditIndex();
-    const role = draft.role;
 
     // یک شخص نمی‌تواند هم‌زمان خواهان و طرف مقابل باشد (و نه تکراری در یک نقش).
     const key = this.partyKeyOf(draft);

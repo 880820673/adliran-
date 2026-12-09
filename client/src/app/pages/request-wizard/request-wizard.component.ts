@@ -1341,9 +1341,31 @@ export class RequestWizardComponent implements OnInit {
               // نادیده گرفتن خطای دسترسی به حافظهٔ مرورگر
             }
           }
-          this.toast.success(`${this.documentTitle()} جدید ایجاد شد. ${this.step2Hint()}`);
-          void this.router.navigate(['/requests', detail.id, 'wizard', 2], {
-            queryParams: { view: 'form' },
+
+          const goNext = () => {
+            this.toast.success(`${this.documentTitle()} جدید ایجاد شد. ${this.step2Hint()}`);
+            void this.router.navigate(['/requests', detail.id, 'wizard', 2], {
+              queryParams: { view: 'form' },
+            });
+          };
+
+          // در شکوائیه موضوع‌های شکایت باید همان لحظهٔ ساخت ذخیره شوند؛ وگرنه با بارگذاری مجدد سند از دست می‌روند.
+          const complaintPayload = this.kind() === 'Shekvaieh' ? this.complaintSubjectsPayload() : [];
+          if (!complaintPayload.length) {
+            goNext();
+            return;
+          }
+
+          this.saving.set(true);
+          this.api.saveDetails(detail.id, { complaintSubjects: complaintPayload }).subscribe({
+            next: () => {
+              this.saving.set(false);
+              goNext();
+            },
+            error: (error) => {
+              this.saving.set(false);
+              this.toast.error(error?.error?.message ?? 'ذخیرهٔ موضوعات شکایت انجام نشد.');
+            },
           });
         },
         error: (error) => {
@@ -2064,9 +2086,10 @@ export class RequestWizardComponent implements OnInit {
     return fallback;
   }
 
-  private complaintSubjectsPayload(): SaveComplaintSubject[] {    return this.complaintSubjects().map((subject) => ({
+  private complaintSubjectsPayload(): SaveComplaintSubject[] {
+    return this.complaintSubjects().map((subject) => ({
       subject: subject.subject,
-      crimeDate: subject.crimeDate || null,
+      crimeDate: subject.crimeDate ? jalaliInputToIso(subject.crimeDate) : null,
       provinceId: subject.provinceId,
       cityId: subject.cityId,
       place: subject.place || null,

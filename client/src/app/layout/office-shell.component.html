@@ -27,6 +27,18 @@
   </a>
 
   <nav class="office-nav">
+    <a
+      routerLink="/office/dashboard"
+      routerLinkActive="office-nav__item--active"
+      class="office-nav__item"
+      (click)="closeMenus()"
+    >
+      <span class="office-nav__label">
+        <app-icon name="home" [size]="18" />
+        <span>داشبورد</span>
+      </span>
+    </a>
+
     <div class="office-nav__section">صف کار</div>
     <a routerLink="/office/pool" routerLinkActive="office-nav__item--active" class="office-nav__item" (click)="closeMenus()">
       <span class="office-nav__label">

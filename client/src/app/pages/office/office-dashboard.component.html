@@ -1,0 +1,201 @@
+<div class="office-dashboard">
+  <header class="page-head">
+    <div>
+      <h1>داشبورد دفتر</h1>
+      <p>{{ today }} · وضعیت لحظه‌ای دفتر {{ officeCodeFa() || 'قضایی' }}</p>
+    </div>
+    <div class="head-actions">
+      <a routerLink="/office/reports" class="btn btn--ghost btn--sm">
+        <app-icon name="chart" [size]="16" />
+        گزارش کامل
+      </a>
+      <button type="button" class="btn btn--primary btn--sm" (click)="load()">
+        <app-icon name="refresh" [size]="16" />
+        بروزرسانی
+      </button>
+    </div>
+  </header>
+
+  @if (loading() && !summary()) {
+    <div class="dash-loading">در حال دریافت اطلاعات داشبورد...</div>
+  } @else {
+    <div class="stat-grid">
+      <a routerLink="/office/pool" class="card stat">
+        <span class="stat__icon stat__icon--blue"><app-icon name="inbox" [size]="20" /></span>
+        <span class="stat__body">
+          <small>درخواست‌های باز</small>
+          <strong>{{ (summary()?.poolCount || 0).toLocaleString('fa-IR') }}</strong>
+          <em>در انتظار پذیرش دفتر</em>
+        </span>
+      </a>
+      <a routerLink="/office/requests" class="card stat">
+        <span class="stat__icon stat__icon--violet"><app-icon name="clipboard" [size]="20" /></span>
+        <span class="stat__body">
+          <small>کارتابل من</small>
+          <strong>{{ (summary()?.myCount || 0).toLocaleString('fa-IR') }}</strong>
+          <em>در جریان بررسی</em>
+        </span>
+      </a>
+      <a routerLink="/office/requests" class="card stat">
+        <span class="stat__icon stat__icon--orange"><app-icon name="hourglass" [size]="20" /></span>
+        <span class="stat__body">
+          <small>مهلت نزدیک</small>
+          <strong>{{ (summary()?.dueSoonCount || 0).toLocaleString('fa-IR') }}</strong>
+          <em>کمتر از ۲۴ ساعت</em>
+        </span>
+      </a>
+      <a routerLink="/office/completed" class="card stat">
+        <span class="stat__icon stat__icon--green"><app-icon name="check-circle" [size]="20" /></span>
+        <span class="stat__body">
+          <small>تکمیل شده</small>
+          <strong>{{ (summary()?.completedCount || 0).toLocaleString('fa-IR') }}</strong>
+          <em>پرونده‌های بسته‌شده</em>
+        </span>
+      </a>
+      <a routerLink="/office/tickets" class="card stat">
+        <span class="stat__icon stat__icon--cyan"><app-icon name="ticket" [size]="20" /></span>
+        <span class="stat__body">
+          <small>تیکت‌های دفتر</small>
+          <strong>{{ (summary()?.ticketsCount || 0).toLocaleString('fa-IR') }}</strong>
+          <em>{{ (summary()?.newTickets || 0).toLocaleString('fa-IR') }} تیکت جدید</em>
+        </span>
+      </a>
+      <a routerLink="/office/messages" class="card stat">
+        <span class="stat__icon stat__icon--slate"><app-icon name="mail" [size]="20" /></span>
+        <span class="stat__body">
+          <small>پیام‌های دریافتی</small>
+          <strong>{{ (summary()?.incomingMessages || 0).toLocaleString('fa-IR') }}</strong>
+          <em>از شهروندان</em>
+        </span>
+      </a>
+    </div>
+
+    <div class="main-grid">
+      <section class="card panel queue">
+        <div class="panel__head">
+          <app-icon name="clipboard" [size]="17" />
+          <h3>کارتابل من</h3>
+          @if (activeMine().length) {
+            <span class="panel__count">{{ activeMine().length.toLocaleString('fa-IR') }} پرونده</span>
+          }
+          <a routerLink="/office/requests" class="panel__link">همه درخواست‌ها</a>
+        </div>
+
+        @if (activeMine().length) {
+          <div class="queue-list">
+            @for (item of activeMine(); track item.id) {
+              @let due = deadline(item);
+              <a class="queue-row" [routerLink]="['/office/requests', item.id]">
+                <span class="chip chip--neutral queue-row__kind">{{ item.kindLabel }}</span>
+                <span class="queue-row__main">
+                  <strong>{{ item.subject || item.kindLabel }}</strong>
+                  <small>{{ item.citizenName }} · {{ item.trackingCode }}</small>
+                </span>
+                <span class="chip queue-row__status {{ statusClass(item.status) }}">{{ item.statusLabel }}</span>
+                <span class="queue-row__due" [class]="'queue-row__due--' + due.tone">
+                  <app-icon name="clock" [size]="13" />
+                  {{ due.text }}
+                </span>
+              </a>
+            }
+          </div>
+        } @else {
+          <div class="queue-empty">
+            <span class="queue-empty__icon"><app-icon name="check-circle" [size]="24" /></span>
+            <strong>کارتابل شما خالی است</strong>
+            <p>درخواست تازه‌ای در انتظار بررسی نیست.</p>
+            <a routerLink="/office/pool" class="btn btn--ghost btn--sm">مشاهده صف درخواست‌های باز</a>
+          </div>
+        }
+      </section>
+
+      <section class="card panel perf">
+        <div class="panel__head">
+          <app-icon name="trophy" [size]="17" />
+          <h3>عملکرد من</h3>
+          <a routerLink="/office/performance" class="panel__link">جزئیات</a>
+        </div>
+
+        @if (performance(); as p) {
+          <div class="perf__score">
+            <div>
+              <small>امتیاز دفتر</small>
+              <strong>{{ p.score.toLocaleString('fa-IR') }}<span> از ۳۰</span></strong>
+            </div>
+            <span class="perf__level">
+              <app-icon name="star" [size]="14" />
+              سطح {{ p.level }}
+            </span>
+          </div>
+          <div class="perf__track">
+            <span class="perf__fill" [style.width.%]="scorePercent()"></span>
+          </div>
+          <p class="perf__rank">
+            رتبه <strong>{{ p.rank.toLocaleString('fa-IR') }}</strong> در میان دفاتر فعال
+          </p>
+
+          <div class="week-chart">
+            @for (point of p.weekly; track point.label) {
+              <div class="week-col">
+                <span class="week-col__value">{{ point.value.toLocaleString('fa-IR') }}</span>
+                <div class="week-col__track">
+                  <span class="week-col__fill" [style.height.%]="percent(point.value, weekMax())"></span>
+                </div>
+                <span class="week-col__label">{{ point.label }}</span>
+              </div>
+            }
+          </div>
+          <small class="perf__hint">فعالیت هفت روز اخیر</small>
+        } @else {
+          <p class="panel__empty">داده‌ای برای نمایش وجود ندارد.</p>
+        }
+      </section>
+    </div>
+
+    <div class="chart-grid">
+      <section class="card panel">
+        <div class="panel__head">
+          <app-icon name="chart" [size]="17" />
+          <h3>درخواست‌ها بر اساس نوع</h3>
+        </div>
+        @if (report()?.byKind?.length) {
+          <div class="bars">
+            @for (item of report()!.byKind; track item.label) {
+              <div class="bar-row">
+                <span class="bar-row__label">{{ item.label }}</span>
+                <div class="bar-row__track">
+                  <span class="bar-row__fill" [style.width.%]="percent(item.value, kindMax())"></span>
+                </div>
+                <span class="bar-row__value">{{ item.value.toLocaleString('fa-IR') }}</span>
+              </div>
+            }
+          </div>
+        } @else {
+          <p class="panel__empty">داده‌ای وجود ندارد.</p>
+        }
+      </section>
+
+      <section class="card panel">
+        <div class="panel__head">
+          <app-icon name="calendar" [size]="17" />
+          <h3>روند شش ماه اخیر</h3>
+        </div>
+        @if (report()?.monthly?.length) {
+          <div class="month-chart">
+            @for (point of report()!.monthly; track point.label) {
+              <div class="month-col">
+                <span class="month-col__value">{{ point.value.toLocaleString('fa-IR') }}</span>
+                <div class="month-col__track">
+                  <span class="month-col__fill" [style.height.%]="percent(point.value, monthMax())"></span>
+                </div>
+                <span class="month-col__label">{{ point.label }}</span>
+              </div>
+            }
+          </div>
+        } @else {
+          <p class="panel__empty">داده‌ای برای نمایش وجود ندارد.</p>
+        }
+      </section>
+    </div>
+  }
+</div>

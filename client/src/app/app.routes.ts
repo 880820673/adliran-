@@ -87,7 +87,12 @@ export const routes: Routes = [
     canActivate: [managerGuard],
     loadComponent: () => import('./layout/office-shell.component').then((m) => m.OfficeShellComponent),
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'pool' },
+      { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
+      {
+        path: 'dashboard',
+        loadComponent: () =>
+          import('./pages/office/office-dashboard.component').then((m) => m.OfficeDashboardComponent),
+      },
       {
         path: 'pool',
         data: { scope: 'pool' },

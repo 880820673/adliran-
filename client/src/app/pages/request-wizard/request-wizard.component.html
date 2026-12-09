@@ -235,6 +235,51 @@
                   </div>
                 </div>
 
+                <div class="contacts-block doc-claims">
+                  <div class="contacts-block__head">
+                    <h3>موضوعات <small>({{ subjects().length | faNum }})</small></h3>
+                    <div class="subject-picker">
+                      <select class="select" #subjectPick>
+                        <option value="">انتخاب موضوع</option>
+                        @for (option of subjectOptions(); track option) {
+                          <option [value]="option">{{ option }}</option>
+                        }
+                      </select>
+                      <button
+                        type="button"
+                        class="btn btn--ghost btn--sm"
+                        (click)="addSubject(subjectPick.value); subjectPick.value = ''"
+                      >
+                        <app-icon name="plus" [size]="15" />
+                        افزودن موضوع
+                      </button>
+                    </div>
+                  </div>
+                  <p class="doc-claims__lead">
+                    هر تعداد موضوع می‌توانید اضافه کنید؛ همهٔ موضوع‌ها در سند ثبت می‌شوند.
+                    @if (kind() === 'Layeh') {
+                      <span> (اختیاری)</span>
+                    }
+                  </p>
+                  @if (subjects().length) {
+                    <div class="selected-contacts">
+                      @for (item of subjects(); track $index; let i = $index) {
+                        <div class="selected-contact">
+                          <span class="selected-contact__avatar">{{ i + 1 | faNum }}</span>
+                          <div class="selected-contact__text">
+                            <strong>{{ item }}</strong>
+                          </div>
+                          <button type="button" class="icon-btn" (click)="removeSubject(i)" aria-label="حذف">
+                            <app-icon name="x" [size]="16" />
+                          </button>
+                        </div>
+                      }
+                    </div>
+                  } @else {
+                    <p class="form-row__hint">هنوز موضوعی اضافه نشده است.</p>
+                  }
+                </div>
+
                 @if (kindHasClaims()) {
                   <div class="contacts-block doc-claims">
                     <div class="contacts-block__head">
@@ -834,27 +879,6 @@
             </div>
 
             <div class="form-block__body">
-              @if (kind() === 'Layeh' || kind() === 'Ekharnameh') {
-                <div class="form-row">
-                  <label class="form-row__label">
-                    موضوع
-                    @if (kind() === 'Layeh') {
-                      <small class="form-row__optional">(اختیاری)</small>
-                    } @else {
-                      <span class="req">*</span>
-                    }
-                  </label>
-                  <div class="form-row__control">
-                    <select class="select" formControlName="subject">
-                      <option value="">انتخاب موضوع</option>
-                      @for (option of subjectOptions(); track option) {
-                        <option [value]="option">{{ option }}</option>
-                      }
-                    </select>
-                  </div>
-                </div>
-              }
-
               <div class="form-row form-row--stack">
                 <label class="form-row__label">
                   محتوای درخواست

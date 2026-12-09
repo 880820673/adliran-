@@ -1312,6 +1312,17 @@
   color: var(--muted-2);
 }
 
+.subject-picker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.subject-picker .select {
+  min-width: 220px;
+}
+
 .claim-docs__list {
   display: flex;
   flex-direction: column;

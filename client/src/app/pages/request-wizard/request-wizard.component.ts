@@ -228,6 +228,9 @@ export class RequestWizardComponent implements OnInit {
   readonly parties = signal<PartyDraft[]>([]);
   readonly claims = signal<ClaimDraft[]>([]);
   readonly complaintSubjects = signal<ComplaintDraft[]>([]);
+
+  /** موضوع‌های انتخاب‌شدهٔ سند؛ در گام اول «اسناد» و به‌صورت چندگانه ثبت می‌شوند. */
+  readonly subjects = signal<string[]>([]);
   readonly partyModalOpen = signal(false);
   readonly partyEditIndex = signal<number | null>(null);
   readonly claimModalOpen = signal(false);
@@ -593,6 +596,8 @@ export class RequestWizardComponent implements OnInit {
     if (this.representativeAgents().length > 0) return true;
     // اگر خود درخواست‌کننده با سمت «نماینده» ثبت شده باشد، مرحله لازم است.
     if (this.request()?.applicantType === 'Representative') return true;
+    // اظهارنامه همیشه امکان ثبت نماینده را دارد.
+    if (this.kind() === 'Ekharnameh') return true;
     // در غیر این صورت فقط وقتی صاحب درخواست شخص حقوقی باشد.
     return this.legalPlaintiffs().length > 0;
   });
@@ -787,6 +792,7 @@ export class RequestWizardComponent implements OnInit {
           this.requestId.set(null);
           this.request.set(null);
           this.resetStepOne();
+          this.subjects.set(this.restoreSubjects(null));
           this.seedPlaintiffs();
         }
         this.loadLookups();
@@ -852,6 +858,15 @@ export class RequestWizardComponent implements OnInit {
           subject: detail.subject ?? '',
           content: detail.content ?? '',
         });
+        this.subjects.set(
+          (detail.subject ?? '')
+            .split('،')
+            .map((item) => item.trim())
+            .filter(Boolean),
+        );
+        if (!this.subjects().length) {
+          this.subjects.set(this.restoreSubjects(detail.id));
+        }
         this.applicantForm.patchValue({
           applicantType: detail.applicantType,
           officeCode: detail.officeCode ?? '',
@@ -1237,6 +1252,7 @@ export class RequestWizardComponent implements OnInit {
     this.agents.set([]);
     this.claims.set([]);
     this.complaintSubjects.set([]);
+    this.subjects.set([]);
     this.selectedIds.set([]);
     this.attachments.set([]);
     this.lawyerDocName.set('');
@@ -1251,6 +1267,11 @@ export class RequestWizardComponent implements OnInit {
     const value = this.applicantForm.getRawValue();
     if (!value.noOfficeCode && value.officeCode && !/^\d{4}$/.test(value.officeCode)) {
       this.toast.error('کد دفتر معرف باید ۴ رقم باشد.');
+      return;
+    }
+
+    if (this.kind() === 'Ekharnameh' && !this.subjects().length) {
+      this.toast.error('حداقل یک موضوع برای اظهارنامه انتخاب کنید.');
       return;
     }
 
@@ -1285,6 +1306,15 @@ export class RequestWizardComponent implements OnInit {
           this.requestId.set(detail.id);
           this.request.set(detail);
           this.kind.set(detail.kind);
+          // موضوع‌های انتخاب‌شده در گام اول به شناسهٔ درخواست جدید منتقل می‌شوند.
+          const pending = this.restoreSubjects(null);
+          if (pending.length) {
+            try {
+              sessionStorage.setItem(this.subjectsKey(detail.id), JSON.stringify(pending));
+            } catch {
+              // نادیده گرفتن خطای دسترسی به حافظهٔ مرورگر
+            }
+          }
           this.toast.success(`${this.documentTitle()} جدید ایجاد شد. ${this.step2Hint()}`);
           void this.router.navigate(['/requests', detail.id, 'wizard', 2], {
             queryParams: { view: 'form' },
@@ -1470,10 +1500,6 @@ export class RequestWizardComponent implements OnInit {
   saveContent() {
     this.step3Submitted.set(true);
 
-    if (this.kind() === 'Dadkhast' || this.kind() === 'Shekvaieh') {
-      this.contentForm.controls.subject.setValue(this.documentTitle());
-    }
-
     if (!this.validateStepThree()) {
       return;
     }
@@ -1483,12 +1509,16 @@ export class RequestWizardComponent implements OnInit {
 
     const isRevision = this.request()?.status === 'NeedsRevision';
     const value = this.contentForm.getRawValue();
+    // موضوع‌ها در گام اول انتخاب می‌شوند و اینجا با «،» به هم متصل و ذخیره می‌شوند.
+    const subject = this.subjects().length
+      ? this.subjects().join('، ')
+      : value.subject || this.documentTitle();
     this.saving.set(true);
 
     const persistContent = () => {
       this.api
         .saveContent(id, {
-          subject: value.subject,
+          subject,
           content: value.content,
           attachmentIds: this.attachments().map((item) => item.id),
         })
@@ -1530,16 +1560,14 @@ export class RequestWizardComponent implements OnInit {
   }
 
   private validateStepThree(): boolean {
-    if (this.kind() !== 'Layeh') {
-      if (!this.contentForm.controls.subject.value.trim()) {
-        this.toast.error('موضوع درخواست را تکمیل کنید.');
-        return false;
-      }
+    if (this.kind() === 'Ekharnameh' && !this.subjects().length) {
+      this.toast.error('حداقل یک موضوع برای اظهارنامه انتخاب کنید.');
+      return false;
+    }
 
-      if (!this.contentText().trim()) {
-        this.toast.error('متن درخواست را وارد کنید.');
-        return false;
-      }
+    if (this.kind() !== 'Layeh' && !this.contentText().trim()) {
+      this.toast.error('متن درخواست را وارد کنید.');
+      return false;
     }
 
     if (this.contentLength() > this.maxContentLength()) {
@@ -1800,7 +1828,9 @@ export class RequestWizardComponent implements OnInit {
 
     const detail = this.request();
     const value = this.contentForm.getRawValue();
-    const subject = value.subject || detail?.subject || this.documentTitle();
+    const subject = this.subjects().length
+      ? this.subjects().join('، ')
+      : value.subject || detail?.subject || this.documentTitle();
     const content = value.content || detail?.content || '';
     const isRevision = detail?.status === 'NeedsRevision';
 
@@ -2484,6 +2514,49 @@ export class RequestWizardComponent implements OnInit {
 
   removeComplaintSubject(index: number) {
     this.complaintSubjects.update((items) => items.filter((_, i) => i !== index));
+  }
+
+  /** افزودن یک موضوع به فهرست موضوع‌های سند. */
+  addSubject(value: string) {
+    const title = (value ?? '').trim();
+    if (!title) {
+      this.toast.error('یک موضوع انتخاب کنید.');
+      return;
+    }
+    if (this.subjects().includes(title)) {
+      this.toast.info('این موضوع قبلاً اضافه شده است.');
+      return;
+    }
+    this.subjects.update((items) => [...items, title]);
+    this.persistSubjects();
+  }
+
+  removeSubject(index: number) {
+    this.subjects.update((items) => items.filter((_, i) => i !== index));
+    this.persistSubjects();
+  }
+
+  /** موضوع‌ها تا زمان ذخیرهٔ نهایی در نشست مرورگر نگه داشته می‌شوند تا با رفرش از دست نروند. */
+  private subjectsKey(id: string | null = this.requestId()): string {
+    return `adliran.subjects.${id ?? 'new-' + this.kind()}`;
+  }
+
+  private persistSubjects() {
+    try {
+      sessionStorage.setItem(this.subjectsKey(), JSON.stringify(this.subjects()));
+    } catch {
+      // نادیده گرفتن خطای دسترسی به حافظهٔ مرورگر
+    }
+  }
+
+  private restoreSubjects(id: string | null = this.requestId()): string[] {
+    try {
+      const raw = sessionStorage.getItem(this.subjectsKey(id));
+      const value = raw ? (JSON.parse(raw) as unknown) : null;
+      return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
+    } catch {
+      return [];
+    }
   }
 
   onCaseProvinceChange(value: string) {

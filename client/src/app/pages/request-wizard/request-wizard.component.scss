@@ -809,16 +809,59 @@
 }
 
 /* مسیر ثبت سند: مراحل به‌صورت باکس‌های کلیک‌پذیر */
+.rail {
+  background: linear-gradient(180deg, #cfe7e0 0%, #bcdad2 100%);
+  border-color: #a9ccc3;
+}
+
 .rail__head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 18px;
-  padding: 24px 26px 20px;
+  padding: 22px 26px 18px;
   background:
-    radial-gradient(420px 170px at 100% 0%, rgba(14, 107, 98, 0.1), transparent 68%),
-    linear-gradient(180deg, #f5fbf9, #ffffff);
-  border-bottom: 1px solid #edf3f1;
+    radial-gradient(420px 170px at 100% 0%, rgba(24, 178, 160, 0.35), transparent 70%),
+    linear-gradient(160deg, #0f544b, #092f2b);
+  border-bottom: 3px solid #e2a548;
+}
+
+.rail__head .rail__eyebrow {
+  background: rgba(255, 255, 255, 0.14);
+  color: #d8efe9;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.rail__head .rail__title {
+  color: #fff;
+}
+
+.rail__head .rail__lead {
+  color: rgba(255, 255, 255, 0.68);
+}
+
+.rail__toggle {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.22);
+  color: #e8f5f1;
+}
+
+.rail__toggle:hover {
+  background: rgba(255, 255, 255, 0.2);
+  border-color: rgba(255, 255, 255, 0.36);
+  color: #fff;
+}
+
+.rail__toggle--primary {
+  background: #e2a548;
+  border-color: #e2a548;
+  color: #2b2314;
+}
+
+.rail__toggle--primary:hover {
+  background: #edb45c;
+  border-color: #edb45c;
+  color: #2b2314;
 }
 
 .rail__intro {
@@ -893,9 +936,9 @@
   align-items: center;
   gap: 14px;
   padding: 14px 16px;
-  border: 1px solid var(--line);
+  border: 1px solid #d3e5df;
   border-radius: 16px;
-  background: #fff;
+  background: #f2f8f6;
   color: inherit;
   font-family: inherit;
   text-align: right;
@@ -912,8 +955,8 @@
 }
 
 .rail__step:not(:disabled):hover {
-  background: #fff;
-  border-color: #cfe4de;
+  background: #e6f3ef;
+  border-color: #a4cec3;
   transform: translateY(-1px);
   box-shadow: 0 18px 32px -26px rgba(10, 60, 55, 0.6);
 }
@@ -926,9 +969,9 @@
   align-items: center;
   justify-content: center;
   border-radius: 12px;
-  border: 1px solid #e2eae8;
-  background: #f4f7f6;
-  color: #6c7a76;
+  border: 1px solid #0e4f47;
+  background: #0f544b;
+  color: #ecf8f4;
   font-size: 12px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
@@ -948,8 +991,8 @@
 
 .rail__step .rail__text strong {
   font-size: 13px;
-  font-weight: 700;
-  color: var(--ink-soft);
+  font-weight: 800;
+  color: #123f39;
 }
 
 .rail__step .rail__text small {
@@ -957,7 +1000,7 @@
   margin-top: 3px;
   font-size: 11px;
   line-height: 1.85;
-  color: var(--muted);
+  color: #58736e;
 }
 
 .rail__state {
@@ -967,8 +1010,8 @@
   font-size: 9.5px;
   font-weight: 700;
   line-height: 1.8;
-  background: #f2f4f3;
-  color: #8e9794;
+  background: #dbe9e4;
+  color: #55726c;
 }
 
 .rail__state--done {
@@ -989,23 +1032,23 @@
   align-items: center;
   justify-content: center;
   border-radius: 11px;
-  background: #f5f8f7;
-  color: #8b9894;
+  background: #dcece7;
+  color: #2f6d64;
 }
 
 .rail__step--done .rail__icon {
-  background: #e9f6f2;
-  color: var(--primary-700);
+  background: #cfe8e1;
+  color: #14655c;
 }
 
 .rail__step--active .rail__icon {
-  background: var(--primary-50);
-  color: var(--primary);
+  background: rgba(255, 255, 255, 0.16);
+  color: #d7f0e9;
 }
 
 .rail__step:disabled:not(.rail__step--done) .rail__icon {
-  background: #f7f8f7;
-  color: #bcc4c1;
+  background: #dde9e5;
+  color: #9fb2ac;
 }
 
 .rail__step:disabled {
@@ -1014,22 +1057,22 @@
 
 .rail__step:disabled:not(.rail__step--done) {
   transform: none;
-  background: #fcfcfb;
-  border-color: #eef0ef;
+  background: #e3eeea;
+  border-color: #d4e3de;
 }
 
 .rail__step:disabled:not(.rail__step--done) .rail__text strong {
-  color: #8f9a96;
+  color: #7d918b;
 }
 
 .rail__step:disabled:not(.rail__step--done) .rail__text small {
-  color: #a9b2af;
+  color: #93a7a1;
 }
 
 .rail__step:disabled:not(.rail__step--done) .rail__marker {
-  background: #f6f7f6;
-  border-color: #edf0ef;
-  color: #a7b0ad;
+  background: #c9dad4;
+  border-color: #c9dad4;
+  color: #4d6a64;
 }
 
 .rail__step:disabled .rail__go {
@@ -1037,13 +1080,13 @@
 }
 
 .rail__step--done {
-  background: #f5fbf9;
-  border-color: #d8ebe5;
+  background: #dcefe8;
+  border-color: #bfe0d6;
 }
 
 .rail__step--done:not(:disabled):hover {
-  background: #f2faf7;
-  border-color: #c2e2da;
+  background: #d7ece4;
+  border-color: #a9d6ca;
 }
 
 .rail__step--done .rail__marker {
@@ -1098,26 +1141,35 @@
 
 .rail__step--active,
 .rail__step--active:hover {
-  background: #fff;
-  border-color: var(--primary);
+  background: linear-gradient(135deg, #0f544b, #08302c);
+  border-color: #0b3f39;
   transform: translateY(-1px);
   box-shadow:
-    0 0 0 3px rgba(14, 107, 98, 0.09),
-    0 22px 36px -30px rgba(7, 62, 56, 0.9);
+    0 0 0 3px rgba(15, 84, 75, 0.16),
+    0 24px 40px -28px rgba(7, 62, 56, 0.95);
 }
 
 .rail__step--active .rail__marker {
-  background: var(--primary);
-  border-color: var(--primary);
-  color: #fff;
+  background: #ffd083;
+  border-color: #ffd083;
+  color: #1d332e;
 }
 
 .rail__step--active .rail__text strong {
-  color: var(--ink);
+  color: #fff;
 }
 
 .rail__step--active .rail__text small {
-  color: var(--muted);
+  color: rgba(255, 255, 255, 0.74);
+}
+
+.rail__step--active .rail__state {
+  background: rgba(255, 208, 131, 0.18);
+  color: #ffd083;
+}
+
+.rail__step--active .rail__go {
+  color: #ffd083;
 }
 
 .rail__go {
@@ -1135,7 +1187,7 @@
 }
 
 .rail__step:disabled .rail__go {
-  color: #dfe5e3;
+  color: #a8bab5;
 }
 
 /* هدر مرحلهٔ بازشده */
@@ -1358,8 +1410,8 @@
   align-items: center;
   gap: 10px;
   padding: 14px 26px;
-  border-bottom: 1px solid #edf3f1;
-  background: #fff;
+  border-bottom: 1px solid rgba(15, 84, 75, 0.1);
+  background: rgba(255, 255, 255, 0.45);
 }
 
 .rail__meter-value {
@@ -1413,7 +1465,7 @@
   height: 6px;
   margin: 0;
   border-radius: 999px;
-  background: #e9eeec;
+  background: #cbded8;
   overflow: hidden;
 }
 

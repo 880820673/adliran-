@@ -41,7 +41,8 @@
               <span [style.width.%]="active.progress"></span>
             </div>
             <p class="journey__next">
-              گام بعدی شما: <strong>{{ active.stepDescription }}</strong>
+              <span class="journey__next-label">گام بعدی شما</span>
+              <strong>{{ active.stepDescription }}</strong>
             </p>
 
             <div class="journey__meta">
@@ -80,20 +81,22 @@
       <header class="messages__head">
         <div class="messages__title">
           <span class="messages__icon"><app-icon name="message" [size]="18" /></span>
-          <div>
+          <div class="messages__title-text">
             <h2>پیام‌های دفتر قضایی</h2>
             <p>پاسخ‌ها و پیگیری‌های تیکت‌های شما روی پرونده‌ها</p>
           </div>
+        </div>
+        <div class="messages__tools">
           @if (alertUnread()) {
             <span class="messages__count">{{ alertUnread().toLocaleString('fa-IR') }} پیام تازه</span>
           }
+          @if (alerts().length) {
+            <button type="button" class="messages__readall" (click)="markAllAlertsSeen()">
+              <app-icon name="check-circle" [size]="14" />
+              همه خوانده شد
+            </button>
+          }
         </div>
-        @if (alerts().length) {
-          <button type="button" class="messages__readall" (click)="markAllAlertsSeen()">
-            <app-icon name="check-circle" [size]="14" />
-            همه خوانده شد
-          </button>
-        }
       </header>
 
       @if (alerts().length) {
@@ -111,14 +114,14 @@
               <span class="msg-row__body">
                 <span class="msg-row__top">
                   <strong>{{ alert.subject }}</strong>
+                  @if (!isAlertSeen(alert)) {
+                    <span class="msg-row__new">تازه</span>
+                  }
                   <span class="msg-row__meta">{{ alert.kindLabel }} · {{ alert.requestTrackingCode }}</span>
                 </span>
                 <span class="msg-row__text">{{ alert.lastMessage }}</span>
                 <span class="msg-row__time">{{ alert.updatedAt | jalaliDateTime }}</span>
               </span>
-              @if (!isAlertSeen(alert)) {
-                <span class="msg-row__dot" aria-label="پیام تازه"></span>
-              }
             </button>
           }
         </div>
@@ -143,10 +146,12 @@
       <div class="kind-grid">
         @for (item of kinds; track item.kind) {
           <a class="kind-card" [routerLink]="['/requests/new', item.kind]">
-            <span class="kind-card__icon" [class]="'kind-card__icon--' + item.tone">
-              <app-icon [name]="item.icon" [size]="21" />
-            </span>
-            <h3>{{ item.title }}</h3>
+            <div class="kind-card__head">
+              <span class="kind-card__icon" [class]="'kind-card__icon--' + item.tone">
+                <app-icon [name]="item.icon" [size]="21" />
+              </span>
+              <h3>{{ item.title }}</h3>
+            </div>
             <p>{{ item.description }}</p>
             <span class="kind-card__go">
               شروع

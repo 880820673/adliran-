@@ -93,6 +93,39 @@ export function canContinue(status: RequestStatus | string): boolean {
   );
 }
 
+export const TOTAL_STAGES = 8;
+
+/**
+ * شمارهٔ مرحله (۱ تا ۸) در مسیر ثبت سند، هم‌تراز با گام‌های ویزارد.
+ */
+export function stageIndex(request: { status: string; currentStep: number }): number {
+  switch (request.status) {
+    case 'Draft':
+      if (request.currentStep >= 4) return 3;
+      if (request.currentStep === 3) return 2;
+      return 1;
+    case 'NeedsRevision':
+      return 3;
+    case 'AwaitingPayment':
+      return 4;
+    case 'AwaitingOffice':
+    case 'AcceptedByOffice':
+    case 'Revised':
+    case 'Rejected':
+      return 5;
+    case 'AwaitingCourtFee':
+      return 6;
+    case 'PaymentConfirmed':
+    case 'AwaitingSignature':
+      return 7;
+    case 'Completed':
+    case 'Archived':
+      return 8;
+    default:
+      return 3;
+  }
+}
+
 export function wizardPath(request: { id: string; status: string; currentStep: number }): string {
   const base = `/requests/${request.id}/wizard`;
   switch (request.status) {

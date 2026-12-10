@@ -3,7 +3,7 @@ import { Router, RouterLink } from '@angular/router';
 import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
 import { CitizenTicketAlert, Dashboard, RequestSummary } from '../../core/models';
-import { REQUEST_KINDS, statusClass, wizardPath } from '../../core/request-kinds';
+import { REQUEST_KINDS, statusClass, stageIndex, TOTAL_STAGES, wizardPath } from '../../core/request-kinds';
 import { TicketAlertsService } from '../../core/ticket-alerts.service';
 import { ToastService } from '../../core/toast.service';
 import { IconComponent } from '../../shared/icon.component';
@@ -77,6 +77,8 @@ export class DashboardComponent implements OnInit {
   statusClass = statusClass;
 
   stepLabel(request: RequestSummary) {
-    return `مرحله‌ی ${request.currentStep.toLocaleString('fa-IR')} از ۹`;
+    const stage = stageIndex(request).toLocaleString('fa-IR');
+    const total = TOTAL_STAGES.toLocaleString('fa-IR');
+    return `مرحله‌ی ${stage} از ${total}`;
   }
 }

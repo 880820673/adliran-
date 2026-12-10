@@ -261,7 +261,7 @@
                   </div>
                 </div>
 
-                @if (kind() !== 'Shekvaieh') {
+                @if (kind() !== 'Shekvaieh' && !kindHasClaims()) {
                 <div class="contacts-block doc-claims">
                   <div class="contacts-block__head">
                     <h3>موضوعات <small>({{ subjects().length | faNum }})</small></h3>

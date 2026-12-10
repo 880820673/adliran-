@@ -222,19 +222,23 @@
       }
 
       @if (step() === 1) {
-        <header class="workbench__head">
-          <span class="workbench__eyebrow">ثبت پرونده · {{ documentTitle() }}</span>
-          <h1>{{ documentTitle() }}</h1>
-          <p>
-            این همان سندی است که از منو انتخاب کردید. برای تکمیل، خواهان‌ها، طرف مقابل، وکیل، نماینده، قیم و شرح این سند را در
-            مراحل بعد وارد می‌کنید.
-          </p>
+        <header class="step-one">
+          <span class="step-one__glow" aria-hidden="true"></span>
+          <span class="step-one__badge"><app-icon name="file-text" [size]="22" /></span>
+          <div class="step-one__text">
+            <span class="step-one__eyebrow">ثبت پرونده · {{ documentTitle() }}</span>
+            <h1>{{ documentTitle() }}</h1>
+            <p>
+              این همان سندی است که از منو انتخاب کردید. برای تکمیل، خواهان‌ها، طرف مقابل، وکیل، نماینده، قیم و شرح این سند را
+              در مراحل بعد وارد می‌کنید.
+            </p>
+          </div>
         </header>
       }
 
       @if (step() === 1) {
         @if (lookups()) {
-          <form [formGroup]="applicantForm" (ngSubmit)="submitStepOne()" novalidate>
+          <form class="step-one-form" [formGroup]="applicantForm" (ngSubmit)="submitStepOne()" novalidate>
             <div class="form-block">
               <div class="form-block__head">
                 <span class="form-block__num">۰۱</span>

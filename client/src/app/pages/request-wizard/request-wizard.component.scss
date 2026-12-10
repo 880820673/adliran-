@@ -1448,6 +1448,124 @@
   }
 }
 
+/* مرحلهٔ ۱: سرصفحهٔ سند */
+.step-one {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 18px;
+  padding: 22px 24px;
+  border: 1px solid #d9ece7;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #effaf6 0%, #fbfdfc 55%, #fffdf8 100%);
+  box-shadow: 0 12px 26px rgba(11, 74, 62, 0.06);
+  overflow: hidden;
+}
+
+.step-one__glow {
+  position: absolute;
+  inset-inline-start: -70px;
+  top: -80px;
+  width: 230px;
+  height: 230px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(20, 131, 110, 0.16), transparent 68%);
+  pointer-events: none;
+}
+
+.step-one__badge {
+  position: relative;
+  flex-shrink: 0;
+  width: 54px;
+  height: 54px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 17px;
+  background: #fff;
+  border: 1px solid #d5ebe5;
+  color: var(--primary);
+  box-shadow: 0 8px 18px rgba(11, 74, 62, 0.08);
+}
+
+.step-one__text {
+  position: relative;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.step-one__eyebrow {
+  align-self: flex-start;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--primary-700);
+  background: #fff;
+  border: 1px solid #d3ebe5;
+  border-radius: 999px;
+  padding: 3px 11px;
+}
+
+.step-one__text h1 {
+  font-size: 23px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  color: var(--ink);
+}
+
+.step-one__text p {
+  max-width: 620px;
+  font-size: 12px;
+  line-height: 1.95;
+  color: var(--muted);
+}
+
+@media (max-width: 900px) {
+  .step-one {
+    padding: 18px;
+  }
+
+  .step-one__badge {
+    width: 46px;
+    height: 46px;
+    border-radius: 14px;
+  }
+
+  .step-one__text h1 {
+    font-size: 19px;
+  }
+}
+
+.step-one-form .form-block {
+  border-color: #e6ece9;
+  box-shadow: 0 12px 26px rgba(15, 42, 36, 0.05);
+}
+
+.step-one-form .form-block__head {
+  padding: 16px 22px;
+  background: linear-gradient(180deg, #f7fbf9, #fff);
+}
+
+.step-one-form .form-block__num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  height: 26px;
+  border-radius: 9px;
+  background: var(--primary-50);
+  border: 1px solid #d5ebe5;
+  color: var(--primary-700);
+}
+
+.step-one-form .contacts-block.doc-claims {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px dashed var(--line);
+}
+
 /* مرحلهٔ ۱: سند انتخاب‌شده */
 .doc-hero {
   display: flex;

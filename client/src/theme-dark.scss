@@ -367,6 +367,48 @@ html[data-theme='dark'] .lp-mock__steps .is-active {
   color: #f2f7fb !important;
 }
 
+/* ---------- احراز هویت ---------- */
+html[data-theme='dark'] .verify-step.is-active {
+  background: #2b2113 !important;
+  border-color: #4a3818 !important;
+  color: #f0b56a !important;
+}
+
+html[data-theme='dark'] .verify-step.is-active .verify-step__num {
+  background: #7a4f12 !important;
+  color: #ffd9a8 !important;
+}
+
+html[data-theme='dark'] .verify-step.is-done {
+  border-color: #1f5340 !important;
+  color: #48d09a !important;
+}
+
+html[data-theme='dark'] .verify-upload {
+  background: #1a242d !important;
+  border-color: #2a3641 !important;
+}
+
+html[data-theme='dark'] .verify-upload:hover {
+  background: #2b2113 !important;
+  border-color: #b96a15 !important;
+}
+
+/* ---------- انتخاب نوع درخواست ---------- */
+html[data-theme='dark'] .service-card--soon {
+  background: #141c23 !important;
+}
+
+html[data-theme='dark'] .service-card__icon--violet {
+  background: #241d33 !important;
+  color: #b79bea !important;
+}
+
+html[data-theme='dark'] .service-card__icon--muted {
+  background: #1e232a !important;
+  color: #9aa3b2 !important;
+}
+
 /* ---------- چاپ: همیشه زمینهٔ روشن ---------- */
 @media print {
   html[data-theme='dark'] .petition,

@@ -5,10 +5,6 @@
       <h1>سلام{{ firstName() ? '، ' + firstName() : '' }}</h1>
       <p>وضعیت پرونده‌ها را ببینید یا خدمت تازه‌ای ثبت کنید.</p>
     </div>
-    <a routerLink="/requests/new" class="btn btn--gold dash-hero__cta">
-      <app-icon name="plus" [size]="18" />
-      ثبت درخواست جدید
-    </a>
   </header>
 
   @if (dashboard(); as data) {
@@ -70,10 +66,6 @@
           <h2>هنوز درخواست فعالی ندارید</h2>
           <p>برای ثبت اظهارنامه، دادخواست، شکوائیه یا لایحه، یکی از خدمات زیر را انتخاب کنید.</p>
         </div>
-        <a routerLink="/requests/new" class="btn btn--primary">
-          <app-icon name="plus" [size]="18" />
-          ثبت درخواست جدید
-        </a>
       </section>
     }
 

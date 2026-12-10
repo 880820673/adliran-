@@ -11,11 +11,13 @@
     <aside class="workbench__aside">
       <div class="rail card">
         <div class="rail__head">
-          <div>
-            <span class="rail__eyebrow">مسیر ثبت سند</span>
+          <div class="rail__intro">
+            <span class="rail__eyebrow">
+              <app-icon name="map-pin" [size]="13" />
+              مسیر ثبت سند
+            </span>
             <strong class="rail__title">{{ kindLabel() }}</strong>
             <small class="rail__lead">برای دیدن جزئیات، روی هر مرحله کلیک کنید.</small>
-            <span class="rail__progress"><span [style.width.%]="stageProgress()"></span></span>
           </div>
           <div class="rail__actions">
             @if (requestId() && step() >= 5) {
@@ -24,11 +26,21 @@
                 مدیریت تیکت‌ها
               </button>
             }
-            <button type="button" class="rail__toggle" (click)="mapOpen.set(false)">
+            <button type="button" class="rail__toggle rail__toggle--primary" (click)="mapOpen.set(false)">
               <app-icon name="arrow-left" [size]="14" />
               ادامهٔ کار
             </button>
           </div>
+        </div>
+
+        <div class="rail__meter">
+          <span class="rail__meter-value">{{ stageProgress() }}٪</span>
+          <span class="rail__meter-label">پیشرفت مسیر</span>
+          <span class="rail__progress"><span [style.width.%]="stageProgress()"></span></span>
+          <span class="rail__meter-count">
+            {{ completedStages().toLocaleString('fa-IR') }} از
+            {{ totalStages.toLocaleString('fa-IR') }} مرحله انجام شده
+          </span>
         </div>
 
         <ol class="rail__steps">
@@ -46,17 +58,27 @@
               >
                 <span class="rail__marker">
                   @if (isStageDone(box.n)) {
-                    <app-icon name="check" [size]="13" />
+                    <app-icon name="check" [size]="14" />
                   } @else {
                     {{ box.n.toLocaleString('fa-IR') }}
                   }
                 </span>
                 <span class="rail__text">
-                  <strong>{{ box.title }}</strong>
+                  <span class="rail__row">
+                    <strong>{{ box.title }}</strong>
+                    @if (activeStage() === box.n) {
+                      <span class="rail__state rail__state--active">در جریان</span>
+                    } @else if (isStageDone(box.n)) {
+                      <span class="rail__state rail__state--done">انجام شد</span>
+                    }
+                  </span>
                   <small>{{ box.hint }}</small>
                 </span>
+                <span class="rail__icon" aria-hidden="true">
+                  <app-icon [name]="box.icon" [size]="16" />
+                </span>
                 <span class="rail__go">
-                  <app-icon name="arrow-left" [size]="14" />
+                  <app-icon name="chevron-left" [size]="16" />
                 </span>
               </button>
             </li>

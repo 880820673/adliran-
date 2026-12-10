@@ -192,14 +192,14 @@ export class RequestWizardComponent implements OnInit {
   /** دو زیرمرحلهٔ «ضمائم»: ثبت مطلع و گواه، سپس فایل‌های پیوست. */
   readonly stage2View = signal<'witnesses' | 'files'>('witnesses');
   readonly stageBoxes = [
-    { n: 1, title: 'ثبت اطلاعات درخواست', hint: 'اسناد، خواهان‌ها، طرف مقابل، وکیل، نماینده، قیم و شرح', steps: [1, 2, 3] },
-    { n: 2, title: 'ضمائم', hint: 'ثبت مطلع و گواه، سپس بارگذاری فایل‌های پیوست', steps: [3], focus: 'attachments' },
-    { n: 3, title: 'جزئیات و پیش‌نمایش', hint: 'بازبینی اطلاعات پیش از پرداخت', steps: [4] },
-    { n: 4, title: 'پرداخت جهت ارسال', hint: 'ارسال به دفاتر قضایی', steps: [5] },
-    { n: 5, title: 'بررسی دفتر', hint: 'پذیرش و بررسی دفتر قضایی', steps: [6] },
-    { n: 6, title: 'پرداخت هزینه دادرسی', hint: 'شناسه پرداخت در سامانه آپ', steps: [7] },
-    { n: 7, title: 'امضا', hint: 'پیامک و مهلت ۲ دقیقه', steps: [8] },
-    { n: 8, title: 'سند نهایی', hint: 'دریافت و دانلود سند', steps: [9] },
+    { n: 1, title: 'ثبت اطلاعات درخواست', icon: 'clipboard', hint: 'اسناد، خواهان‌ها، طرف مقابل، وکیل، نماینده، قیم و شرح', steps: [1, 2, 3] },
+    { n: 2, title: 'ضمائم', icon: 'paperclip', hint: 'ثبت مطلع و گواه، سپس بارگذاری فایل‌های پیوست', steps: [3], focus: 'attachments' },
+    { n: 3, title: 'جزئیات و پیش‌نمایش', icon: 'eye', hint: 'بازبینی اطلاعات پیش از پرداخت', steps: [4] },
+    { n: 4, title: 'پرداخت جهت ارسال', icon: 'credit-card', hint: 'ارسال به دفاتر قضایی', steps: [5] },
+    { n: 5, title: 'بررسی دفتر', icon: 'building', hint: 'پذیرش و بررسی دفتر قضایی', steps: [6] },
+    { n: 6, title: 'پرداخت هزینه دادرسی', icon: 'wallet', hint: 'شناسه پرداخت در سامانه آپ', steps: [7] },
+    { n: 7, title: 'امضا', icon: 'file-signature', hint: 'پیامک و مهلت ۲ دقیقه', steps: [8] },
+    { n: 8, title: 'سند نهایی', icon: 'archive', hint: 'دریافت و دانلود سند', steps: [9] },
   ];
   readonly requestId = signal<string | null>(null);
   readonly request = signal<RequestDetail | null>(null);
@@ -1122,6 +1122,10 @@ export class RequestWizardComponent implements OnInit {
 
   readonly currentStageTitle = computed(() => this.stageBoxes[this.activeStage() - 1]?.title ?? '');
   readonly currentStageHint = computed(() => this.stageBoxes[this.activeStage() - 1]?.hint ?? '');
+  readonly totalStages = this.stageBoxes.length;
+  readonly completedStages = computed(
+    () => this.stageBoxes.filter((box) => this.isStageDone(box.n)).length,
+  );
   readonly stageProgress = computed(() =>
     Math.round(
       ((Math.max(this.activeStage(), this.reachedStage()) - 1) / this.stageBoxes.length) * 100,

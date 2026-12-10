@@ -76,6 +76,64 @@
       </section>
     }
 
+    <section class="messages card">
+      <header class="messages__head">
+        <div class="messages__title">
+          <span class="messages__icon"><app-icon name="message" [size]="18" /></span>
+          <div>
+            <h2>پیام‌های دفتر قضایی</h2>
+            <p>پاسخ‌ها و پیگیری‌های تیکت‌های شما روی پرونده‌ها</p>
+          </div>
+          @if (alertUnread()) {
+            <span class="messages__count">{{ alertUnread().toLocaleString('fa-IR') }} پیام تازه</span>
+          }
+        </div>
+        @if (alerts().length) {
+          <button type="button" class="messages__readall" (click)="markAllAlertsSeen()">
+            <app-icon name="check-circle" [size]="14" />
+            همه خوانده شد
+          </button>
+        }
+      </header>
+
+      @if (alerts().length) {
+        <div class="messages__list">
+          @for (alert of alerts(); track alert.ticketId) {
+            <button
+              type="button"
+              class="msg-row"
+              [class.msg-row--new]="!isAlertSeen(alert)"
+              (click)="openAlert(alert)"
+            >
+              <span class="msg-row__icon" [class.msg-row__icon--new]="!isAlertSeen(alert)">
+                <app-icon name="message" [size]="16" />
+              </span>
+              <span class="msg-row__body">
+                <span class="msg-row__top">
+                  <strong>{{ alert.subject }}</strong>
+                  <span class="msg-row__meta">{{ alert.kindLabel }} · {{ alert.requestTrackingCode }}</span>
+                </span>
+                <span class="msg-row__text">{{ alert.lastMessage }}</span>
+                <span class="msg-row__time">{{ alert.updatedAt | jalaliDateTime }}</span>
+              </span>
+              @if (!isAlertSeen(alert)) {
+                <span class="msg-row__dot" aria-label="پیام تازه"></span>
+              }
+            </button>
+          }
+        </div>
+        <a routerLink="/requests" class="messages__foot">
+          مشاهدهٔ همهٔ درخواست‌ها و تیکت‌ها
+          <app-icon name="chevron-left" [size]="14" />
+        </a>
+      } @else {
+        <div class="messages__empty">
+          <span class="messages__empty-icon"><app-icon name="message" [size]="22" /></span>
+          <p>هنوز پیامی از دفتر قضایی ندارید. پاسخ‌ها اینجا نمایش داده می‌شوند.</p>
+        </div>
+      }
+    </section>
+
     <section class="kind-section">
       <div class="section-head">
         <h2>خدمات قابل ثبت</h2>

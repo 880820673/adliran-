@@ -2,15 +2,16 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
-import { Dashboard, RequestSummary } from '../../core/models';
+import { CitizenTicketAlert, Dashboard, RequestSummary } from '../../core/models';
 import { REQUEST_KINDS, statusClass, wizardPath } from '../../core/request-kinds';
+import { TicketAlertsService } from '../../core/ticket-alerts.service';
 import { ToastService } from '../../core/toast.service';
 import { IconComponent } from '../../shared/icon.component';
-import { JalaliPipe, TomanPipe } from '../../shared/pipes';
+import { JalaliDateTimePipe, JalaliPipe, TomanPipe } from '../../shared/pipes';
 
 @Component({
   selector: 'app-dashboard',
-  imports: [RouterLink, IconComponent, JalaliPipe, TomanPipe],
+  imports: [RouterLink, IconComponent, JalaliPipe, JalaliDateTimePipe, TomanPipe],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',
 })
@@ -18,7 +19,11 @@ export class DashboardComponent implements OnInit {
   private readonly api = inject(ApiService);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
+  private readonly alertsService = inject(TicketAlertsService);
   readonly auth = inject(AuthService);
+
+  readonly alerts = computed(() => this.alertsService.alerts().slice(0, 4));
+  readonly alertUnread = this.alertsService.unread;
 
   readonly dashboard = signal<Dashboard | null>(null);
   readonly loading = signal(true);
@@ -35,6 +40,7 @@ export class DashboardComponent implements OnInit {
 
   ngOnInit() {
     this.load();
+    this.alertsService.refresh();
   }
 
   load() {
@@ -53,6 +59,19 @@ export class DashboardComponent implements OnInit {
 
   continueRequest(request: RequestSummary) {
     void this.router.navigateByUrl(wizardPath(request));
+  }
+
+  openAlert(alert: CitizenTicketAlert) {
+    this.alertsService.markSeen(alert);
+    void this.router.navigate(['/requests', alert.requestId, 'wizard', alert.step]);
+  }
+
+  isAlertSeen(alert: CitizenTicketAlert) {
+    return this.alertsService.isSeen(alert);
+  }
+
+  markAllAlertsSeen() {
+    this.alertsService.markAllSeen();
   }
 
   statusClass = statusClass;

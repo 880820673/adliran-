@@ -159,6 +159,16 @@
           در انتظار تأیید هویت
         </span>
       }
+      <button
+        type="button"
+        class="icon-btn theme-toggle"
+        [attr.aria-label]="theme.isDark() ? 'حالت روز' : 'حالت شب'"
+        [attr.title]="theme.isDark() ? 'حالت روز' : 'حالت شب'"
+        (click)="theme.toggle()"
+      >
+        <app-icon [name]="theme.isDark() ? 'sun' : 'moon'" [size]="19" />
+      </button>
+
       <div class="bell-wrap">
         <button
           type="button"

@@ -7,6 +7,7 @@ import { AuthService } from '../core/auth.service';
 import { AdminBadges } from '../core/models';
 import { IconComponent } from '../shared/icon.component';
 import { LogoComponent } from '../shared/logo.component';
+import { ThemeService } from '../core/theme.service';
 
 export interface AdminStage {
   label: string;
@@ -26,6 +27,7 @@ export class AdminShellComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
+  readonly theme = inject(ThemeService);
   readonly mobileMenu = signal(false);
   readonly userMenu = signal(false);
   readonly badges = signal<AdminBadges | null>(null);

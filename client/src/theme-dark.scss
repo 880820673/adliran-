@@ -1,0 +1,386 @@
+/* ==========================================================================
+   Ø­Ø§Ù„Øª Ø´Ø¨ â€” Ù„Ø§ÛŒÙ‡Ù” Ø§ØµÙ„Ø§Ø­Ø§Øª Ù¾Ø³ Ø§Ø² Ø§Ø³ØªØ§ÛŒÙ„ Ú©Ø§Ù…Ù¾ÙˆÙ†Ù†Øªâ€ŒÙ‡Ø§
+   (Angular Ø§Ø³ØªØ§ÛŒÙ„ Ú©Ø§Ù…Ù¾ÙˆÙ†Ù†Øªâ€ŒÙ‡Ø§ Ø±Ø§ Ø§Ø³Ú©ÙˆÙ¾ Ù…ÛŒâ€ŒÚ©Ù†Ø¯Ø› Ø§ÛŒÙ† ÙØ§ÛŒÙ„ Ø¢Ø®Ø± Ø¨Ø§Ø±Ú¯Ø°Ø§Ø±ÛŒ Ù…ÛŒâ€ŒØ´ÙˆØ¯.)
+   ========================================================================== */
+
+html[data-theme='dark'] .form-block__head,
+html[data-theme='dark'] .step-one-form .form-block__head {
+  background: linear-gradient(180deg, #1b2730, #161f27) !important;
+  border-bottom: 1px solid #2a3641 !important;
+}
+
+html[data-theme='dark'] .form-block,
+html[data-theme='dark'] .step-one-form .form-block {
+  background: #151e26 !important;
+  border-color: #2a3641 !important;
+  box-shadow: none !important;
+}
+
+html[data-theme='dark'] .form-block__num,
+html[data-theme='dark'] .step-one-form .form-block__num {
+  background: #11312d !important;
+  border-color: #24443d !important;
+  color: #8ce3d3 !important;
+}
+
+html[data-theme='dark'] .step-one {
+  background: linear-gradient(135deg, #122f2b 0%, #16212a 60%, #1b232b 100%) !important;
+  border-color: #24443d !important;
+  box-shadow: none !important;
+}
+
+html[data-theme='dark'] .step-one__badge,
+html[data-theme='dark'] .doc-hero__icon,
+html[data-theme='dark'] .doc-hero__tags span {
+  background: #18232c !important;
+  border-color: #24443d !important;
+}
+
+html[data-theme='dark'] .doc-hero {
+  background: linear-gradient(135deg, #122f2b, #16212a 70%) !important;
+  border-color: #24443d !important;
+}
+
+html[data-theme='dark'] .workbench__eyebrow,
+html[data-theme='dark'] .step-one__eyebrow {
+  background: #18232c !important;
+  border-color: #24443d !important;
+  color: #8ce3d3 !important;
+}
+
+html[data-theme='dark'] .modal-card__head,
+html[data-theme='dark'] .modal-card__foot {
+  background: #1a242d !important;
+  border-color: #2a3641 !important;
+}
+
+html[data-theme='dark'] .modal-card {
+  background: #151e26 !important;
+  border-color: #2a3641 !important;
+}
+
+html[data-theme='dark'] .modal,
+html[data-theme='dark'] .card {
+  background: #151e26 !important;
+  border-color: #2a3641 !important;
+}
+
+html[data-theme='dark'] .rail {
+  background: linear-gradient(180deg, #121b22, #0f171d) !important;
+  border-color: #2a3641 !important;
+}
+
+html[data-theme='dark'] .rail__head {
+  background:
+    radial-gradient(420px 170px at 100% 0%, rgba(47, 179, 160, 0.14), transparent 68%),
+    linear-gradient(180deg, #16212a, #131c23) !important;
+  border-bottom: 1px solid #2a3641 !important;
+}
+
+html[data-theme='dark'] .rail__step,
+html[data-theme='dark'] .rail__meter {
+  background: #1a242d !important;
+  border-color: #2a3641 !important;
+}
+
+html[data-theme='dark'] .rail__step--done {
+  background: #142a26 !important;
+  border-color: #23473f !important;
+}
+
+html[data-theme='dark'] .rail__step:disabled:not(.rail__step--done) {
+  background: #131b22 !important;
+  border-color: #222c35 !important;
+}
+
+html[data-theme='dark'] .rail__step--active,
+html[data-theme='dark'] .rail__step--active:hover {
+  background: #17332e !important;
+  border-color: #2fb3a0 !important;
+}
+
+html[data-theme='dark'] .rail__progress {
+  background: #22303a !important;
+}
+
+html[data-theme='dark'] .rail__marker {
+  background: #1c2833 !important;
+  border-color: #2a3641 !important;
+  color: #9babb9 !important;
+}
+
+html[data-theme='dark'] .rail__step--done .rail__marker,
+html[data-theme='dark'] .rail__step--active .rail__marker {
+  background: #2fb3a0 !important;
+  border-color: #2fb3a0 !important;
+  color: #06201c !important;
+}
+
+html[data-theme='dark'] .rail__icon {
+  background: #1c2833 !important;
+  color: #9babb9 !important;
+}
+
+html[data-theme='dark'] .rail__step--done .rail__icon {
+  background: #14312c !important;
+  color: #8ce3d3 !important;
+}
+
+html[data-theme='dark'] .rail__step--active .rail__icon {
+  background: #11312d !important;
+  color: #2fb3a0 !important;
+}
+
+html[data-theme='dark'] .rail__step:disabled:not(.rail__step--done) .rail__icon {
+  background: #172029 !important;
+  color: #5c6b78 !important;
+}
+
+html[data-theme='dark'] .rail__step:disabled:not(.rail__step--done) .rail__marker {
+  background: #172029 !important;
+  border-color: #232e38 !important;
+  color: #5c6b78 !important;
+}
+
+html[data-theme='dark'] .subject-picker {
+  background: #1a242d !important;
+  border-color: #2a3641 !important;
+}
+
+html[data-theme='dark'] .subject-picker__field .select {
+  background: #1e2933 !important;
+  border-color: transparent !important;
+}
+
+html[data-theme='dark'] .subject-chip {
+  background: #1a242d !important;
+  border-color: #2a3641 !important;
+}
+
+html[data-theme='dark'] .locked-note {
+  background: #33260f !important;
+  border-color: #4a3818 !important;
+  color: #e8b45a !important;
+}
+
+html[data-theme='dark'] .input,
+html[data-theme='dark'] .select,
+html[data-theme='dark'] .textarea {
+  background: #1a242d !important;
+  border-color: #2a3641 !important;
+  color: #e9eef4 !important;
+}
+
+html[data-theme='dark'] th {
+  background: #1a242d !important;
+  color: #cbd7e2 !important;
+}
+
+html[data-theme='dark'] td,
+html[data-theme='dark'] th,
+html[data-theme='dark'] tr,
+html[data-theme='dark'] table {
+  border-color: #2a3641 !important;
+}
+
+html[data-theme='dark'] .btn--ghost,
+html[data-theme='dark'] .icon-btn,
+html[data-theme='dark'] .action-btn,
+html[data-theme='dark'] .chip,
+html[data-theme='dark'] .tag {
+  background: #1a242d !important;
+  border-color: #2a3641 !important;
+  color: #cbd7e2 !important;
+}
+
+html[data-theme='dark'] .topbar,
+html[data-theme='dark'] .office-topbar,
+html[data-theme='dark'] .admin-topbar {
+  background: rgba(15, 22, 29, 0.92) !important;
+  border-bottom-color: #2a3641 !important;
+}
+
+html[data-theme='dark'] .user-menu__dropdown,
+html[data-theme='dark'] .alerts-menu {
+  background: #151e26 !important;
+  border-color: #2a3641 !important;
+}
+
+html[data-theme='dark'] .alert-row:hover,
+html[data-theme='dark'] .alert-row--new {
+  background: #1b2731 !important;
+}
+
+html[data-theme='dark'] .messages,
+html[data-theme='dark'] .others,
+html[data-theme='dark'] .journey {
+  background: #151e26 !important;
+  border-color: #2a3641 !important;
+}
+
+/* ---------- Ø¯Ø§Ø´Ø¨ÙˆØ±Ø¯ ---------- */
+html[data-theme='dark'] .journey__progress {
+  background: #22303a !important;
+}
+
+html[data-theme='dark'] .journey__next strong {
+  color: #8ce3d3 !important;
+}
+
+html[data-theme='dark'] .ring {
+  background: conic-gradient(var(--primary) calc(var(--p) * 1%), #22303a 0) !important;
+}
+
+html[data-theme='dark'] .messages__count,
+html[data-theme='dark'] .msg-row__new {
+  background: #3a1a1a !important;
+  color: #ff8779 !important;
+}
+
+html[data-theme='dark'] .msg-row:hover {
+  background: #1b2731 !important;
+}
+
+html[data-theme='dark'] .msg-row--new {
+  background: #142a26 !important;
+}
+
+html[data-theme='dark'] .msg-row__icon {
+  background: #1e2933 !important;
+  color: var(--muted-2) !important;
+}
+
+html[data-theme='dark'] .msg-row__top strong {
+  color: #e9eef4 !important;
+}
+
+html[data-theme='dark'] .msg-row__text {
+  color: #a9b7c4 !important;
+}
+
+html[data-theme='dark'] .msg-row__meta,
+html[data-theme='dark'] .msg-row__time {
+  color: #7c8c9b !important;
+}
+
+html[data-theme='dark'] .kind-card__icon--violet {
+  background: #241d33 !important;
+  color: #b79bea !important;
+}
+
+html[data-theme='dark'] .filter-row {
+  background: #1a242d !important;
+  border-color: #2a3641 !important;
+}
+
+html[data-theme='dark'] .request-subject {
+  color: #a9b7c4 !important;
+}
+
+/* ---------- Ù†ÙˆØ§Ø± Ù…Ø±Ø§Ø­Ù„ (Ù…Ø±Ø§Ø­Ù„ Ø¯Ø¹ÙˆØ§) ---------- */
+html[data-theme='dark'] .stage-head__substeps {
+  background: transparent !important;
+}
+
+html[data-theme='dark'] .stage-head__substeps button {
+  background: #1e2933 !important;
+  color: #a9b7c4 !important;
+}
+
+html[data-theme='dark'] .stage-head__substeps button:hover:not(:disabled) {
+  background: #26333f !important;
+  color: #e9eef4 !important;
+}
+
+html[data-theme='dark'] .stage-head__substeps button.is-done {
+  background: #17786f !important;
+  color: #eafffb !important;
+}
+
+html[data-theme='dark'] .stage-head__substeps button.is-active {
+  background: #33566a !important;
+  color: #f2f7fb !important;
+}
+
+html[data-theme='dark'] .stage-head__substeps button:disabled {
+  background: #172029 !important;
+  color: #5f6f7d !important;
+}
+
+/* ---------- جزئیات پرونده ---------- */
+html[data-theme='dark'] .skeleton {
+  background: linear-gradient(90deg, #1a242d 25%, #22303a 37%, #1a242d 63%) !important;
+}
+
+html[data-theme='dark'] .stage-guide--urgent {
+  background: linear-gradient(180deg, #2a1614, #241514) !important;
+  border-color: #4a2420 !important;
+}
+
+html[data-theme='dark'] .manager-rail .rail__step--done {
+  background: linear-gradient(180deg, #142a26, #122420) !important;
+}
+
+html[data-theme='dark'] .final-doc-card {
+  background: linear-gradient(180deg, #2b2113, #241c10) !important;
+  border-color: #4a3818 !important;
+}
+
+html[data-theme='dark'] .track__seg--current {
+  background: linear-gradient(180deg, #11312d, rgba(21, 30, 38, 0.65)) !important;
+  border-bottom-color: #2fb3a0 !important;
+}
+
+/* ---------- صفحهٔ معرفی ---------- */
+html[data-theme='dark'] .lp-top {
+  background: rgba(12, 19, 24, 0.86) !important;
+  border-bottom-color: #2a3641 !important;
+}
+
+html[data-theme='dark'] .lp-pill {
+  background: rgba(47, 179, 160, 0.12) !important;
+  border-color: #24443d !important;
+  color: #8ce3d3 !important;
+}
+
+html[data-theme='dark'] .lp-steps {
+  background: linear-gradient(180deg, rgba(47, 179, 160, 0.08), rgba(12, 19, 24, 0)) !important;
+  border-block-color: #2a3641 !important;
+}
+
+html[data-theme='dark'] .lp-mock__line {
+  background: linear-gradient(90deg, #1e2933, #27333f) !important;
+}
+
+html[data-theme='dark'] .lp-mock__steps span {
+  background: #1e2933 !important;
+  color: #a9b7c4 !important;
+}
+
+html[data-theme='dark'] .lp-mock__steps .is-done {
+  background: #12766d !important;
+  color: #eafffb !important;
+}
+
+html[data-theme='dark'] .lp-mock__steps .is-active {
+  background: #33566a !important;
+  color: #f2f7fb !important;
+}
+
+/* ---------- چاپ: همیشه زمینهٔ روشن ---------- */
+@media print {
+  html[data-theme='dark'] .petition,
+  html[data-theme='dark'] .petition .card,
+  html[data-theme='dark'] .petition .tag,
+  html[data-theme='dark'] .petition .chip,
+  html[data-theme='dark'] .pdf-viewer,
+  html[data-theme='dark'] .pdf-viewer__toolbar,
+  html[data-theme='dark'] .pdf-viewer__btn,
+  html[data-theme='dark'] .pdf-viewer__zoom,
+  html[data-theme='dark'] .pdf-viewer__open,
+  html[data-theme='dark'] .pdf-viewer__stage {
+    background: #fff !important;
+    border-color: #ddd !important;
+    color: #16202a !important;
+  }
+}

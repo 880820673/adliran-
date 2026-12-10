@@ -347,7 +347,7 @@
 }
 
 .verify-chip--wait {
-  background: #fff8ee;
+  background: var(--warning-bg);
   color: #8a6a1e;
   border-color: #f3ddc1;
 }
@@ -495,7 +495,7 @@
 
 .alert-row__time {
   font-size: 9px;
-  color: #aab2c0;
+  color: var(--muted-2);
 }
 
 .alert-row__dot {
@@ -632,7 +632,7 @@
   margin-right: 0;
 }
 
-/* لایهٔ نامرئی برای بستن کشو با کلیک بیرون — بدون محو کردن صفحه */
+/* Ù„Ø§ÛŒÙ‡Ù” Ù†Ø§Ù…Ø±Ø¦ÛŒ Ø¨Ø±Ø§ÛŒ Ø¨Ø³ØªÙ† Ú©Ø´Ùˆ Ø¨Ø§ Ú©Ù„ÛŒÚ© Ø¨ÛŒØ±ÙˆÙ† â€” Ø¨Ø¯ÙˆÙ† Ù…Ø­Ùˆ Ú©Ø±Ø¯Ù† ØµÙØ­Ù‡ */
 .sidebar-scrim {
   display: block;
   position: fixed;

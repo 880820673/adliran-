@@ -128,7 +128,7 @@
 
 .stat-card__icon--violet {
   background: #eef1f7;
-  color: #5d6b77;
+  color: var(--muted);
 }
 
 .stat-card__body {
@@ -198,7 +198,7 @@
 
 .bar-row__label {
   font-size: 11px;
-  color: #4b5563;
+  color: var(--muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -207,7 +207,7 @@
 .bar-row__track {
   height: 8px;
   border-radius: 99px;
-  background: #f1f4f9;
+  background: var(--surface-2);
   overflow: hidden;
 }
 
@@ -312,7 +312,7 @@
 }
 
 .recent-row:hover {
-  background: #fafcff;
+  background: var(--surface);
 }
 
 .recent-row__main {
@@ -331,7 +331,7 @@
 
 .recent-row__main small {
   font-size: 9.5px;
-  color: #9aa3b2;
+  color: var(--muted-2);
 }
 
 .recent-row__meta {

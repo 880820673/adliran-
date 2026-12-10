@@ -59,11 +59,11 @@
 
 .stat__icon--violet {
   background: #eef1f7;
-  color: #5d6b77;
+  color: var(--muted);
 }
 
 .stat__icon--orange {
-  background: #f7efe1;
+  background: var(--warning-bg);
   color: var(--warning);
 }
 
@@ -73,7 +73,7 @@
 }
 
 .stat__icon--slate {
-  background: #f1f4fa;
+  background: var(--surface-2);
   color: #64748b;
 }
 
@@ -86,21 +86,21 @@
 
 .stat__body small {
   font-size: 10px;
-  color: #9aa3b2;
+  color: var(--muted-2);
   white-space: nowrap;
 }
 
 .stat__body strong {
   font-size: 18px;
   font-weight: 800;
-  color: #1f2937;
+  color: var(--ink);
   white-space: nowrap;
 }
 
 .stat__body em {
   font-style: normal;
   font-size: 9.5px;
-  color: #aab2c0;
+  color: var(--muted-2);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -154,7 +154,7 @@
 
 .panel__empty {
   font-size: 12px;
-  color: #9aa3b2;
+  color: var(--muted-2);
   padding: 10px 0;
 }
 
@@ -178,7 +178,7 @@
 
 .queue-row:hover {
   border-color: var(--primary);
-  background: #fafcfc;
+  background: var(--surface-2);
 }
 
 .queue-row__kind {
@@ -197,7 +197,7 @@
 .queue-row__main strong {
   font-size: 12px;
   font-weight: 700;
-  color: #1f2937;
+  color: var(--ink);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -205,7 +205,7 @@
 
 .queue-row__main small {
   font-size: 10px;
-  color: #9aa3b2;
+  color: var(--muted-2);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -239,7 +239,7 @@
 }
 
 .queue-row__due--muted {
-  color: #aab2c0;
+  color: var(--muted-2);
 }
 
 .queue-empty {
@@ -265,12 +265,12 @@
 
 .queue-empty strong {
   font-size: 12.5px;
-  color: #1f2937;
+  color: var(--ink);
 }
 
 .queue-empty p {
   font-size: 11px;
-  color: #9aa3b2;
+  color: var(--muted-2);
   margin-bottom: 8px;
 }
 
@@ -284,19 +284,19 @@
 .perf__score small {
   display: block;
   font-size: 10px;
-  color: #9aa3b2;
+  color: var(--muted-2);
 }
 
 .perf__score strong {
   font-size: 26px;
   font-weight: 800;
-  color: #1f2937;
+  color: var(--ink);
 }
 
 .perf__score strong span {
   font-size: 10.5px;
   font-weight: 600;
-  color: #9aa3b2;
+  color: var(--muted-2);
 }
 
 .perf__level {
@@ -315,7 +315,7 @@
 .perf__track {
   height: 8px;
   border-radius: 999px;
-  background: #f1f4fa;
+  background: var(--surface-2);
   overflow: hidden;
   margin: 10px 0 8px;
 }
@@ -329,19 +329,19 @@
 
 .perf__rank {
   font-size: 10.5px;
-  color: #5b6474;
+  color: var(--muted);
   margin-bottom: 14px;
 }
 
 .perf__rank strong {
-  color: #1f2937;
+  color: var(--ink);
 }
 
 .perf__hint {
   display: block;
   text-align: center;
   font-size: 9.5px;
-  color: #aab2c0;
+  color: var(--muted-2);
   margin-top: 6px;
 }
 
@@ -367,14 +367,14 @@
 .week-col__value {
   font-size: 9.5px;
   font-weight: 700;
-  color: #374151;
+  color: var(--ink);
 }
 
 .week-col__track {
   width: 100%;
   max-width: 22px;
   flex: 1;
-  background: #f1f4fa;
+  background: var(--surface-2);
   border-radius: 6px;
   display: flex;
   align-items: flex-end;
@@ -391,7 +391,7 @@
 
 .week-col__label {
   font-size: 9px;
-  color: #8b95a7;
+  color: var(--muted-2);
 }
 
 .chart-grid {
@@ -415,7 +415,7 @@
 
 .bar-row__label {
   font-size: 11px;
-  color: #5b6474;
+  color: var(--muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -423,7 +423,7 @@
 
 .bar-row__track {
   height: 10px;
-  background: #f1f4fa;
+  background: var(--surface-2);
   border-radius: 999px;
   overflow: hidden;
 }
@@ -439,7 +439,7 @@
 .bar-row__value {
   font-size: 11px;
   font-weight: 700;
-  color: #374151;
+  color: var(--ink);
   text-align: left;
 }
 
@@ -465,14 +465,14 @@
 .month-col__value {
   font-size: 10px;
   font-weight: 700;
-  color: #374151;
+  color: var(--ink);
 }
 
 .month-col__track {
   width: 100%;
   max-width: 40px;
   flex: 1;
-  background: #f1f4fa;
+  background: var(--surface-2);
   border-radius: 8px;
   display: flex;
   align-items: flex-end;
@@ -489,7 +489,7 @@
 
 .month-col__label {
   font-size: 10px;
-  color: #8b95a7;
+  color: var(--muted-2);
 }
 
 @media (max-width: 1280px) {

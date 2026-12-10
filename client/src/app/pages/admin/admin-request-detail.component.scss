@@ -86,7 +86,7 @@
   display: flex;
   align-items: center;
   gap: 9px;
-  background: #fff;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 12px;
   padding: 11px 13px;
@@ -165,13 +165,13 @@
 }
 
 .content-box {
-  background: #fafbfe;
+  background: var(--surface);
   border: 1px solid var(--line-soft);
   border-radius: 12px;
   padding: 14px 16px;
   font-size: 12px;
   line-height: 2;
-  color: #374151;
+  color: var(--ink);
   white-space: pre-wrap;
   min-height: 100px;
 }
@@ -228,12 +228,12 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  background: #fff;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 8px;
   padding: 4px 9px;
   font-size: 10.5px;
-  color: #4b5563;
+  color: var(--muted);
 }
 
 .file-chip small {
@@ -266,7 +266,7 @@
 
 .info-field strong {
   font-size: 11px;
-  color: #374151;
+  color: var(--ink);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -287,7 +287,7 @@
   display: flex;
   flex-direction: column;
   gap: 3px;
-  background: #fafbfe;
+  background: var(--surface);
   border: 1px solid var(--line-soft);
   border-radius: 10px;
   padding: 10px 12px;

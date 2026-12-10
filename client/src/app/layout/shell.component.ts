@@ -12,6 +12,7 @@ import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/rou
 import { AuthService } from '../core/auth.service';
 import { CitizenTicketAlert } from '../core/models';
 import { SERVICE_GROUPS, SINGLE_SERVICES, ServiceGroup } from '../core/services-menu';
+import { ThemeService } from '../core/theme.service';
 import { TicketAlertsService } from '../core/ticket-alerts.service';
 import { IconComponent } from '../shared/icon.component';
 import { LogoComponent } from '../shared/logo.component';
@@ -30,6 +31,7 @@ export class ShellComponent implements OnInit, OnDestroy {
   readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly alertsService = inject(TicketAlertsService);
+  readonly theme = inject(ThemeService);
 
   readonly alerts = this.alertsService.alerts;
   readonly alertsOpen = signal(false);

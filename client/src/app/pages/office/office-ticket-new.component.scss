@@ -5,7 +5,7 @@
 .aside-ref {
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: #fff;
+  background: var(--surface);
   padding: 14px 16px;
   box-shadow: var(--shadow-sm);
 }
@@ -57,7 +57,7 @@
   min-height: 46px;
   border: 1px solid #e1e6ef;
   border-radius: 10px;
-  background: #fbfcfe;
+  background: var(--surface);
   padding: 9px 14px;
   font-size: 13px;
   color: var(--ink);
@@ -78,7 +78,7 @@
 
 .category--open .category__control {
   border-color: var(--gold-600);
-  background: #fff;
+  background: var(--surface);
   box-shadow: 0 0 0 3px rgba(193, 154, 63, 0.16);
 }
 
@@ -91,7 +91,7 @@
   top: calc(100% + 6px);
   right: 0;
   left: 0;
-  background: #fff;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 12px;
   box-shadow: 0 18px 44px rgba(9, 30, 54, 0.14);
@@ -135,7 +135,7 @@
 }
 
 .category__option:hover {
-  background: #f8f9fc;
+  background: var(--surface-2);
 }
 
 .category__option.active {
@@ -157,7 +157,7 @@
   border-radius: 12px;
   padding: 20px;
   text-align: center;
-  background: #fcfdff;
+  background: var(--surface);
   color: var(--muted-2);
 }
 
@@ -165,7 +165,7 @@
   width: 40px;
   height: 40px;
   border-radius: 10px;
-  background: #fff;
+  background: var(--surface);
   border: 1px solid var(--line);
   color: var(--gold-700);
   display: inline-flex;

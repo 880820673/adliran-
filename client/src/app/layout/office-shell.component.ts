@@ -5,6 +5,7 @@ import { filter } from 'rxjs';
 import { ApiService } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
 import { OfficeSummary, OfficeTicketSummary } from '../core/models';
+import { ThemeService } from '../core/theme.service';
 import { ToastService } from '../core/toast.service';
 import { IconComponent } from '../shared/icon.component';
 import { LogoComponent } from '../shared/logo.component';
@@ -22,6 +23,7 @@ export class OfficeShellComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly toast = inject(ToastService);
+  readonly theme = inject(ThemeService);
 
   readonly mobileMenu = signal(false);
   readonly userMenu = signal(false);

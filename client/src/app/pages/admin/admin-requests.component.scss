@@ -11,7 +11,7 @@
   padding: 5px;
   border: 1px solid var(--line);
   border-radius: 13px;
-  background: #fff;
+  background: var(--surface);
 }
 
 .stage-tab {
@@ -60,11 +60,11 @@
   flex: 1;
   min-width: 230px;
   height: 46px;
-  background: #fff;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 12px;
   padding: 0 14px;
-  color: #9aa3b2;
+  color: var(--muted-2);
 }
 
 .toolbar__search input {
@@ -83,11 +83,11 @@
   align-items: center;
   gap: 6px;
   height: 46px;
-  background: #fff;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 12px;
   padding: 0 12px;
-  color: #9aa3b2;
+  color: var(--muted-2);
 }
 
 .toolbar__select select {
@@ -95,7 +95,7 @@
   outline: none;
   background: transparent;
   font-size: 11.5px;
-  color: #4b5563;
+  color: var(--muted);
   cursor: pointer;
   appearance: none;
   min-width: 92px;
@@ -103,7 +103,7 @@
 
 .toolbar__hint {
   font-size: 11px;
-  color: #8b95a7;
+  color: var(--muted-2);
   margin-right: auto;
 }
 
@@ -128,10 +128,10 @@
 }
 
 .requests-table__head {
-  background: #f7f9fd;
+  background: var(--surface-2);
   border-bottom: 1px solid var(--line);
   font-size: 10.5px;
-  color: #788396;
+  color: var(--muted-2);
   font-weight: 600;
 }
 
@@ -146,19 +146,19 @@
 }
 
 .requests-table__row:hover {
-  background: #fbfcff;
+  background: var(--surface);
 }
 
 .cell-code {
   font-size: 10.5px;
   font-weight: 600;
-  color: #374151;
+  color: var(--ink);
   letter-spacing: 0.2px;
 }
 
 .cell-citizen {
   font-size: 11px;
-  color: #4b5563;
+  color: var(--muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -178,7 +178,7 @@
 
 .cell-subject {
   font-size: 11px;
-  color: #374151;
+  color: var(--ink);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -186,7 +186,7 @@
 
 .cell-office {
   font-size: 10.5px;
-  color: #667085;
+  color: var(--muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -195,12 +195,12 @@
 .cell-amount {
   font-size: 10.5px;
   font-weight: 600;
-  color: #374151;
+  color: var(--ink);
 }
 
 .cell-date {
   font-size: 10px;
-  color: #8b95a7;
+  color: var(--muted-2);
 }
 
 .cell-more {
@@ -219,7 +219,7 @@
   gap: 12px;
   margin-top: 16px;
   font-size: 11px;
-  color: #8b95a7;
+  color: var(--muted-2);
   flex-wrap: wrap;
 }
 
@@ -234,10 +234,10 @@
   height: 34px;
   padding: 0 8px;
   border: 1px solid var(--line);
-  background: #fff;
+  background: var(--surface);
   border-radius: 8px;
   font-size: 11.5px;
-  color: #5b6474;
+  color: var(--muted);
   display: inline-flex;
   align-items: center;
   justify-content: center;

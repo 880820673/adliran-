@@ -34,11 +34,11 @@
 
 .stat-card__icon--violet {
   background: #eef1f7;
-  color: #5d6b77;
+  color: var(--muted);
 }
 
 .stat-card__icon--orange {
-  background: #fdf1e1;
+  background: var(--accent-50);
   color: #a37f2c;
 }
 
@@ -70,13 +70,13 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  background: #fff;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 10px;
   padding: 0 12px;
   height: 40px;
   width: min(360px, 100%);
-  color: #9aa3b2;
+  color: var(--muted-2);
 }
 
 .search-box input {
@@ -113,10 +113,10 @@
 }
 
 .cartable-table__head {
-  background: #fafbfe;
+  background: var(--surface);
   border-bottom: 1px solid var(--line);
   font-size: 10.5px;
-  color: #8b95a7;
+  color: var(--muted-2);
   font-weight: 600;
 }
 
@@ -129,7 +129,7 @@
 }
 
 .cartable-table__row:hover {
-  background: #fbfcff;
+  background: var(--surface);
 }
 
 .citizen {
@@ -169,19 +169,19 @@
 
 .citizen__text small {
   font-size: 9px;
-  color: #9aa3b2;
+  color: var(--muted-2);
   direction: ltr;
   text-align: right;
 }
 
 .kind-label {
   font-size: 11px;
-  color: #4b5563;
+  color: var(--muted);
 }
 
 .subject {
   font-size: 11px;
-  color: #4b5563;
+  color: var(--muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -190,12 +190,12 @@
 .date,
 .contacts-count {
   font-size: 10px;
-  color: #667085;
+  color: var(--muted);
 }
 
 .amount {
   font-size: 10px;
-  color: #374151;
+  color: var(--ink);
   font-weight: 600;
 }
 

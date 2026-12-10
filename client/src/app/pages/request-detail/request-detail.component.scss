@@ -127,7 +127,7 @@
   gap: 8px;
   padding: 12px 18px;
   border-bottom: 3px solid transparent;
-  background: #fbfcfe;
+  background: var(--surface);
 }
 
 .track__num {
@@ -136,7 +136,7 @@
   flex-shrink: 0;
   border-radius: 6px;
   border: 1px solid var(--line);
-  background: #fff;
+  background: var(--surface);
   color: var(--muted-2);
   font-size: 10.5px;
   font-weight: 700;
@@ -267,7 +267,7 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 14px;
-  background: #fff;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius);
   box-shadow: var(--shadow-sm);
@@ -401,7 +401,7 @@
 .contact-row {
   display: flex;
   gap: 12px;
-  background: #fcfdff;
+  background: var(--surface);
   border: 1px solid var(--line-soft);
   border-radius: 11px;
   padding: 12px 14px;
@@ -489,7 +489,7 @@
 }
 
 .content-box {
-  background: #fbfcfe;
+  background: var(--surface);
   border: 1px solid var(--line-soft);
   border-inline-start: 3px solid var(--gold);
   border-radius: 10px;
@@ -602,7 +602,7 @@
   display: flex;
   align-items: center;
   gap: 7px;
-  background: #f7f9fd;
+  background: var(--surface-2);
   border: 1px solid var(--line-soft);
   border-radius: 9px;
   padding: 9px 11px;
@@ -722,7 +722,7 @@
   width: 30px;
   height: 30px;
   border-radius: 7px;
-  background: #f6f8fc;
+  background: var(--surface-2);
   color: var(--muted);
   display: inline-flex;
   align-items: center;
@@ -999,7 +999,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  background: #fff;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-right: 3px solid var(--gold);
   border-radius: 12px;
@@ -1052,7 +1052,7 @@
 .preview-strip {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  background: #fff;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 12px;
   box-shadow: var(--shadow-sm);
@@ -1121,7 +1121,7 @@
 }
 
 .preview-card {
-  background: #fff;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 12px;
   box-shadow: var(--shadow-sm);
@@ -1415,7 +1415,7 @@
   border: 1px solid var(--line);
   border-radius: 12px;
   padding: 12px 14px;
-  background: #fff;
+  background: var(--surface);
 }
 
 .ticket-card--new {
@@ -1473,8 +1473,8 @@
   margin: 0 0 10px;
   font-size: 11.5px;
   line-height: 1.9;
-  color: #374151;
-  background: #fafbfe;
+  color: var(--ink);
+  background: var(--surface);
   border: 1px dashed var(--line-soft);
   border-radius: 9px;
   padding: 8px 11px;
@@ -1504,7 +1504,7 @@
 .ticket-message {
   border-radius: 10px;
   padding: 8px 11px;
-  background: #f7f9fd;
+  background: var(--surface-2);
 }
 
 .ticket-message--office {
@@ -1541,7 +1541,7 @@
   margin: 0;
   font-size: 11px;
   line-height: 1.9;
-  color: #374151;
+  color: var(--ink);
   white-space: pre-wrap;
 }
 
@@ -1566,7 +1566,7 @@
   padding: 4px 8px;
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: #fff;
+  background: var(--surface);
   font-size: 10px;
   color: var(--primary);
   text-decoration: none;
@@ -1629,7 +1629,7 @@
 }
 
 .ticket-chip__remove:hover {
-  background: #fff;
+  background: var(--surface);
   color: var(--danger);
 }
 
@@ -1678,7 +1678,7 @@
   padding: 7px 11px;
   border: 1px dashed var(--line);
   border-radius: 9px;
-  background: #fbfcfe;
+  background: var(--surface);
   font-size: 10.5px;
   font-weight: 700;
   color: var(--primary);
@@ -1700,7 +1700,7 @@
 }
 
 /* ==========================================================================
-   لایهٔ بازطراحی — هم‌راستا با سیستم طراحی «کاغذ و فیروزه»
+   Ù„Ø§ÛŒÙ‡Ù” Ø¨Ø§Ø²Ø·Ø±Ø§Ø­ÛŒ â€” Ù‡Ù…â€ŒØ±Ø§Ø³ØªØ§ Ø¨Ø§ Ø³ÛŒØ³ØªÙ… Ø·Ø±Ø§Ø­ÛŒ Â«Ú©Ø§ØºØ° Ùˆ ÙÛŒØ±ÙˆØ²Ù‡Â»
    ========================================================================== */
 
 .detail {
@@ -1870,7 +1870,7 @@
 }
 
 
-/* ---------- راهنمای هزینه دادرسی و امضا ---------- */
+/* ---------- Ø±Ø§Ù‡Ù†Ù…Ø§ÛŒ Ù‡Ø²ÛŒÙ†Ù‡ Ø¯Ø§Ø¯Ø±Ø³ÛŒ Ùˆ Ø§Ù…Ø¶Ø§ ---------- */
 .stage-guide {
   padding: 18px 20px;
   margin-bottom: 14px;
@@ -1980,7 +1980,7 @@
   color: var(--danger);
 }
 
-/* ---------- ثبت تیکت شهروند ---------- */
+/* ---------- Ø«Ø¨Øª ØªÛŒÚ©Øª Ø´Ù‡Ø±ÙˆÙ†Ø¯ ---------- */
 .ticket-compose-bar {
   display: flex;
   align-items: center;
@@ -2082,7 +2082,7 @@
   padding: 11px 13px;
   border: 1px solid var(--line-soft);
   border-radius: 11px;
-  background: #fff;
+  background: var(--surface);
   transition: border-color 0.15s ease;
 }
 
@@ -2148,12 +2148,12 @@
   margin-inline: auto;
 }
 
-/* حالت نقشهٔ مراحل: فقط ریل دیده می‌شود */
+/* Ø­Ø§Ù„Øª Ù†Ù‚Ø´Ù‡Ù” Ù…Ø±Ø§Ø­Ù„: ÙÙ‚Ø· Ø±ÛŒÙ„ Ø¯ÛŒØ¯Ù‡ Ù…ÛŒâ€ŒØ´ÙˆØ¯ */
 .manager-workbench--map .workbench__main {
   display: none;
 }
 
-/* حالت مرحله: فقط محتوای مرحله دیده می‌شود */
+/* Ø­Ø§Ù„Øª Ù…Ø±Ø­Ù„Ù‡: ÙÙ‚Ø· Ù…Ø­ØªÙˆØ§ÛŒ Ù…Ø±Ø­Ù„Ù‡ Ø¯ÛŒØ¯Ù‡ Ù…ÛŒâ€ŒØ´ÙˆØ¯ */
 .manager-workbench:not(.manager-workbench--map) .workbench__aside {
   display: none;
 }
@@ -2244,7 +2244,7 @@
 }
 
 .manager-rail .rail__step:hover {
-  background: #fff;
+  background: var(--surface);
   border-color: #d9cfba;
   transform: translateX(-2px);
   box-shadow: 0 14px 26px -22px rgba(58, 71, 66, 0.55);
@@ -2522,7 +2522,7 @@
   padding: 12px 14px;
   border-radius: 12px;
   border: 1px solid var(--line, #e5e7eb);
-  background: #fff;
+  background: var(--surface);
   flex-wrap: wrap;
 }
 

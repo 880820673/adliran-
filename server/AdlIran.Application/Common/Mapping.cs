@@ -226,26 +226,36 @@ public static class Mapping
         signature.Code,
         signature.SignedAt);
 
-    public static OfficeTicketSummaryDto ToSummary(this OfficeTicket ticket) => new(
-        ticket.Id,
-        ticket.Code,
-        ticket.RequestId,
-        ticket.Request?.TrackingCode ?? string.Empty,
-        ticket.Request is null ? string.Empty : Labels.Kind(ticket.Request.Kind),
-        ticket.Request?.Subject,
-        $"{ticket.Citizen?.FirstName} {ticket.Citizen?.LastName}".Trim(),
-        ticket.Citizen?.Mobile,
-        ticket.Category,
-        ticket.Subject,
-        ticket.Status.ToString(),
-        Labels.TicketStatusLabel(ticket.Status),
-        ticket.CloseReason,
-        ticket.CreatedAt,
-        ticket.UpdatedAt,
-        ticket.ClosedAt,
-        ticket.DueAt,
-        $"{ticket.Office?.FirstName} {ticket.Office?.LastName}".Trim(),
-        ticket.Messages.Count);
+    public static OfficeTicketSummaryDto ToSummary(this OfficeTicket ticket)
+    {
+        var lastMessage = ticket.Messages
+            .OrderByDescending(m => m.CreatedAt)
+            .ThenByDescending(m => m.Id)
+            .FirstOrDefault();
+
+        return new OfficeTicketSummaryDto(
+            ticket.Id,
+            ticket.Code,
+            ticket.RequestId,
+            ticket.Request?.TrackingCode ?? string.Empty,
+            ticket.Request is null ? string.Empty : Labels.Kind(ticket.Request.Kind),
+            ticket.Request?.Subject,
+            $"{ticket.Citizen?.FirstName} {ticket.Citizen?.LastName}".Trim(),
+            ticket.Citizen?.Mobile,
+            ticket.Category,
+            ticket.Subject,
+            ticket.Status.ToString(),
+            Labels.TicketStatusLabel(ticket.Status),
+            ticket.CloseReason,
+            ticket.CreatedAt,
+            ticket.UpdatedAt,
+            ticket.ClosedAt,
+            ticket.DueAt,
+            $"{ticket.Office?.FirstName} {ticket.Office?.LastName}".Trim(),
+            ticket.Messages.Count,
+            lastMessage?.Author.ToString(),
+            ticket.Status != TicketStatus.Closed && lastMessage?.Author == TicketAuthor.Citizen);
+    }
 
     public static OfficeTicketDetailDto ToDetail(this OfficeTicket ticket) => new(
         ticket.Id,

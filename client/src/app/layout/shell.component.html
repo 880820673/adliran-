@@ -164,9 +164,65 @@
           در انتظار تأیید هویت
         </span>
       }
-      <button type="button" class="icon-btn bell" aria-label="اعلان‌ها">
-        <app-icon name="bell" [size]="20" />
-      </button>
+      <div class="bell-wrap">
+        <button
+          type="button"
+          class="icon-btn bell"
+          aria-label="اعلان تیکت‌ها"
+          [attr.aria-expanded]="alertsOpen()"
+          (click)="toggleAlerts()"
+        >
+          <app-icon name="bell" [size]="20" />
+          @if (alertCount()) {
+            <span class="bell__badge">{{ alertCount().toLocaleString('fa-IR') }}</span>
+          }
+        </button>
+
+        @if (alertsOpen()) {
+          <div class="alerts-menu">
+            <div class="alerts-menu__head">
+              <strong>اعلان تیکت‌ها</strong>
+              @if (alertCount()) {
+                <button type="button" class="alerts-menu__all" (click)="markAllSeen()">خوانده شد</button>
+              }
+            </div>
+
+            @if (alerts().length) {
+              <div class="alerts-menu__list">
+                @for (alert of alerts(); track alert.ticketId) {
+                  <button
+                    type="button"
+                    class="alert-row"
+                    [class.alert-row--new]="!isSeen(alert)"
+                    (click)="openAlert(alert)"
+                  >
+                    <span class="alert-row__icon"><app-icon name="message" [size]="15" /></span>
+                    <span class="alert-row__body">
+                      <strong>{{ alert.subject }}</strong>
+                      <small>{{ alert.kindLabel }} · {{ alert.requestTrackingCode }}</small>
+                      <span class="alert-row__text">{{ alert.lastMessage }}</span>
+                      <span class="alert-row__time">{{ alert.updatedAt | jalaliDateTime }}</span>
+                    </span>
+                    @if (!isSeen(alert)) {
+                      <span class="alert-row__dot" aria-hidden="true"></span>
+                    }
+                  </button>
+                }
+              </div>
+            } @else {
+              <div class="alerts-menu__empty">
+                <app-icon name="bell" [size]="20" />
+                <span>پاسخ تازه‌ای از دفتر قضایی ندارید.</span>
+              </div>
+            }
+
+            <a routerLink="/requests" class="alerts-menu__foot" (click)="closeAlerts()">
+              مشاهدهٔ همهٔ درخواست‌ها
+              <app-icon name="chevron-left" [size]="13" />
+            </a>
+          </div>
+        }
+      </div>
       <div class="user-menu">
         <button type="button" class="user-menu__trigger" (click)="toggleMenu()">
           <span class="avatar">{{ initials() }}</span>

@@ -763,6 +763,54 @@ public class RequestService(IApplicationDbContext db, BaleNotificationService no
         return await LoadDetailAsync(requestId, cancellationToken);
     }
 
+    /// <summary>
+    /// تیکت‌هایی که آخرین پیامشان از دفتر است؛ همین‌ها در سامانه برای شهروند هشدار داده می‌شوند.
+    /// </summary>
+    public async Task<CitizenTicketAlertsDto> GetTicketAlertsAsync(Guid userId, CancellationToken cancellationToken = default)
+    {
+        var tickets = await db.OfficeTickets
+            .Where(t => t.CitizenId == userId && t.Status != TicketStatus.Closed)
+            .Include(t => t.Request)
+            .Include(t => t.Messages)
+            .OrderByDescending(t => t.UpdatedAt)
+            .Take(30)
+            .ToListAsync(cancellationToken);
+
+        var items = new List<CitizenTicketAlertDto>();
+        foreach (var ticket in tickets)
+        {
+            var lastMessage = ticket.Messages
+                .OrderBy(m => m.CreatedAt)
+                .ThenBy(m => m.Id)
+                .LastOrDefault();
+
+            if (lastMessage?.Author != TicketAuthor.Office)
+            {
+                continue;
+            }
+
+            var body = (lastMessage.Body ?? string.Empty).Trim();
+            if (body.Length > 140)
+            {
+                body = body[..140] + "…";
+            }
+
+            items.Add(new CitizenTicketAlertDto(
+                ticket.RequestId,
+                ticket.Request?.TrackingCode ?? string.Empty,
+                ticket.Request is null ? string.Empty : Labels.Kind(ticket.Request.Kind),
+                ticket.Request is null ? 5 : Math.Max(5, Labels.CurrentStep(ticket.Request.Status)),
+                ticket.Id,
+                ticket.Code,
+                ticket.Subject,
+                ticket.Category,
+                body,
+                ticket.UpdatedAt));
+        }
+
+        return new CitizenTicketAlertsDto(items.Count, items);
+    }
+
     private async Task<string> GenerateTicketCodeAsync(CancellationToken cancellationToken)
     {
         var random = new Random();

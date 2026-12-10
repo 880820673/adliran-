@@ -12,6 +12,7 @@ import {
   BaleLinkCode,
   BaleStartResult,
   BaleStatus,
+  CitizenTicketAlerts,
   ClaimSubject,
   Contact,
   Dashboard,
@@ -298,6 +299,10 @@ export class ApiService {
   officeTickets(params: { search?: string; status?: string; category?: string } = {}) {
     const query = new URLSearchParams(this.clean(params));
     return this.http.get<OfficeTicketSummary[]>(`${API_BASE}/office/tickets?${query}`);
+  }
+
+  ticketAlerts() {
+    return this.http.get<CitizenTicketAlerts>(`${API_BASE}/requests/ticket-alerts`);
   }
 
   officeTicketsByRequest(requestId: string) {

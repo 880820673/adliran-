@@ -443,7 +443,25 @@ public record OfficeTicketSummaryDto(
     DateTime? ClosedAt,
     DateTime? DueAt,
     string OperatorName,
-    int MessagesCount);
+    int MessagesCount,
+    string? LastAuthor,
+    bool HasNewCitizenMessage);
+
+public record CitizenTicketAlertDto(
+    Guid RequestId,
+    string RequestTrackingCode,
+    string KindLabel,
+    int Step,
+    Guid TicketId,
+    string TicketCode,
+    string Subject,
+    string Category,
+    string LastMessage,
+    DateTime UpdatedAt);
+
+public record CitizenTicketAlertsDto(
+    int Count,
+    List<CitizenTicketAlertDto> Items);
 
 public record OfficeTicketDetailDto(
     Guid Id,

@@ -441,6 +441,26 @@ export interface OfficeTicketSummary {
   dueAt?: string;
   operatorName: string;
   messagesCount: number;
+  lastAuthor?: string;
+  hasNewCitizenMessage: boolean;
+}
+
+export interface CitizenTicketAlert {
+  requestId: string;
+  requestTrackingCode: string;
+  kindLabel: string;
+  step: number;
+  ticketId: string;
+  ticketCode: string;
+  subject: string;
+  category: string;
+  lastMessage: string;
+  updatedAt: string;
+}
+
+export interface CitizenTicketAlerts {
+  count: number;
+  items: CitizenTicketAlert[];
 }
 
 export interface OfficeTicketDetail extends OfficeTicketSummary {

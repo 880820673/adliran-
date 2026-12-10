@@ -81,8 +81,10 @@
         <app-icon name="ticket" [size]="18" />
         <span>تیکت‌های دفتر</span>
       </span>
-      @if (summary()?.ticketsCount) {
-        <span class="office-nav__badge">{{ summary()!.ticketsCount.toLocaleString('fa-IR') }}</span>
+      @if (newTickets().length) {
+        <span class="office-nav__badge">{{ newTickets().length.toLocaleString('fa-IR') }}</span>
+      } @else if (summary()?.ticketsCount) {
+        <span class="office-nav__badge office-nav__badge--soft">{{ summary()!.ticketsCount.toLocaleString('fa-IR') }}</span>
       }
     </a>
     <a routerLink="/office/messages" routerLinkActive="office-nav__item--active" class="office-nav__item" (click)="closeMenus()">
@@ -131,12 +133,60 @@
 
 <header class="office-topbar">
   <div class="office-topbar__user">
-    <button type="button" class="icon-btn bell" aria-label="اعلان‌ها" (click)="goToInbox()">
-      <app-icon name="bell" [size]="20" />
-      @if (summary()?.newTickets) {
-        <span class="bell__badge">{{ summary()!.newTickets.toLocaleString('fa-IR') }}</span>
+    <div class="bell-wrap">
+      <button
+        type="button"
+        class="icon-btn bell"
+        aria-label="اعلان تیکت‌ها"
+        [attr.aria-expanded]="bellOpen()"
+        (click)="toggleBell()"
+      >
+        <app-icon name="bell" [size]="20" />
+        @if (newTickets().length) {
+          <span class="bell__badge">{{ newTickets().length.toLocaleString('fa-IR') }}</span>
+        }
+      </button>
+
+      @if (bellOpen()) {
+        <div class="alerts-menu">
+          <div class="alerts-menu__head">
+            <strong>پیام تازهٔ شهروندان</strong>
+            <a routerLink="/office/tickets" class="alerts-menu__all" (click)="closeMenus()">همهٔ تیکت‌ها</a>
+          </div>
+
+          @if (newTickets().length) {
+            <div class="alerts-menu__list">
+              @for (ticket of newTickets(); track ticket.id) {
+                <a
+                  routerLink="/office/tickets/{{ ticket.id }}"
+                  class="alert-row alert-row--new"
+                  (click)="closeMenus()"
+                >
+                  <span class="alert-row__icon"><app-icon name="message" [size]="15" /></span>
+                  <span class="alert-row__body">
+                    <strong>{{ ticket.subject }}</strong>
+                    <small>{{ ticket.citizenName }} · {{ ticket.requestTrackingCode }}</small>
+                    <span class="alert-row__text">{{ ticket.category }}</span>
+                    <span class="alert-row__time">{{ ticket.updatedAt | jalaliDateTime }}</span>
+                  </span>
+                  <span class="alert-row__dot" aria-hidden="true"></span>
+                </a>
+              }
+            </div>
+          } @else {
+            <div class="alerts-menu__empty">
+              <app-icon name="bell" [size]="20" />
+              <span>پیام تازه‌ای از شهروندان ندارید.</span>
+            </div>
+          }
+
+          <button type="button" class="alerts-menu__foot" (click)="goToInbox()">
+            مشاهدهٔ پیام‌های دریافتی
+            <app-icon name="chevron-left" [size]="13" />
+          </button>
+        </div>
       }
-    </button>
+    </div>
     <div class="user-menu">
       <button type="button" class="user-menu__trigger" (click)="toggleMenu()">
         <span class="avatar">{{ initials() }}</span>

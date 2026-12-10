@@ -4,14 +4,15 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } fro
 import { filter } from 'rxjs';
 import { ApiService } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
-import { OfficeSummary } from '../core/models';
+import { OfficeSummary, OfficeTicketSummary } from '../core/models';
 import { ToastService } from '../core/toast.service';
 import { IconComponent } from '../shared/icon.component';
 import { LogoComponent } from '../shared/logo.component';
+import { JalaliDateTimePipe } from '../shared/pipes';
 
 @Component({
   selector: 'app-office-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, IconComponent, LogoComponent],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, IconComponent, LogoComponent, JalaliDateTimePipe],
   templateUrl: './office-shell.component.html',
   styleUrl: './office-shell.component.scss',
 })
@@ -24,7 +25,10 @@ export class OfficeShellComponent implements OnInit {
 
   readonly mobileMenu = signal(false);
   readonly userMenu = signal(false);
+  readonly bellOpen = signal(false);
   readonly summary = signal<OfficeSummary | null>(null);
+  readonly tickets = signal<OfficeTicketSummary[]>([]);
+  readonly newTickets = computed(() => this.tickets().filter((ticket) => ticket.hasNewCitizenMessage));
   readonly initials = computed(() => (this.auth.user()?.firstName || 'د').charAt(0));
   readonly officeCodeFa = computed(() => this.toFa(this.summary()?.officeCode ?? '4448'));
 
@@ -72,6 +76,15 @@ export class OfficeShellComponent implements OnInit {
       next: (value) => this.applySummary(value),
       error: () => undefined,
     });
+    this.api.officeTickets().subscribe({
+      next: (items) => this.tickets.set(items),
+      error: () => undefined,
+    });
+  }
+
+  toggleBell() {
+    this.bellOpen.update((value) => !value);
+    this.userMenu.set(false);
   }
 
   goToInbox() {
@@ -100,6 +113,7 @@ export class OfficeShellComponent implements OnInit {
   closeMenus() {
     this.mobileMenu.set(false);
     this.userMenu.set(false);
+    this.bellOpen.set(false);
   }
 
   logout() {

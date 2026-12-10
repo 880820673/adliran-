@@ -62,6 +62,10 @@ export class RequestDetailComponent implements OnInit {
   readonly managerNote = signal('');
   readonly signatureCode = signal('');
   readonly signatureTarget = signal<RequestSignature | null>(null);
+  /** فایل سند قضایی که مدیر در مرحلهٔ تأیید نهایی بارگذاری می‌کند. */
+  readonly finalDocFile = signal<File | null>(null);
+  /** کد رهگیری سند قضایی صادرشده که مدیر دفتر ثبت می‌کند. */
+  readonly finalDocCode = signal('');
   readonly officeTickets = signal<OfficeTicketSummary[]>([]);
   readonly officeMode = this.router.url.startsWith('/office');
   readonly ticketCategories = [
@@ -127,7 +131,7 @@ export class RequestDetailComponent implements OnInit {
       case 'PaymentConfirmed':
         return 'شهروند دریافت پیامک را از طریق تیکت اعلام می‌کند؛ حداکثر تا ۲ دقیقه امضا را تأیید کنید.';
       case 'Completed':
-        return 'سند نهایی صادر شده و پرونده قابل آرشیو است.';
+        return 'سند قضایی بارگذاری شده و پرونده قابل آرشیو است.';
       case 'Archived':
         return 'این پرونده در بایگانی دفتر قرار دارد.';
       case 'Rejected':
@@ -194,6 +198,12 @@ export class RequestDetailComponent implements OnInit {
   );
   readonly signatures = computed(() => this.request()?.signatures ?? []);
   readonly pendingSignatures = computed(() => this.signatures().filter((signature) => !signature.isSigned));
+  /** تأیید نهایی است و باید فایل سند قضایی و کد رهگیری آن ثبت شود. */
+  readonly needsFinalDocument = computed(() => {
+    const status = this.request()?.status;
+    if (status !== 'AwaitingSignature' && status !== 'PaymentConfirmed') return false;
+    return this.pendingSignatures().length <= 1;
+  });
   readonly signedSignatureCount = computed(
     () => this.signatures().filter((signature) => signature.isSigned).length,
   );
@@ -472,6 +482,7 @@ export class RequestDetailComponent implements OnInit {
     this.managerNote.set('');
     this.signatureCode.set('');
     this.signatureTarget.set(null);
+    this.resetFinalDocument();
     if (kind === 'approve') {
       const code = this.request()?.trackingCode ?? '';
       this.managerNote.set(
@@ -500,6 +511,7 @@ export class RequestDetailComponent implements OnInit {
   openSignatureModal(signature: RequestSignature) {
     this.signatureCode.set('');
     this.signatureTarget.set(signature);
+    this.resetFinalDocument();
     this.managerModal.set('signature');
   }
 
@@ -508,6 +520,34 @@ export class RequestDetailComponent implements OnInit {
     this.managerNote.set('');
     this.signatureCode.set('');
     this.signatureTarget.set(null);
+    this.resetFinalDocument();
+  }
+
+  private resetFinalDocument() {
+    this.finalDocFile.set(null);
+    this.finalDocCode.set('');
+  }
+
+  onFinalDocSelected(event: Event) {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+
+    const extension = file.name.split('.').pop()?.toLowerCase() ?? '';
+    if (!['jpg', 'jpeg', 'png', 'pdf'].includes(extension)) {
+      this.toast.error('فقط فایل‌های JPG، PNG و PDF مجاز هستند.');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      this.toast.error('حجم فایل باید کمتر از ۵ مگابایت باشد.');
+      return;
+    }
+    this.finalDocFile.set(file);
+  }
+
+  removeFinalDoc() {
+    this.finalDocFile.set(null);
   }
 
   claim() {
@@ -542,6 +582,16 @@ export class RequestDetailComponent implements OnInit {
       this.toast.error('رمز تأیید امضا الزامی است.');
       return;
     }
+    if (kind === 'signature' && this.needsFinalDocument()) {
+      if (!this.finalDocCode().trim()) {
+        this.toast.error('کد رهگیری سند قضایی الزامی است.');
+        return;
+      }
+      if (!this.finalDocFile()) {
+        this.toast.error('بارگذاری فایل سند قضایی الزامی است.');
+        return;
+      }
+    }
 
     this.busy.set(true);
     if (kind === 'revision') {
@@ -556,16 +606,33 @@ export class RequestDetailComponent implements OnInit {
       });
     } else if (kind === 'signature') {
       const target = this.signatureTarget();
-      this.api.confirmSignature(id, this.signatureCode().trim(), target?.id).subscribe({
-        next: (detail) =>
-          this.afterManagerAction(
-            detail,
-            target
-              ? `امضای ${target.signerName} (${target.signerRoleLabel}) تأیید شد.`
-              : 'امضا تأیید و رمز از طریق تیکت برای شهروند اعلام شد.',
-          ),
-        error: (error) => this.failManagerAction(error, 'تأیید امضا انجام نشد.'),
-      });
+      const confirm = (finalDocument?: { url: string; name: string; code: string }) => {
+        this.api.confirmSignature(id, this.signatureCode().trim(), target?.id, finalDocument).subscribe({
+          next: (detail) =>
+            this.afterManagerAction(
+              detail,
+              target
+                ? `امضای ${target.signerName} (${target.signerRoleLabel}) تأیید شد.`
+                : 'امضا تأیید و رمز از طریق تیکت برای شهروند اعلام شد.',
+            ),
+          error: (error) => this.failManagerAction(error, 'تأیید امضا انجام نشد.'),
+        });
+      };
+
+      const file = this.needsFinalDocument() ? this.finalDocFile() : null;
+      if (file) {
+        this.api.upload(file, 'سند قضایی').subscribe({
+          next: (attachment) =>
+            confirm({
+              url: attachment.url,
+              name: attachment.fileName,
+              code: this.finalDocCode().trim(),
+            }),
+          error: (error) => this.failManagerAction(error, 'بارگذاری سند قضایی انجام نشد.'),
+        });
+      } else {
+        confirm();
+      }
     } else {
       this.api.review(id, true, note).subscribe({
         next: (detail) =>

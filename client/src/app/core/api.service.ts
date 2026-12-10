@@ -272,10 +272,18 @@ export class ApiService {
     return this.http.post<RequestDetail>(`${API_BASE}/office/requests/${id}/confirm-court-fee`, {});
   }
 
-  confirmSignature(id: string, code: string, signatureId?: string) {
+  confirmSignature(
+    id: string,
+    code: string,
+    signatureId?: string,
+    finalDocument?: { url: string; name: string; code: string },
+  ) {
     return this.http.post<RequestDetail>(`${API_BASE}/office/requests/${id}/confirm-signature`, {
       code,
       signatureId,
+      finalDocumentUrl: finalDocument?.url ?? null,
+      finalDocumentName: finalDocument?.name ?? null,
+      finalDocumentCode: finalDocument?.code ?? null,
     });
   }
 

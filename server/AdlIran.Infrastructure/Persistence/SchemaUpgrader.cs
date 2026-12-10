@@ -111,6 +111,26 @@ BEGIN
     EXEC(N'ALTER TABLE [Requests] ADD [ExpertOpinionRequested] bit NOT NULL CONSTRAINT [DF_Requests_ExpertOpinionRequested] DEFAULT 0');
 END
 
+IF COL_LENGTH(N'Requests', N'FinalDocumentUrl') IS NULL
+BEGIN
+    EXEC(N'ALTER TABLE [Requests] ADD [FinalDocumentUrl] nvarchar(500) NULL');
+END
+
+IF COL_LENGTH(N'Requests', N'FinalDocumentName') IS NULL
+BEGIN
+    EXEC(N'ALTER TABLE [Requests] ADD [FinalDocumentName] nvarchar(255) NULL');
+END
+
+IF COL_LENGTH(N'Requests', N'FinalDocumentCode') IS NULL
+BEGIN
+    EXEC(N'ALTER TABLE [Requests] ADD [FinalDocumentCode] nvarchar(100) NULL');
+END
+
+IF COL_LENGTH(N'Requests', N'FinalDocumentUploadedAt') IS NULL
+BEGIN
+    EXEC(N'ALTER TABLE [Requests] ADD [FinalDocumentUploadedAt] datetime2 NULL');
+END
+
 IF COL_LENGTH(N'Attachments', N'Title') IS NULL
 BEGIN
     EXEC(N'ALTER TABLE [Attachments] ADD [Title] nvarchar(200) NULL');

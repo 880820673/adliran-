@@ -2597,9 +2597,96 @@
   color: var(--muted);
 }
 
+.final-doc-fields {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--line);
+  display: grid;
+  gap: 8px;
+}
+
+.file-pick {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 14px;
+  border: 1px dashed var(--primary);
+  border-radius: 10px;
+  background: var(--primary-50);
+  color: var(--primary);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.file-pick:hover {
+  background: #e8f5f3;
+}
+
+.final-doc-file {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: 11px;
+  color: var(--ink);
+}
+
+.final-doc-file__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.final-doc-card {
+  border: 1px solid var(--gold-100);
+  background: linear-gradient(180deg, var(--gold-50), #fff);
+}
+
+.final-doc-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 18px;
+}
+
+.final-doc-card__item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.final-doc-card__item small {
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.final-doc-card__item strong {
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.final-doc-card__item span {
+  font-size: 11.5px;
+  color: var(--ink);
+}
+
+.final-doc-card__meta .btn {
+  margin-inline-start: auto;
+}
+
 @media (max-width: 720px) {
   .manager-stage__panel {
     padding: 16px;
+  }
+
+  .final-doc-card__meta .btn {
+    width: 100%;
   }
 
   .signer-row {

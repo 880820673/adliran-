@@ -117,6 +117,12 @@ public class Request
     public DateTime? ReviewedAt { get; set; }
     public string? ReviewNote { get; set; }
     public DateTime? SignedAt { get; set; }
+    /// <summary>نشانی فایل سند قضایی نهایی که مدیر دفتر بارگذاری می‌کند.</summary>
+    public string? FinalDocumentUrl { get; set; }
+    public string? FinalDocumentName { get; set; }
+    /// <summary>کد رهگیری سند قضایی صادرشده که مدیر دفتر ثبت می‌کند.</summary>
+    public string? FinalDocumentCode { get; set; }
+    public DateTime? FinalDocumentUploadedAt { get; set; }
     public Guid? OfficeId { get; set; }
     public DateTime? AcceptedAt { get; set; }
     public DateTime? DueAt { get; set; }

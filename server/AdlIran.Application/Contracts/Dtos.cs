@@ -168,7 +168,10 @@ public record RequestDetailDto(
     List<RequestComplaintSubjectDto> ComplaintSubjects,
     string? OtherDocuments,
     bool ExpertOpinionRequested,
-    List<RequestSignatureDto> Signatures);
+    List<RequestSignatureDto> Signatures,
+    string? FinalDocumentUrl,
+    string? FinalDocumentName,
+    string? FinalDocumentCode);
 
 public record RequestSignatureDto(
     Guid Id,
@@ -519,7 +522,12 @@ public record CreateCitizenTicketDto(string Category, string Subject, string Des
 
 public record TicketMessageInputDto(string Body);
 
-public record ConfirmSignatureDto(string? Code, Guid? SignatureId = null);
+public record ConfirmSignatureDto(
+    string? Code,
+    Guid? SignatureId = null,
+    string? FinalDocumentUrl = null,
+    string? FinalDocumentName = null,
+    string? FinalDocumentCode = null);
 
 public record CitizenTicketMessageDto(string? Body, List<Guid>? AttachmentIds);
 

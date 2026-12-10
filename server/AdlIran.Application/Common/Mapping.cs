@@ -207,7 +207,10 @@ public static class Mapping
             request.ComplaintSubjects.OrderBy(c => c.SortOrder).Select(c => c.ToDto()).ToList(),
             request.OtherDocuments,
             request.ExpertOpinionRequested,
-            request.Signatures.OrderBy(s => s.SortOrder).Select(s => s.ToDto()).ToList());
+            request.Signatures.OrderBy(s => s.SortOrder).Select(s => s.ToDto()).ToList(),
+            request.FinalDocumentUrl,
+            request.FinalDocumentName,
+            request.FinalDocumentCode);
     }
 
     public static RequestSignatureDto ToDto(this RequestSignature signature) => new(

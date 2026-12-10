@@ -246,6 +246,9 @@ export interface RequestDetail {
   otherDocuments?: string;
   expertOpinionRequested: boolean;
   signatures: RequestSignature[];
+  finalDocumentUrl?: string;
+  finalDocumentName?: string;
+  finalDocumentCode?: string;
 }
 
 export interface RequestSignature {

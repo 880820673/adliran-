@@ -348,7 +348,17 @@ public class OfficeService(IApplicationDbContext db, BaleNotificationService not
         return await LoadDetailAsync(id, cancellationToken);
     }
 
-    public async Task<RequestDetailDto> ConfirmSignatureAsync(Guid id, Guid? signatureId, string? signatureCode, bool isManager, Guid officeId, string? actorName, CancellationToken cancellationToken = default)
+    public async Task<RequestDetailDto> ConfirmSignatureAsync(
+        Guid id,
+        Guid? signatureId,
+        string? signatureCode,
+        string? finalDocumentUrl,
+        string? finalDocumentName,
+        string? finalDocumentCode,
+        bool isManager,
+        Guid officeId,
+        string? actorName,
+        CancellationToken cancellationToken = default)
     {
         EnsureManager(isManager);
 
@@ -432,9 +442,23 @@ public class OfficeService(IApplicationDbContext db, BaleNotificationService not
 
         if (allSigned)
         {
+            var documentUrl = finalDocumentUrl?.Trim();
+            var documentCode = finalDocumentCode?.Trim();
+            if (string.IsNullOrWhiteSpace(documentUrl) || string.IsNullOrWhiteSpace(documentCode))
+            {
+                throw AppErrors.BadRequest("برای تأیید نهایی، بارگذاری سند قضایی و ثبت کد رهگیری سند الزامی است.");
+            }
+
+            entity.FinalDocumentUrl = documentUrl;
+            entity.FinalDocumentName = string.IsNullOrWhiteSpace(finalDocumentName) ? null : finalDocumentName.Trim();
+            entity.FinalDocumentCode = documentCode;
+            entity.FinalDocumentUploadedAt = now;
             entity.Status = RequestStatus.Completed;
             entity.SignedAt = now;
             entity.CurrentStep = 9;
+
+            body += $"\n\nکد رهگیری سند قضایی: {documentCode}\nسند قضایی صادرشده از همین پرونده قابل مشاهده و دانلود است.";
+            eventDescription += " سند قضایی با کد رهگیری ثبت و برای شهروند قابل دریافت شد.";
         }
         entity.UpdatedAt = now;
 

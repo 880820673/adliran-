@@ -247,10 +247,22 @@
                 </button>
               }
               @case ('Completed') {
-                <button type="button" class="btn btn--gold btn--sm" (click)="downloadFinal()">
-                  <app-icon name="download" [size]="15" />
-                  دانلود سند نهایی
-                </button>
+                @if (req.finalDocumentUrl) {
+                  <a
+                    class="btn btn--gold btn--sm"
+                    [href]="api.fileUrl(req.finalDocumentUrl)"
+                    target="_blank"
+                    rel="noopener"
+                  >
+                    <app-icon name="download" [size]="15" />
+                    دانلود سند نهایی
+                  </a>
+                } @else {
+                  <button type="button" class="btn btn--gold btn--sm" (click)="downloadFinal()">
+                    <app-icon name="download" [size]="15" />
+                    دانلود سند نهایی
+                  </button>
+                }
               }
               @case ('Rejected') {
                 <button type="button" class="btn btn--ghost btn--sm" (click)="newRequest()">درخواست جدید</button>
@@ -270,20 +282,54 @@
       </section>
     }
 
+    @if (req.finalDocumentUrl) {
+      <section class="stage-guide card final-doc-card">
+        <div class="stage-guide__head">
+          <span class="stage-guide__icon"><app-icon name="file-signature" [size]="18" /></span>
+          <div>
+            <h3>سند قضایی صادرشده</h3>
+            <p>سند نهایی این پرونده توسط دفتر قضایی بارگذاری شده و قابل دریافت است.</p>
+          </div>
+        </div>
+
+        <div class="final-doc-card__meta">
+          <div class="final-doc-card__item">
+            <small>کد رهگیری سند</small>
+            <strong dir="ltr">{{ req.finalDocumentCode || '—' }}</strong>
+          </div>
+          @if (req.finalDocumentName) {
+            <div class="final-doc-card__item">
+              <small>نام فایل</small>
+              <span>{{ req.finalDocumentName }}</span>
+            </div>
+          }
+          <a
+            class="btn btn--gold btn--sm"
+            [href]="api.fileUrl(req.finalDocumentUrl)"
+            target="_blank"
+            rel="noopener"
+          >
+            <app-icon name="download" [size]="15" />
+            دانلود / مشاهدهٔ سند
+          </a>
+        </div>
+      </section>
+    }
+
     @if (!isManager() && req.status === 'Completed') {
       <section class="stage-guide card">
         <div class="stage-guide__head">
           <span class="stage-guide__icon"><app-icon name="check-circle" [size]="18" /></span>
           <div>
             <h3>پرونده نهایی شد</h3>
-            <p>رمز تأیید امضا توسط مدیر دفتر در تیکت همین پرونده ثبت و اعلام شده است.</p>
+            <p>سند قضایی نهایی از همین صفحه قابل دانلود است و رمز تأیید امضا در تیکت پرونده ثبت شده است.</p>
           </div>
         </div>
 
         <div class="stage-guide__foot">
           <p class="stage-guide__note">
             <app-icon name="info" [size]="14" />
-            برای مشاهدهٔ رمز، تب «تیکت‌ها» را باز کنید.
+            برای مشاهدهٔ رمز تأیید امضا، تب «تیکت‌ها» را باز کنید.
           </p>
           <button type="button" class="btn btn--soft btn--sm" (click)="openTicketsModal()">
             <app-icon name="message" [size]="14" />
@@ -1078,13 +1124,31 @@
                       <strong>{{ req.signedAt | jalaliDateTime }}</strong>
                     </div>
                   }
+                  @if (req.finalDocumentCode) {
+                    <div class="info-field">
+                      <small>کد رهگیری سند قضایی</small>
+                      <strong dir="ltr">{{ req.finalDocumentCode }}</strong>
+                    </div>
+                  }
                 </div>
                 @if (req.status === 'Completed' || req.status === 'Archived') {
                   <div class="manager-stage__actions">
-                    <button type="button" class="btn btn--gold btn--sm" (click)="downloadFinal()">
-                      <app-icon name="download" [size]="15" />
-                      دانلود سند نهایی
-                    </button>
+                    @if (req.finalDocumentUrl) {
+                      <a
+                        class="btn btn--gold btn--sm"
+                        [href]="api.fileUrl(req.finalDocumentUrl)"
+                        target="_blank"
+                        rel="noopener"
+                      >
+                        <app-icon name="download" [size]="15" />
+                        دانلود سند نهایی
+                      </a>
+                    } @else {
+                      <button type="button" class="btn btn--gold btn--sm" (click)="downloadFinal()">
+                        <app-icon name="download" [size]="15" />
+                        دانلود سند نهایی
+                      </button>
+                    }
                   </div>
                 }
               </div>
@@ -1460,6 +1524,40 @@
               تا زمانی که همهٔ امضاکنندگان تأیید نشوند، پرونده نهایی نمی‌شود.
             }
           </p>
+
+          @if (needsFinalDocument()) {
+            <div class="final-doc-fields">
+              <label class="field__label">کد رهگیری سند قضایی <span class="req">*</span></label>
+              <input
+                class="input"
+                dir="ltr"
+                [value]="finalDocCode()"
+                (input)="finalDocCode.set($any($event.target).value)"
+                placeholder="کد رهگیری سند صادرشده"
+              />
+
+              <label class="field__label">فایل سند قضایی (PDF یا تصویر) <span class="req">*</span></label>
+              @if (finalDocFile(); as file) {
+                <div class="final-doc-file">
+                  <app-icon name="paperclip" [size]="15" />
+                  <span class="final-doc-file__name">{{ file.name }}</span>
+                  <button type="button" class="action-btn action-btn--danger" (click)="removeFinalDoc()" aria-label="حذف فایل">
+                    <app-icon name="x" [size]="14" />
+                  </button>
+                </div>
+              } @else {
+                <label class="file-pick">
+                  <input type="file" accept=".pdf,.jpg,.jpeg,.png" hidden (change)="onFinalDocSelected($event)" />
+                  <app-icon name="upload" [size]="15" />
+                  انتخاب فایل سند قضایی
+                </label>
+              }
+
+              <p class="manager-modal__hint">
+                بدون بارگذاری سند قضایی و ثبت کد رهگیری آن، تأیید نهایی و صدور سند انجام نمی‌شود.
+              </p>
+            </div>
+          }
         } @else {
           <label class="field__label">
             @if (kind === 'revision') {
@@ -1497,7 +1595,11 @@
           } @else if (kind === 'reject') {
             رد درخواست
           } @else if (kind === 'signature') {
-            تأیید امضا و اعلام رمز
+            @if (needsFinalDocument()) {
+              تأیید نهایی و بارگذاری سند
+            } @else {
+              تأیید امضا و اعلام رمز
+            }
           } @else {
             تأیید درخواست
           }

@@ -9,6 +9,7 @@ public class User
     public string LastName { get; set; } = string.Empty;
     public string? NationalCode { get; set; }
     public string? FatherName { get; set; }
+    public string? Job { get; set; }
     public string? Gender { get; set; }
     public DateTime? BirthDate { get; set; }
     public string? Address { get; set; }
@@ -81,6 +82,7 @@ public class Contact
     public string? Gender { get; set; }
     public DateTime? BirthDate { get; set; }
     public string? FatherName { get; set; }
+    public string? Job { get; set; }
     public string? Mobile { get; set; }
     public int? ProvinceId { get; set; }
     public int? CityId { get; set; }
@@ -113,6 +115,8 @@ public class Request
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? PaidAt { get; set; }
+    /// <summary>شناسه پرداخت هزینه دادرسی در سامانه آپ؛ توسط مدیر دفتر ثبت می‌شود.</summary>
+    public string? CourtFeePaymentCode { get; set; }
     public DateTime? SubmittedAt { get; set; }
     public DateTime? ReviewedAt { get; set; }
     public string? ReviewNote { get; set; }
@@ -174,6 +178,7 @@ public class RequestAgent
     public int SortOrder { get; set; }
     public string? FirstName { get; set; }
     public string? LastName { get; set; }
+    public string? Job { get; set; }
     public string? NationalCode { get; set; }
     public string? Mobile { get; set; }
     public string? LicenseNumber { get; set; }

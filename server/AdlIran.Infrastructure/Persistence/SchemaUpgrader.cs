@@ -131,6 +131,31 @@ BEGIN
     EXEC(N'ALTER TABLE [Requests] ADD [FinalDocumentUploadedAt] datetime2 NULL');
 END
 
+IF COL_LENGTH(N'Requests', N'CourtFeePaymentCode') IS NULL
+BEGIN
+    EXEC(N'ALTER TABLE [Requests] ADD [CourtFeePaymentCode] nvarchar(50) NULL');
+END
+
+IF COL_LENGTH(N'Users', N'Job') IS NULL
+BEGIN
+    EXEC(N'ALTER TABLE [Users] ADD [Job] nvarchar(100) NULL');
+END
+
+IF COL_LENGTH(N'Contacts', N'Job') IS NULL
+BEGIN
+    EXEC(N'ALTER TABLE [Contacts] ADD [Job] nvarchar(100) NULL');
+END
+
+IF COL_LENGTH(N'RequestParties', N'Job') IS NULL
+BEGIN
+    EXEC(N'ALTER TABLE [RequestParties] ADD [Job] nvarchar(100) NULL');
+END
+
+IF COL_LENGTH(N'RequestAgents', N'Job') IS NULL
+BEGIN
+    EXEC(N'ALTER TABLE [RequestAgents] ADD [Job] nvarchar(100) NULL');
+END
+
 IF COL_LENGTH(N'Attachments', N'Title') IS NULL
 BEGIN
     EXEC(N'ALTER TABLE [Attachments] ADD [Title] nvarchar(200) NULL');

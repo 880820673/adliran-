@@ -55,6 +55,7 @@ export interface PartyDraft {
   gender: string;
   birthDate: string;
   fatherName: string;
+  job: string;
   mobile: string;
   provinceId: number | null;
   cityId: number | null;
@@ -91,11 +92,16 @@ export interface ComplaintDraft {
   financialLoss: number | null;
 }
 
-/** خواهانِ سند (شهروند ثبت‌نام‌شده و احراز‌شده). */
+/** خواهانِ سند (شخص حقیقی احراز‌شده یا شخص حقوقی). */
 export interface PlaintiffDraft {
+  /** کلید یکتا: کد ملی شخص حقیقی یا شناسه ملی شخص حقوقی. */
+  key: string;
   nationalCode: string;
   firstName: string;
   lastName: string;
+  companyName: string;
+  legalId: string;
+  registrationNumber: string;
   fullName: string;
   mobile: string;
   isSelf: boolean;
@@ -107,6 +113,7 @@ export interface AgentDraft {
   role: 'Lawyer' | 'Representative' | 'Guardian';
   firstName: string;
   lastName: string;
+  job: string;
   nationalCode: string;
   mobile: string;
   licenseNumber: string;
@@ -130,6 +137,7 @@ function emptyAgent(role: AgentDraft['role']): AgentDraft {
     role,
     firstName: '',
     lastName: '',
+    job: '',
     nationalCode: '',
     mobile: '',
     licenseNumber: '',
@@ -154,6 +162,7 @@ function emptyParty(role: 'Defendant' | 'Witness'): PartyDraft {
     gender: '',
     birthDate: '',
     fatherName: '',
+    job: '',
     mobile: '',
     provinceId: null,
     cityId: null,
@@ -256,6 +265,7 @@ export class RequestWizardComponent implements OnInit {
     role: ['Lawyer' as AgentDraft['role']],
     firstName: [''],
     lastName: [''],
+    job: [''],
     nationalCode: [''],
     mobile: [''],
     licenseNumber: [''],
@@ -294,7 +304,11 @@ export class RequestWizardComponent implements OnInit {
   });
 
   readonly plaintiffForm = this.fb.nonNullable.group({
+    type: ['NaturalIranian' as RequestPartyTypeKind],
     nationalCode: [''],
+    companyName: [''],
+    legalId: [''],
+    registrationNumber: [''],
   });
 
   // مرحلهٔ ۱: همان سندی که از منو انتخاب شده؛ عنوان سند دقیقاً نام آیتم منو است.
@@ -334,6 +348,7 @@ export class RequestWizardComponent implements OnInit {
     gender: [''],
     birthDate: [''],
     fatherName: [''],
+    job: [''],
     mobile: [''],
     provinceId: [null as number | null],
     cityId: [null as number | null],
@@ -933,6 +948,7 @@ export class RequestWizardComponent implements OnInit {
               gender: p.gender ?? '',
               birthDate: p.birthDate ? isoToJalaliInput(p.birthDate) : '',
               fatherName: p.fatherName ?? '',
+              job: p.job ?? '',
               mobile: p.mobile ?? '',
               provinceId: p.provinceId ?? null,
               cityId: p.cityId ?? null,
@@ -952,12 +968,16 @@ export class RequestWizardComponent implements OnInit {
           detail.parties
             .filter((p) => p.role === 'Plaintiff')
             .map((p) => ({
+              key: p.type === 'LegalIranian' ? p.legalId ?? '' : p.nationalCode ?? '',
               nationalCode: p.nationalCode ?? '',
               firstName: p.firstName ?? '',
               lastName: p.lastName ?? '',
+              companyName: p.companyName ?? '',
+              legalId: p.legalId ?? '',
+              registrationNumber: p.registrationNumber ?? '',
               fullName: p.displayName,
               mobile: p.mobile ?? '',
-              isSelf: p.nationalCode === this.auth.user()?.nationalCode,
+              isSelf: !!p.nationalCode && p.nationalCode === this.auth.user()?.nationalCode,
               type: p.type,
             })),
         );
@@ -967,6 +987,7 @@ export class RequestWizardComponent implements OnInit {
             role: a.role,
             firstName: a.firstName ?? '',
             lastName: a.lastName ?? '',
+            job: a.job ?? '',
             nationalCode: a.nationalCode ?? '',
             mobile: a.mobile ?? '',
             licenseNumber: a.licenseNumber ?? '',
@@ -1656,7 +1677,10 @@ export class RequestWizardComponent implements OnInit {
       type: p.type,
       firstName: p.firstName || null,
       lastName: p.lastName || null,
+      companyName: p.companyName || null,
       nationalCode: p.nationalCode || null,
+      legalId: p.legalId || null,
+      registrationNumber: p.registrationNumber || null,
       mobile: p.mobile || null,
     }));
 
@@ -1735,6 +1759,7 @@ export class RequestWizardComponent implements OnInit {
       role: a.role,
       firstName: a.firstName || null,
       lastName: a.lastName || null,
+      job: a.job || null,
       nationalCode: a.nationalCode || null,
       mobile: a.mobile || null,
       licenseNumber: a.licenseNumber || null,
@@ -1839,7 +1864,10 @@ export class RequestWizardComponent implements OnInit {
       type: p.type,
       firstName: p.firstName || null,
       lastName: p.lastName || null,
+      companyName: p.companyName || null,
       nationalCode: p.nationalCode || null,
+      legalId: p.legalId || null,
+      registrationNumber: p.registrationNumber || null,
       mobile: p.mobile || null,
     }));
 
@@ -1947,7 +1975,10 @@ export class RequestWizardComponent implements OnInit {
       type: p.type,
       firstName: p.firstName || null,
       lastName: p.lastName || null,
+      companyName: p.companyName || null,
       nationalCode: p.nationalCode || null,
+      legalId: p.legalId || null,
+      registrationNumber: p.registrationNumber || null,
       mobile: p.mobile || null,
     }));
 
@@ -1981,9 +2012,13 @@ export class RequestWizardComponent implements OnInit {
     if (!user?.nationalCode) return;
     this.plaintiffs.set([
       {
+        key: user.nationalCode,
         nationalCode: user.nationalCode,
         firstName: user.firstName ?? '',
         lastName: user.lastName ?? '',
+        companyName: '',
+        legalId: '',
+        registrationNumber: '',
         fullName: user.fullName,
         mobile: user.mobile ?? '',
         isSelf: true,
@@ -1993,7 +2028,7 @@ export class RequestWizardComponent implements OnInit {
   }
 
   openPlaintiffModal() {
-    this.plaintiffForm.reset({ nationalCode: '' });
+    this.plaintiffForm.reset({ type: 'NaturalIranian', nationalCode: '', companyName: '', legalId: '', registrationNumber: '' });
     this.plaintiffError.set('');
     this.plaintiffModalOpen.set(true);
   }
@@ -2004,6 +2039,11 @@ export class RequestWizardComponent implements OnInit {
   }
 
   addPlaintiff() {
+    if (this.plaintiffForm.controls.type.value === 'LegalIranian') {
+      this.addLegalPlaintiff();
+      return;
+    }
+
     const code = this.plaintiffForm.controls.nationalCode.value.trim();
     this.plaintiffError.set('');
 
@@ -2011,7 +2051,7 @@ export class RequestWizardComponent implements OnInit {
       this.plaintiffError.set('کد ملی باید ۱۰ رقم باشد.');
       return;
     }
-    if (this.plaintiffs().some((p) => p.nationalCode === code)) {
+    if (this.plaintiffs().some((p) => p.key === code)) {
       this.plaintiffError.set('این کد ملی قبلاً به خواهان‌ها اضافه شده است.');
       return;
     }
@@ -2042,9 +2082,13 @@ export class RequestWizardComponent implements OnInit {
         this.plaintiffs.update((items) => [
           ...items,
           {
+            key: res.nationalCode,
             nationalCode: res.nationalCode,
             firstName: res.firstName ?? '',
             lastName: res.lastName ?? '',
+            companyName: '',
+            legalId: '',
+            registrationNumber: '',
             fullName,
             mobile: res.mobile ?? '',
             isSelf: false,
@@ -2061,6 +2105,50 @@ export class RequestWizardComponent implements OnInit {
     });
   }
 
+  /** افزودن خواهانِ شخص حقوقی (شرکت، مؤسسه و …) با شناسه ملی ۱۱ رقمی. */
+  private addLegalPlaintiff() {
+    const companyName = this.plaintiffForm.controls.companyName.value.trim();
+    const legalId = this.plaintiffForm.controls.legalId.value.trim();
+    const registrationNumber = this.plaintiffForm.controls.registrationNumber.value.trim();
+    this.plaintiffError.set('');
+
+    if (companyName.length < 2) {
+      this.plaintiffError.set('نام شخص حقوقی را وارد کنید.');
+      return;
+    }
+    if (!/^\d{11}$/.test(legalId)) {
+      this.plaintiffError.set('شناسه ملی شخص حقوقی باید ۱۱ رقم باشد.');
+      return;
+    }
+    if (this.plaintiffs().some((p) => p.key === legalId)) {
+      this.plaintiffError.set('این شناسه ملی قبلاً به خواهان‌ها اضافه شده است.');
+      return;
+    }
+    if (this.parties().some((p) => p.legalId === legalId)) {
+      this.plaintiffError.set('این شخص قبلاً به‌عنوان طرف مقابل ثبت شده و نمی‌تواند خواهان باشد.');
+      return;
+    }
+
+    this.plaintiffs.update((items) => [
+      ...items,
+      {
+        key: legalId,
+        nationalCode: '',
+        firstName: '',
+        lastName: '',
+        companyName,
+        legalId,
+        registrationNumber,
+        fullName: companyName,
+        mobile: '',
+        isSelf: false,
+        type: 'LegalIranian',
+      },
+    ]);
+    this.plaintiffModalOpen.set(false);
+    this.toast.success(`«${companyName}» به خواهان‌ها اضافه شد.`);
+  }
+
   /** انتخاب خواهان از مخاطبین ذخیره‌شده؛ سپس همان اعتبارسنجی کد ملی انجام می‌شود. */
   pickPlaintiffFromContact(id: string) {
     const contact = this.contactPlaintiffs().find((c) => c.id === id);
@@ -2069,8 +2157,8 @@ export class RequestWizardComponent implements OnInit {
     this.addPlaintiff();
   }
 
-  removePlaintiff(nationalCode: string) {
-    this.plaintiffs.update((items) => items.filter((p) => p.nationalCode !== nationalCode));
+  removePlaintiff(key: string) {
+    this.plaintiffs.update((items) => items.filter((p) => p.key !== key));
   }
 
   plaintiffIsSelf(nationalCode: string) {
@@ -2128,6 +2216,7 @@ export class RequestWizardComponent implements OnInit {
       gender: p.gender || null,
       birthDate: jalaliInputToIso(p.birthDate),
       fatherName: p.fatherName || null,
+      job: p.job || null,
       mobile: p.mobile || null,
       provinceId: p.provinceId,
       cityId: p.cityId,
@@ -2195,6 +2284,7 @@ export class RequestWizardComponent implements OnInit {
         role: target.role,
         firstName: target.firstName,
         lastName: target.lastName,
+        job: target.job,
         nationalCode: target.nationalCode,
         mobile: target.mobile,
         licenseNumber: target.licenseNumber,
@@ -2250,6 +2340,7 @@ export class RequestWizardComponent implements OnInit {
       role: value.role,
       firstName: value.firstName.trim(),
       lastName: value.lastName.trim(),
+      job: value.job.trim(),
       nationalCode: value.nationalCode.trim(),
       mobile: value.mobile.trim(),
       licenseNumber: value.licenseNumber.trim(),
@@ -2336,6 +2427,7 @@ export class RequestWizardComponent implements OnInit {
       gender: contact.gender ?? '',
       birthDate: contact.birthDate ? isoToJalaliInput(contact.birthDate) : '',
       fatherName: contact.fatherName ?? '',
+      job: contact.job ?? '',
       mobile: contact.mobile ?? '',
       provinceId: contact.provinceId ?? null,
       cityId: contact.cityId ?? null,

@@ -56,7 +56,12 @@ export class RequestDetailComponent implements OnInit {
   readonly ticketCategory = signal('تکمیل پرداخت');
   readonly ticketSubject = signal('');
   readonly ticketDescription = signal('');
+  readonly ticketPaymentCode = signal('');
+  readonly ticketFiles = signal<Attachment[]>([]);
+  readonly ticketUploading = signal(false);
   readonly ticketSending = signal(false);
+  readonly courtFeeCodeDraft = signal('');
+  readonly courtFeeCodeSaving = signal(false);
   readonly busy = signal(false);
   readonly managerModal = signal<'revision' | 'reject' | 'approve' | 'signature' | null>(null);
   readonly managerNote = signal('');
@@ -360,6 +365,31 @@ export class RequestDetailComponent implements OnInit {
     this.ticketCategory.set('تکمیل پرداخت');
     this.ticketSubject.set('');
     this.ticketDescription.set('');
+    this.ticketPaymentCode.set('');
+    this.ticketFiles.set([]);
+  }
+
+  onTicketFileSelected(event: Event) {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+
+    this.ticketUploading.set(true);
+    this.api.upload(file).subscribe({
+      next: (attachment) => {
+        this.ticketUploading.set(false);
+        this.ticketFiles.update((files) => [...files, attachment]);
+      },
+      error: (error) => {
+        this.ticketUploading.set(false);
+        this.toast.error(error?.error?.message ?? 'بارگذاری فایل انجام نشد.');
+      },
+    });
+  }
+
+  removeTicketFile(id: string) {
+    this.ticketFiles.update((files) => files.filter((file) => file.id !== id));
   }
 
   openHistoryModal() {
@@ -389,15 +419,17 @@ export class RequestDetailComponent implements OnInit {
     if (kind === 'payment') {
       this.ticketCategory.set('تکمیل پرداخت');
       this.ticketSubject.set('اعلام شناسه پرداخت هزینه دادرسی');
+      this.ticketPaymentCode.set(request.courtFeePaymentCode ?? '');
       this.ticketDescription.set(
         `شناسه پرداخت هزینه دادرسی پرونده ${request.trackingCode}:\n` +
-          `شناسه پرداخت: \n` +
+          `شناسه پرداخت: ${request.courtFeePaymentCode ?? ''}\n` +
           `مبلغ اعلام‌شده توسط سامانه دادگستری: \n` +
           'تصویر رسید پرداخت در سامانه آپ را نیز پیوست می‌کنم. لطفاً پس از بررسی، تأیید پرداخت را اعلام فرمایید.',
       );
     } else {
       this.ticketCategory.set('هماهنگی تماس و امضای الکترونیکی');
       this.ticketSubject.set('اعلام پیامک امضای الکترونیکی');
+      this.ticketPaymentCode.set('');
       this.ticketDescription.set(
         `پیامک امضای الکترونیکی پرونده ${request.trackingCode} را دریافت کردم. ` +
           'خواهشمند است در اسرع وقت و در مهلت ۲ دقیقه‌ای، امضا را در سامانه قوه قضاییه اعلام فرمایید.',
@@ -414,10 +446,15 @@ export class RequestDetailComponent implements OnInit {
     if (!request || this.ticketSending()) return;
 
     const subject = this.ticketSubject().trim();
-    const description = this.ticketDescription().trim();
+    const paymentCode = this.ticketPaymentCode().trim();
+    let description = this.ticketDescription().trim();
     if (!subject || !description) {
       this.toast.error('موضوع و متن تیکت را وارد کنید.');
       return;
+    }
+
+    if (paymentCode && !description.includes(paymentCode)) {
+      description = `شناسه پرداخت: ${paymentCode}\n\n${description}`;
     }
 
     this.ticketSending.set(true);
@@ -426,6 +463,8 @@ export class RequestDetailComponent implements OnInit {
         category: this.ticketCategory(),
         subject,
         description,
+        paymentCode: paymentCode || null,
+        attachmentIds: this.ticketFiles().map((file) => file.id),
       })
       .subscribe({
         next: (updated) => {
@@ -447,6 +486,7 @@ export class RequestDetailComponent implements OnInit {
     this.api.request(id).subscribe({
       next: (request) => {
         this.request.set(request);
+        this.courtFeeCodeDraft.set(request.courtFeePaymentCode ?? '');
         this.loading.set(false);
         if (this.isManager()) this.loadOfficeTickets();
         this.loaded.emit(request);
@@ -653,6 +693,32 @@ export class RequestDetailComponent implements OnInit {
     });
   }
 
+  saveCourtFeeCode() {
+    const id = this.request()?.id;
+    const code = this.courtFeeCodeDraft().trim();
+    if (!id || this.courtFeeCodeSaving()) return;
+    if (!code) {
+      this.toast.error('شناسه پرداخت را وارد کنید.');
+      return;
+    }
+
+    this.courtFeeCodeSaving.set(true);
+    this.api.setCourtFeePaymentCode(id, code).subscribe({
+      next: (detail) => {
+        this.courtFeeCodeSaving.set(false);
+        this.request.set(detail);
+        this.courtFeeCodeDraft.set(detail.courtFeePaymentCode ?? '');
+        this.changed.emit(detail);
+        this.loadOfficeTickets();
+        this.toast.success('شناسه پرداخت ثبت و از طریق تیکت برای شهروند ارسال شد.');
+      },
+      error: (error) => {
+        this.courtFeeCodeSaving.set(false);
+        this.toast.error(error?.error?.message ?? 'ثبت شناسه پرداخت انجام نشد.');
+      },
+    });
+  }
+
   archive() {
     const id = this.request()?.id;
     if (!id || this.busy()) return;
@@ -666,6 +732,7 @@ export class RequestDetailComponent implements OnInit {
   private afterManagerAction(detail: RequestDetail, message: string) {
     this.busy.set(false);
     this.request.set(detail);
+    this.courtFeeCodeDraft.set(detail.courtFeePaymentCode ?? '');
     this.closeManagerModal();
     this.changed.emit(detail);
     this.loadOfficeTickets();

@@ -45,6 +45,7 @@ public record UserDto(
     string FullName,
     string? NationalCode,
     string? FatherName,
+    string? Job,
     string? Gender,
     DateTime? BirthDate,
     string? Address,
@@ -84,6 +85,7 @@ public record ContactDto(
     string? Gender,
     DateTime? BirthDate,
     string? FatherName,
+    string? Job,
     string? Mobile,
     int? ProvinceId,
     string? ProvinceName,
@@ -140,6 +142,7 @@ public record RequestDetailDto(
     long Amount,
     bool IsPaid,
     long? CourtFee,
+    string? CourtFeePaymentCode,
     string ApplicantType,
     string ApplicantTypeLabel,
     string? OfficeCode,
@@ -244,6 +247,7 @@ public record RequestPartyDto(
     string? Gender,
     DateTime? BirthDate,
     string? FatherName,
+    string? Job,
     string? Mobile,
     int? ProvinceId,
     string? ProvinceName,
@@ -266,6 +270,7 @@ public record RequestAgentDto(
     string DisplayName,
     string? FirstName,
     string? LastName,
+    string? Job,
     string? NationalCode,
     string? Mobile,
     string? LicenseNumber,
@@ -341,6 +346,7 @@ public record SavePartyDto(
     string? Gender,
     DateTime? BirthDate,
     string? FatherName,
+    string? Job,
     string? Mobile,
     int? ProvinceId,
     int? CityId,
@@ -375,6 +381,7 @@ public record SaveRequestAgentDto(
     string Role,
     string? FirstName,
     string? LastName,
+    string? Job,
     string? NationalCode,
     string? Mobile,
     string? LicenseNumber,
@@ -404,6 +411,7 @@ public record SaveContactDto(
     string? Gender,
     DateTime? BirthDate,
     string? FatherName,
+    string? Job,
     string? Mobile,
     int? ProvinceId,
     int? CityId,
@@ -536,7 +544,14 @@ public record OfficeAccountDto(
 
 public record CreateTicketDto(Guid RequestId, string Category, string Subject, string Description);
 
-public record CreateCitizenTicketDto(string Category, string Subject, string Description);
+public record CreateCitizenTicketDto(
+    string Category,
+    string Subject,
+    string Description,
+    string? PaymentCode = null,
+    List<Guid>? AttachmentIds = null);
+
+public record CourtFeePaymentCodeDto(string? Code);
 
 public record TicketMessageInputDto(string Body);
 
@@ -556,6 +571,7 @@ public record ProfileDto(
     string LastName,
     string? NationalCode,
     string? FatherName,
+    string? Job,
     string? Gender,
     DateTime? BirthDate,
     string? Address,

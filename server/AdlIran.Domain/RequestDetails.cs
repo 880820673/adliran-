@@ -65,6 +65,7 @@ public class RequestParty
     public string? Gender { get; set; }
     public DateTime? BirthDate { get; set; }
     public string? FatherName { get; set; }
+    public string? Job { get; set; }
     public string? Mobile { get; set; }
     public int? ProvinceId { get; set; }
     public int? CityId { get; set; }

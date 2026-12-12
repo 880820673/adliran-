@@ -141,7 +141,17 @@
               @case ('AwaitingPayment') { <p>پرداخت هزینه خدمات برای ادامهٔ فرآیند الزامی است.</p> }
               @case ('AwaitingOffice') { <p>پرونده در صف بررسی دفتر قضایی است.</p> }
               @case ('AcceptedByOffice') { <p>دفتر قضایی پرونده را پذیرفته و در حال بررسی است.</p> }
-              @case ('AwaitingCourtFee') { <p>پس از پرداخت در سامانه آپ، شناسه پرداخت را از طریق تیکت به مدیر دفتر اعلام کنید تا پرداخت تأیید شود.</p> }
+              @case ('AwaitingCourtFee') {
+                <p>
+                  @if (req.courtFeePaymentCode) {
+                    شناسه پرداخت هزینه دادرسی: <b dir="ltr">{{ req.courtFeePaymentCode }}</b> — آن را در سامانه آپ
+                    بپردازید و رسید را از طریق تیکت اعلام کنید.
+                  } @else {
+                    پس از پرداخت در سامانه آپ، شناسه پرداخت را از طریق تیکت به مدیر دفتر اعلام کنید تا پرداخت تأیید
+                    شود.
+                  }
+                </p>
+              }
               @case ('AwaitingSignature') { <p>پس از دریافت پیامک امضا، از طریق تیکت به مدیر دفتر اعلام کنید تا امضا تأیید شود.</p> }
               @case ('PaymentConfirmed') { <p>پرداخت تأیید شده و منتظر تأیید امضا توسط مدیر دفتر است.</p> }
               @case ('Completed') { <p>سند نهایی صادر شده و قابل دانلود است.</p> }
@@ -349,6 +359,14 @@
           </div>
         </div>
 
+        @if (req.courtFeePaymentCode) {
+          <div class="court-fee-code-card">
+            <small>شناسه پرداخت این پرونده</small>
+            <b dir="ltr">{{ req.courtFeePaymentCode }}</b>
+            <span>این شناسه را در سامانه آپ وارد کنید و مبلغ اعلام‌شده را بپردازید.</span>
+          </div>
+        }
+
         <div class="fee-note">
           <app-icon name="info" [size]="16" />
           <div>
@@ -540,6 +558,7 @@
           <div class="info-field"><small>کد ملی</small><strong dir="ltr">{{ req.citizen.nationalCode || '-' }}</strong></div>
           <div class="info-field"><small>موبایل</small><strong dir="ltr">{{ req.citizen.mobile }}</strong></div>
           <div class="info-field"><small>نام پدر</small><strong>{{ req.citizen.fatherName || '-' }}</strong></div>
+          <div class="info-field"><small>شغل</small><strong>{{ req.citizen.job || '-' }}</strong></div>
           <div class="info-field"><small>تاریخ تولد</small><strong>{{ req.citizen.birthDate | jalali }}</strong></div>
           <div class="info-field"><small>کد پستی</small><strong dir="ltr">{{ req.citizen.postalCode || '-' }}</strong></div>
           <div class="info-field"><small>کد دفتر معرف</small><strong dir="ltr">{{ req.officeCode || '-' }}</strong></div>
@@ -777,6 +796,9 @@
                           @if (party.fatherName) {
                             <small>نام پدر: {{ party.fatherName }}</small>
                           }
+                          @if (party.job) {
+                            <small>شغل: {{ party.job }}</small>
+                          }
                           @if (party.address) {
                             <small>{{ party.address }}</small>
                           }
@@ -811,6 +833,9 @@
                           @if (party.fatherName) {
                             <small>نام پدر: {{ party.fatherName }}</small>
                           }
+                          @if (party.job) {
+                            <small>شغل: {{ party.job }}</small>
+                          }
                           @if (party.address) {
                             <small>{{ party.address }}</small>
                           }
@@ -841,6 +866,9 @@
                               · {{ agent.nationalCode }}
                             }
                           </small>
+                          @if (agent.job) {
+                            <small>شغل: {{ agent.job }}</small>
+                          }
                           @if (agent.relation) {
                             <small>{{ agent.relation }}</small>
                           }
@@ -1039,12 +1067,46 @@
                       <small>هزینه دادرسی</small>
                       <strong>طبق محاسبهٔ سامانه دادگستری</strong>
                       <span>پرداخت در سامانه آپ و تأیید مدیر دفتر</span>
+                      @if (req.courtFeePaymentCode) {
+                        <span class="court-fee-code">
+                          شناسه پرداخت: <b dir="ltr">{{ req.courtFeePaymentCode }}</b>
+                        </span>
+                      }
                     </div>
                     <span class="chip" [class]="courtFeePaid() ? 'chip--success' : 'chip--warning'">
                       {{ courtFeeLabel() }}
                     </span>
                   </div>
                 </div>
+
+                @if (isManager()) {
+                  <div class="court-fee-code-form">
+                    <label class="ticket-compose__field">
+                      <span>شناسه پرداخت هزینه دادرسی</span>
+                      <input
+                        class="input"
+                        type="text"
+                        dir="ltr"
+                        [value]="courtFeeCodeDraft()"
+                        (input)="courtFeeCodeDraft.set($any($event.target).value)"
+                        placeholder="شناسه صادرشده در سامانه آپ"
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      class="btn btn--soft btn--sm"
+                      [disabled]="courtFeeCodeSaving()"
+                      (click)="saveCourtFeeCode()"
+                    >
+                      @if (courtFeeCodeSaving()) {
+                        در حال ثبت...
+                      } @else {
+                        <app-icon name="send" [size]="14" />
+                        ثبت و ارسال در تیکت
+                      }
+                    </button>
+                  </div>
+                }
               </div>
             }
 
@@ -1249,6 +1311,17 @@
             </label>
           </div>
           <label class="ticket-compose__field">
+            <span>شناسه پرداخت (اختیاری)</span>
+            <input
+              class="input"
+              type="text"
+              dir="ltr"
+              [value]="ticketPaymentCode()"
+              (input)="ticketPaymentCode.set($any($event.target).value)"
+              placeholder="شناسه پرداخت هزینه دادرسی"
+            />
+          </label>
+          <label class="ticket-compose__field">
             <span>متن تیکت</span>
             <textarea
               class="textarea"
@@ -1258,12 +1331,37 @@
               placeholder="شناسه پرداخت، مبلغ و توضیحات لازم را بنویسید..."
             ></textarea>
           </label>
+
+          @if (ticketFiles().length) {
+            <div class="ticket-reply__files">
+              @for (file of ticketFiles(); track file.id) {
+                <span class="ticket-chip">
+                  <app-icon name="paperclip" [size]="12" />
+                  {{ file.fileName }}
+                  <button type="button" class="ticket-chip__remove" (click)="removeTicketFile(file.id)" aria-label="حذف فایل">
+                    <app-icon name="x" [size]="11" />
+                  </button>
+                </span>
+              }
+            </div>
+          }
+
           <div class="ticket-compose__foot">
+            <label class="ticket-reply__upload" [class.ticket-reply__upload--busy]="ticketUploading()">
+              <input type="file" accept=".jpg,.jpeg,.png,.pdf" hidden (change)="onTicketFileSelected($event)" />
+              @if (ticketUploading()) {
+                <app-icon name="upload" [size]="14" />
+                در حال بارگذاری...
+              } @else {
+                <app-icon name="paperclip" [size]="14" />
+                پیوست فایل (JPG، PNG، PDF)
+              }
+            </label>
             <button type="button" class="btn btn--ghost btn--sm" (click)="cancelTicketForm()">انصراف</button>
             <button
               type="button"
               class="btn btn--gold btn--sm"
-              [disabled]="ticketSending()"
+              [disabled]="ticketSending() || ticketUploading()"
               (click)="sendTicket()"
             >
               @if (ticketSending()) {

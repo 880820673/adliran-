@@ -89,6 +89,7 @@ export class ApiService {
     lastName: string;
     nationalCode?: string;
     fatherName?: string;
+    job?: string;
     gender?: string;
     birthDate?: string | null;
     address?: string;
@@ -232,9 +233,19 @@ export class ApiService {
 
   createRequestTicket(
     requestId: string,
-    payload: { category: string; subject: string; description: string },
+    payload: {
+      category: string;
+      subject: string;
+      description: string;
+      paymentCode?: string | null;
+      attachmentIds?: string[];
+    },
   ) {
     return this.http.post<RequestDetail>(`${API_BASE}/requests/${requestId}/tickets`, payload);
+  }
+
+  setCourtFeePaymentCode(id: string, code: string) {
+    return this.http.post<RequestDetail>(`${API_BASE}/office/requests/${id}/court-fee-code`, { code });
   }
 
   officeSummary() {

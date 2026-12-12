@@ -487,7 +487,7 @@
             <div class="form-block__body">
               @if (plaintiffs().length) {
                 <div class="plaintiff-list">
-                  @for (p of plaintiffs(); track p.nationalCode; let i = $index) {
+                  @for (p of plaintiffs(); track p.key; let i = $index) {
                     <div class="plaintiff-card">
                       <span class="plaintiff-card__avatar">{{ (p.fullName || 'م').charAt(0) }}</span>
                       <div class="plaintiff-card__text">
@@ -496,10 +496,19 @@
                           @if (p.isSelf) {
                             <span class="plaintiff-card__self">خودم</span>
                           }
+                          @if (p.type === 'LegalIranian') {
+                            <span class="plaintiff-card__self">شخص حقوقی</span>
+                          }
                         </strong>
-                        <small>کد ملی {{ fa(p.nationalCode) }}{{ p.mobile ? ' · ' + fa(p.mobile) : '' }}</small>
+                        @if (p.type === 'LegalIranian') {
+                          <small>
+                            شناسه ملی {{ fa(p.legalId) }}{{ p.registrationNumber ? ' · شماره ثبت ' + fa(p.registrationNumber) : '' }}
+                          </small>
+                        } @else {
+                          <small>کد ملی {{ fa(p.nationalCode) }}{{ p.mobile ? ' · ' + fa(p.mobile) : '' }}</small>
+                        }
                       </div>
-                      <button type="button" class="icon-btn" (click)="removePlaintiff(p.nationalCode)" aria-label="حذف">
+                      <button type="button" class="icon-btn" (click)="removePlaintiff(p.key)" aria-label="حذف">
                         <app-icon name="x" [size]="16" />
                       </button>
                     </div>
@@ -1361,6 +1370,11 @@
         </div>
 
         <div class="form-row">
+          <label class="form-row__label">شغل</label>
+          <div class="form-row__control"><input class="input" formControlName="job" list="jobs-list" placeholder="شغل" /></div>
+        </div>
+
+        <div class="form-row">
           <label class="form-row__label">تلفن همراه</label>
           <div class="form-row__control"><input class="input" formControlName="mobile" inputmode="numeric" /></div>
         </div>
@@ -1639,42 +1653,94 @@
       </div>
 
       <div class="modal-card__body">
-        @if (contactPlaintiffs().length) {
+        <div class="form-row">
+          <label class="form-row__label">نوع خواهان</label>
+          <div class="form-row__control">
+            <select class="select" formControlName="type">
+              <option value="NaturalIranian">شخص حقیقی</option>
+              <option value="LegalIranian">شخص حقوقی (شرکت، مؤسسه و…)</option>
+            </select>
+          </div>
+        </div>
+
+        @if (plaintiffForm.controls.type.value === 'LegalIranian') {
           <div class="form-row">
-            <label class="form-row__label">انتخاب از مخاطبین</label>
+            <label class="form-row__label" for="plaintiffCompany">نام شخص حقوقی <span class="req">*</span></label>
             <div class="form-row__control">
-              <select class="select" [value]="''" (change)="pickPlaintiffFromContact($any($event.target).value)">
-                <option value="">انتخاب مخاطب ذخیره‌شده</option>
-                @for (c of contactPlaintiffs(); track c.id) {
-                  <option [value]="c.id">{{ c.displayName }}</option>
-                }
-              </select>
+              <input id="plaintiffCompany" class="input" formControlName="companyName" placeholder="نام شرکت یا مؤسسه" />
+            </div>
+          </div>
+
+          <div class="form-row">
+            <label class="form-row__label" for="plaintiffLegalId">شناسه ملی <span class="req">*</span></label>
+            <div class="form-row__control">
+              <input
+                id="plaintiffLegalId"
+                class="input"
+                formControlName="legalId"
+                inputmode="numeric"
+                maxlength="11"
+                dir="ltr"
+                placeholder="شناسه ملی ۱۱ رقمی"
+              />
               <span class="form-row__hint">
-                مخاطبین ذخیره‌شده که کد ملی دارند؛ اعتبار و احراز هویت هنگام افزودن بررسی می‌شود.
+                شناسه ملی ۱۱ رقمی شخص حقوقی؛ نمایندهٔ قانونی و مدارک شرکت بر همین اساس ثبت می‌شود.
               </span>
+              @if (plaintiffError()) {
+                <span class="form-row__hint form-row__hint--error">{{ plaintiffError() }}</span>
+              }
+            </div>
+          </div>
+
+          <div class="form-row">
+            <label class="form-row__label" for="plaintiffRegNo">شماره ثبت</label>
+            <div class="form-row__control">
+              <input
+                id="plaintiffRegNo"
+                class="input"
+                formControlName="registrationNumber"
+                placeholder="شماره ثبت (اختیاری)"
+              />
+            </div>
+          </div>
+        } @else {
+          @if (contactPlaintiffs().length) {
+            <div class="form-row">
+              <label class="form-row__label">انتخاب از مخاطبین</label>
+              <div class="form-row__control">
+                <select class="select" [value]="''" (change)="pickPlaintiffFromContact($any($event.target).value)">
+                  <option value="">انتخاب مخاطب ذخیره‌شده</option>
+                  @for (c of contactPlaintiffs(); track c.id) {
+                    <option [value]="c.id">{{ c.displayName }}</option>
+                  }
+                </select>
+                <span class="form-row__hint">
+                  مخاطبین ذخیره‌شده که کد ملی دارند؛ اعتبار و احراز هویت هنگام افزودن بررسی می‌شود.
+                </span>
+              </div>
+            </div>
+          }
+
+          <div class="form-row">
+            <label class="form-row__label" for="plaintiffNc">کد ملی <span class="req">*</span></label>
+            <div class="form-row__control">
+              <input
+                id="plaintiffNc"
+                class="input"
+                formControlName="nationalCode"
+                inputmode="numeric"
+                maxlength="10"
+                placeholder="کد ملی ۱۰ رقمی"
+              />
+              <span class="form-row__hint">
+                فقط افرادی که در سامانه ثبت‌نام کرده و احراز هویت شده‌اند قابل افزودن هستند.
+              </span>
+              @if (plaintiffError()) {
+                <span class="form-row__hint form-row__hint--error">{{ plaintiffError() }}</span>
+              }
             </div>
           </div>
         }
-
-        <div class="form-row">
-          <label class="form-row__label" for="plaintiffNc">کد ملی <span class="req">*</span></label>
-          <div class="form-row__control">
-            <input
-              id="plaintiffNc"
-              class="input"
-              formControlName="nationalCode"
-              inputmode="numeric"
-              maxlength="10"
-              placeholder="کد ملی ۱۰ رقمی"
-            />
-            <span class="form-row__hint">
-              فقط افرادی که در سامانه ثبت‌نام کرده و احراز هویت شده‌اند قابل افزودن هستند.
-            </span>
-            @if (plaintiffError()) {
-              <span class="form-row__hint form-row__hint--error">{{ plaintiffError() }}</span>
-            }
-          </div>
-        </div>
       </div>
 
       <div class="modal-card__foot">
@@ -1723,6 +1789,13 @@
         </div>
 
         <div class="form-row">
+          <label class="form-row__label">شغل</label>
+          <div class="form-row__control">
+            <input class="input" formControlName="job" list="jobs-list" placeholder="شغل" />
+          </div>
+        </div>
+
+        <div class="form-row">
           <label class="form-row__label">موبایل</label>
           <div class="form-row__control">
             <input class="input" formControlName="mobile" inputmode="tel" maxlength="11" placeholder="۰۹..." />
@@ -1766,13 +1839,13 @@
             </span>
 
             <div class="agent-plaintiffs">
-              @for (p of agentPlaintiffOptions(); track p.nationalCode) {
+              @for (p of agentPlaintiffOptions(); track p.key) {
                 <label class="checkbox" [class.checkbox--disabled]="agentForm.controls.forAllPlaintiffs.value">
                   <input
                     type="checkbox"
-                    [checked]="isAgentPlaintiffSelected(p.nationalCode)"
+                    [checked]="isAgentPlaintiffSelected(p.key)"
                     [disabled]="agentForm.controls.forAllPlaintiffs.value"
-                    (change)="toggleAgentPlaintiff(p.nationalCode)"
+                    (change)="toggleAgentPlaintiff(p.key)"
                   />
                   {{ p.fullName }}
                 </label>

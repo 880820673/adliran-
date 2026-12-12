@@ -316,7 +316,7 @@ export class PetitionDocumentComponent {
       codeLabel: 'کد ملی',
       mobile: req.citizen.mobile ?? '',
       father: req.citizen.fatherName || '—',
-      job: '—',
+      job: req.citizen.job || '—',
       address: req.citizen.address || '—',
     };
   }
@@ -346,7 +346,7 @@ export class PetitionDocumentComponent {
       codeLabel: isLegal ? 'شناسه ملی' : 'کد ملی',
       mobile: party.mobile || (isCitizen ? req.citizen.mobile : null) || '',
       father: party.fatherName || (isCitizen ? req.citizen.fatherName : null) || '—',
-      job: '—',
+      job: party.job || (isCitizen ? req.citizen.job : null) || '—',
       address: party.address || (isCitizen ? req.citizen.address : null) || '—',
     };
   }
@@ -359,7 +359,7 @@ export class PetitionDocumentComponent {
       codeLabel: 'کد ملی',
       mobile: agent.mobile || '',
       father: '—',
-      job: agent.roleLabel || '—',
+      job: agent.job || agent.roleLabel || '—',
       address: '—',
       relation: this.agentRelation(agent),
     };

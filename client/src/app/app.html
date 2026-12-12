@@ -1,2 +1,8 @@
 <router-outlet />
 <app-toast-host />
+
+<datalist id="jobs-list">
+  @for (job of jobs; track job) {
+    <option [value]="job"></option>
+  }
+</datalist>

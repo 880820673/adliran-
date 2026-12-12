@@ -312,6 +312,107 @@ public class OfficeService(IApplicationDbContext db, BaleNotificationService not
         return await LoadDetailAsync(id, cancellationToken);
     }
 
+    /// <summary>
+    /// مدیر دفتر شناسه پرداخت هزینه دادرسی را ثبت می‌کند و همان شناسه در تیکت برای شهروند ارسال می‌شود.
+    /// </summary>
+    public async Task<RequestDetailDto> SetCourtFeePaymentCodeAsync(
+        Guid id,
+        string? code,
+        bool isManager,
+        Guid officeId,
+        string? actorName,
+        CancellationToken cancellationToken = default)
+    {
+        EnsureManager(isManager);
+
+        var entity = await db.Requests.FirstOrDefaultAsync(r => r.Id == id && r.OfficeId == officeId, cancellationToken);
+        if (entity is null)
+        {
+            throw AppErrors.NotFound();
+        }
+
+        var paymentCode = code?.Trim();
+        if (string.IsNullOrEmpty(paymentCode))
+        {
+            throw AppErrors.BadRequest("شناسه پرداخت را وارد کنید.");
+        }
+
+        if (paymentCode.Length > 50)
+        {
+            throw AppErrors.BadRequest("شناسه پرداخت حداکثر ۵۰ نویسه است.");
+        }
+
+        entity.CourtFeePaymentCode = paymentCode;
+        entity.UpdatedAt = DateTime.UtcNow;
+
+        var body =
+            $"شناسه پرداخت هزینه دادرسی پرونده {entity.TrackingCode}: {paymentCode}\n\n" +
+            "این شناسه را در سامانه آپ وارد و هزینه دادرسی را پرداخت کنید. پس از پرداخت، رسید را در همین تیکت پیوست کنید.";
+
+        var ticket = await db.OfficeTickets
+            .Where(t => t.RequestId == entity.Id && t.Category == "تکمیل پرداخت")
+            .OrderByDescending(t => t.UpdatedAt)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (ticket is null)
+        {
+            ticket = new OfficeTicket
+            {
+                Code = await GenerateTicketCodeAsync(cancellationToken),
+                RequestId = entity.Id,
+                OfficeId = officeId,
+                CitizenId = entity.UserId,
+                Category = "تکمیل پرداخت",
+                Subject = "اعلام شناسه پرداخت هزینه دادرسی",
+                Description = body,
+                Status = TicketStatus.Answered,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            };
+            ticket.Messages.Add(new TicketMessage
+            {
+                TicketId = ticket.Id,
+                Author = TicketAuthor.Office,
+                AuthorId = officeId,
+                AuthorName = actorName ?? "دفتر قضایی",
+                Body = body,
+                CreatedAt = DateTime.UtcNow
+            });
+            db.OfficeTickets.Add(ticket);
+        }
+        else
+        {
+            ticket.Status = ticket.Status == TicketStatus.Closed ? TicketStatus.Answered : ticket.Status;
+            ticket.UpdatedAt = DateTime.UtcNow;
+            db.TicketMessages.Add(new TicketMessage
+            {
+                TicketId = ticket.Id,
+                Author = TicketAuthor.Office,
+                AuthorId = officeId,
+                AuthorName = actorName ?? "دفتر قضایی",
+                Body = body,
+                CreatedAt = DateTime.UtcNow
+            });
+        }
+
+        db.RequestEvents.Add(new RequestEvent
+        {
+            RequestId = entity.Id,
+            Title = "ثبت شناسه پرداخت هزینه دادرسی",
+            Description = $"شناسه پرداخت هزینه دادرسی ثبت و از طریق تیکت برای شهروند ارسال شد: {paymentCode}",
+            Actor = actorName
+        });
+
+        await db.SaveChangesAsync(cancellationToken);
+        await notifications.NotifyCitizenNewTicketAsync(ticket.Id, cancellationToken);
+        await notifications.NotifyCitizenRequestStatusAsync(
+            entity.Id,
+            Labels.Status(entity.Status),
+            $"شناسه پرداخت هزینه دادرسی: {paymentCode}",
+            cancellationToken);
+        return await LoadDetailAsync(id, cancellationToken);
+    }
+
     public async Task<RequestDetailDto> ConfirmCourtFeeAsync(Guid id, bool isManager, Guid officeId, string? actorName, CancellationToken cancellationToken = default)
     {
         EnsureManager(isManager);

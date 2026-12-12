@@ -88,6 +88,10 @@
             <label class="field__label" for="fatherName">نام پدر</label>
             <input id="fatherName" class="input" formControlName="fatherName" placeholder="نام پدر" />
           </div>
+          <div class="field">
+            <label class="field__label" for="job">شغل</label>
+            <input id="job" class="input" formControlName="job" list="jobs-list" placeholder="شغل" />
+          </div>
           <div class="field" [class.field--error]="submitted() && form.controls.mobile.invalid">
             <label class="field__label" for="mobile">تلفن همراه</label>
             <input id="mobile" class="input" formControlName="mobile" placeholder="۰۹۱۲۱۲۳۴۵۶۷" maxlength="11" inputmode="numeric" dir="ltr" />

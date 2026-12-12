@@ -290,6 +290,7 @@ public class RequestService(IApplicationDbContext db, BaleNotificationService no
                     Gender = Clean(item.Gender),
                     BirthDate = item.BirthDate,
                     FatherName = Clean(item.FatherName),
+                    Job = Clean(item.Job),
                     Mobile = Clean(item.Mobile),
                     ProvinceId = item.ProvinceId,
                     CityId = item.CityId,
@@ -329,6 +330,7 @@ public class RequestService(IApplicationDbContext db, BaleNotificationService no
                     SortOrder = sortOrder++,
                     FirstName = Clean(item.FirstName),
                     LastName = Clean(item.LastName),
+                    Job = Clean(item.Job),
                     NationalCode = Clean(item.NationalCode),
                     Mobile = Clean(item.Mobile),
                     LicenseNumber = Clean(item.LicenseNumber),
@@ -720,6 +722,21 @@ public class RequestService(IApplicationDbContext db, BaleNotificationService no
             throw AppErrors.BadRequest("موضوع و متن تیکت الزامی است.");
         }
 
+        var paymentCode = input.PaymentCode?.Trim();
+        if (!string.IsNullOrEmpty(paymentCode))
+        {
+            if (paymentCode.Length > 50)
+            {
+                throw AppErrors.BadRequest("شناسه پرداخت حداکثر ۵۰ نویسه است.");
+            }
+
+            request.CourtFeePaymentCode = paymentCode;
+            if (!description.Contains(paymentCode, StringComparison.Ordinal))
+            {
+                description = $"شناسه پرداخت: {paymentCode}\n\n{description}";
+            }
+        }
+
         var category = Labels.TicketCategories.Contains(input.Category)
             ? input.Category
             : Labels.TicketCategories[0];
@@ -738,7 +755,19 @@ public class RequestService(IApplicationDbContext db, BaleNotificationService no
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow
         };
-        ticket.Messages.Add(new TicketMessage
+        var attachmentIds = input.AttachmentIds?.Distinct().ToList() ?? [];
+        var attachments = attachmentIds.Count == 0
+            ? new List<Attachment>()
+            : await db.Attachments
+                .Where(a => a.UserId == userId && attachmentIds.Contains(a.Id))
+                .ToListAsync(cancellationToken);
+
+        if (attachments.Count != attachmentIds.Count)
+        {
+            throw AppErrors.BadRequest("برخی از فایل‌های پیوست یافت نشدند.");
+        }
+
+        var message = new TicketMessage
         {
             TicketId = ticket.Id,
             Author = TicketAuthor.Citizen,
@@ -746,7 +775,16 @@ public class RequestService(IApplicationDbContext db, BaleNotificationService no
             AuthorName = actorName ?? "درخواست‌دهنده",
             Body = description,
             CreatedAt = DateTime.UtcNow
-        });
+        };
+        ticket.Messages.Add(message);
+        foreach (var attachment in attachments)
+        {
+            db.TicketMessageAttachments.Add(new TicketMessageAttachment
+            {
+                TicketMessageId = message.Id,
+                AttachmentId = attachment.Id
+            });
+        }
         db.OfficeTickets.Add(ticket);
 
         db.RequestEvents.Add(new RequestEvent

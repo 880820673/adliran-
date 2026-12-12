@@ -338,6 +338,7 @@ public class AuthService(
         user.LastName = request.LastName.Trim();
         user.NationalCode = string.IsNullOrEmpty(nationalCode) ? null : nationalCode;
         user.FatherName = request.FatherName?.Trim();
+        user.Job = request.Job?.Trim();
         user.Gender = request.Gender;
         user.BirthDate = request.BirthDate;
         user.Address = request.Address?.Trim();

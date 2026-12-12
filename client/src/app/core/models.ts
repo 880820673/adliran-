@@ -67,6 +67,7 @@ export interface User {
   fullName: string;
   nationalCode?: string;
   fatherName?: string;
+  job?: string;
   gender?: string;
   birthDate?: string;
   address?: string;
@@ -147,6 +148,7 @@ export interface Contact {
   gender?: string;
   birthDate?: string;
   fatherName?: string;
+  job?: string;
   mobile?: string;
   provinceId?: number;
   provinceName?: string;
@@ -217,6 +219,7 @@ export interface RequestDetail {
   amount: number;
   isPaid: boolean;
   courtFee: number | null;
+  courtFeePaymentCode?: string | null;
   applicantType: ApplicantType;
   applicantTypeLabel: string;
   officeCode?: string;
@@ -276,6 +279,7 @@ export interface RequestAgent {
   displayName: string;
   firstName?: string;
   lastName?: string;
+  job?: string;
   nationalCode?: string;
   mobile?: string;
   licenseNumber?: string;
@@ -304,6 +308,7 @@ export interface RequestParty {
   gender?: string;
   birthDate?: string;
   fatherName?: string;
+  job?: string;
   mobile?: string;
   provinceId?: number;
   provinceName?: string;
@@ -385,6 +390,7 @@ export interface SaveContact {
   gender?: string;
   birthDate?: string;
   fatherName?: string;
+  job?: string;
   mobile?: string;
   provinceId?: number | null;
   cityId?: number | null;
@@ -634,6 +640,7 @@ export interface SaveParty {
   gender?: string | null;
   birthDate?: string | null;
   fatherName?: string | null;
+  job?: string | null;
   mobile?: string | null;
   provinceId?: number | null;
   cityId?: number | null;
@@ -679,6 +686,7 @@ export interface SaveAgent {
   role: string;
   firstName?: string | null;
   lastName?: string | null;
+  job?: string | null;
   nationalCode?: string | null;
   mobile?: string | null;
   licenseNumber?: string | null;

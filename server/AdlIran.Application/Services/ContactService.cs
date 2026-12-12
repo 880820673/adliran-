@@ -144,6 +144,7 @@ public class ContactService(IApplicationDbContext db)
         contact.Gender = request.Gender;
         contact.BirthDate = request.BirthDate;
         contact.FatherName = request.FatherName;
+        contact.Job = request.Job?.Trim();
         contact.Mobile = request.Mobile;
         contact.ProvinceId = request.ProvinceId;
         contact.CityId = request.CityId;

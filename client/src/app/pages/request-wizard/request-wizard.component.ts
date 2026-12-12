@@ -234,7 +234,7 @@ export class RequestWizardComponent implements OnInit {
   readonly attachmentModalOpen = signal(false);
   readonly attachmentTitle = signal('');
   readonly attachmentFileName = signal('');
-  readonly imagePreview = signal<{ title: string; url: string } | null>(null);
+  readonly imagePreview = signal<{ title: string; url: string; fileName: string } | null>(null);
   private attachmentFile: File | null = null;
   readonly step1Submitted = signal(false);
   readonly step3Submitted = signal(false);
@@ -1594,18 +1594,72 @@ export class RequestWizardComponent implements OnInit {
 
   openImagePreview(title: string, file: Attachment | null | undefined) {
     if (!file || !this.isImageAttachment(file)) return;
-    this.imagePreview.set({ title: title.trim() || file.fileName, url: this.api.fileUrl(file.url) });
+    this.imagePreview.set({
+      title: title.trim() || file.fileName,
+      url: this.api.fileUrl(file.url),
+      fileName: file.fileName,
+    });
   }
 
   closeImagePreview() {
     this.imagePreview.set(null);
   }
 
-  /** دانلود تصویر در پنجرهٔ جدید باز می‌شود تا کاربر آن را ذخیره کند. */
-  downloadPreview() {
+  /** دانلود تصویر: ابتدا پنجرهٔ «ذخیره در کجا» باز می‌شود و سپس فایل نوشته می‌شود. */
+  async downloadPreview() {
     const image = this.imagePreview();
     if (!image) return;
-    window.open(image.url, '_blank', 'noopener');
+
+    const picker = (window as any).showSaveFilePicker;
+    if (typeof picker === 'function') {
+      try {
+        const handle = await picker.call(window, this.imageSaveOptions(image.fileName));
+        const response = await fetch(image.url);
+        if (!response.ok) throw new Error('download failed');
+        const blob = await response.blob();
+        const writable = await handle.createWritable();
+        await writable.write(blob);
+        await writable.close();
+        this.toast.success('تصویر ذخیره شد.');
+        return;
+      } catch (error: any) {
+        // کاربر پنجرهٔ ذخیره را بست.
+        if (error?.name === 'AbortError') return;
+      }
+    }
+
+    try {
+      const response = await fetch(image.url);
+      if (!response.ok) throw new Error('download failed');
+      const blob = await response.blob();
+      const objectUrl = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = objectUrl;
+      link.download = image.fileName;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(objectUrl), 10000);
+    } catch {
+      window.open(image.url, '_blank', 'noopener');
+    }
+  }
+
+  private imageSaveOptions(fileName: string) {
+    const extension = (fileName.split('.').pop() ?? '').toLowerCase();
+    const mimeByExtension: Record<string, string> = {
+      jpg: 'image/jpeg',
+      jpeg: 'image/jpeg',
+      png: 'image/png',
+      webp: 'image/webp',
+      gif: 'image/gif',
+    };
+    const mime = mimeByExtension[extension];
+    const options: any = { suggestedName: fileName };
+    if (mime) {
+      options.types = [{ description: 'تصویر', accept: { [mime]: [`.${extension}`] } }];
+    }
+    return options;
   }
 
   fileUrl(url?: string | null) {

@@ -4,7 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
-import { RequestDetail, RequestSignature, CitizenTicket, Attachment, OfficeTicketSummary } from '../../core/models';
+import { RequestDetail, RequestSignature, CitizenTicket, Attachment, OfficeOption, OfficeTicketSummary } from '../../core/models';
 import { statusClass } from '../../core/request-kinds';
 import { ToastService } from '../../core/toast.service';
 import { IconComponent } from '../../shared/icon.component';
@@ -44,6 +44,15 @@ export class RequestDetailComponent implements OnInit {
   readonly loading = signal(true);
   readonly tab = signal<Tab>('content');
   readonly submitting = signal(false);
+  readonly dispatchMode = signal<'Auto' | 'List' | 'Qr'>('Auto');
+  readonly offices = signal<OfficeOption[]>([]);
+  readonly selectedOfficeId = signal<string | null>(null);
+  readonly qrOpen = signal(false);
+  readonly qrError = signal('');
+  readonly selectedOffice = computed(
+    () => this.offices().find((office) => office.id === this.selectedOfficeId()) ?? null,
+  );
+  private qrStream: MediaStream | null = null;
   readonly reviewNote = signal('');
   readonly activeTicket = signal<string | null>(null);
   readonly replyBody = signal('');
@@ -487,6 +496,13 @@ export class RequestDetailComponent implements OnInit {
       next: (request) => {
         this.request.set(request);
         this.courtFeeCodeDraft.set(request.courtFeePaymentCode ?? '');
+        this.dispatchMode.set(
+          request.dispatchMode === 'List' || request.dispatchMode === 'Qr'
+            ? request.dispatchMode
+            : 'Auto',
+        );
+        this.selectedOfficeId.set(request.targetOfficeId ?? null);
+        if (request.targetOfficeId) this.loadOffices();
         this.loading.set(false);
         if (this.isManager()) this.loadOfficeTickets();
         this.loaded.emit(request);
@@ -747,19 +763,140 @@ export class RequestDetailComponent implements OnInit {
   pay() {
     const request = this.request();
     if (!request) return;
+
+    const mode = this.dispatchMode();
+    if (mode !== 'Auto' && !this.selectedOfficeId()) {
+      this.toast.error('دفتر قضایی مقصد را انتخاب کنید.');
+      return;
+    }
+
     this.submitting.set(true);
-    this.api.pay(request.id).subscribe({
-      next: (updated) => {
-        this.request.set(updated);
-        this.submitting.set(false);
-        this.changed.emit(updated);
-        this.toast.success('پرداخت با موفقیت انجام شد و درخواست به دفاتر قضایی ارسال شد.');
-      },
-      error: (error) => {
-        this.submitting.set(false);
-        this.toast.error(error?.error?.message ?? 'پرداخت انجام نشد.');
-      },
+    this.api
+      .pay(request.id, {
+        dispatchMode: mode,
+        officeId: mode === 'Auto' ? null : this.selectedOfficeId(),
+      })
+      .subscribe({
+        next: (updated) => {
+          this.request.set(updated);
+          this.submitting.set(false);
+          this.changed.emit(updated);
+          this.toast.success(
+            updated.targetOfficeName
+              ? `پرداخت انجام شد و درخواست برای دفتر «${updated.targetOfficeName}» ارسال شد.`
+              : 'پرداخت با موفقیت انجام شد و درخواست به دفاتر قضایی ارسال شد.',
+          );
+        },
+        error: (error) => {
+          this.submitting.set(false);
+          this.toast.error(error?.error?.message ?? 'پرداخت انجام نشد.');
+        },
+      });
+  }
+
+  setDispatchMode(mode: 'Auto' | 'List' | 'Qr') {
+    this.dispatchMode.set(mode);
+    if (mode !== 'Auto') this.loadOffices();
+  }
+
+  onOfficePicked(value: string) {
+    this.selectedOfficeId.set(value || null);
+  }
+
+  clearOffice() {
+    this.selectedOfficeId.set(null);
+  }
+
+  private loadOffices() {
+    if (this.offices().length) return;
+    this.api.activeOffices().subscribe({
+      next: (list) => this.offices.set(list),
+      error: () => this.toast.error('دریافت فهرست دفاتر قضایی انجام نشد.'),
     });
+  }
+
+  async openQrScanner() {
+    this.loadOffices();
+    this.qrError.set('');
+    this.qrOpen.set(true);
+    await new Promise((resolve) => setTimeout(resolve, 60));
+
+    const video = document.getElementById('dispatch-qr-video') as HTMLVideoElement | null;
+    if (!video) return;
+
+    if (!navigator.mediaDevices?.getUserMedia) {
+      this.qrError.set('دسترسی به دوربین در این مرورگر ممکن نیست؛ شناسهٔ دفتر را دستی وارد کنید.');
+      return;
+    }
+
+    try {
+      this.qrStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+      video.srcObject = this.qrStream;
+      await video.play();
+      this.startQrLoop(video);
+    } catch {
+      this.qrError.set('دسترسی به دوربین ممکن نشد؛ شناسهٔ دفتر را دستی وارد کنید.');
+    }
+  }
+
+  closeQrScanner() {
+    this.qrOpen.set(false);
+    this.qrStream?.getTracks().forEach((track) => track.stop());
+    this.qrStream = null;
+  }
+
+  submitQrText(value: string) {
+    const text = value.trim();
+    if (!text) return;
+    if (!this.applyQrValue(text)) {
+      this.qrError.set('این مقدار با هیچ دفتر فعالی مطابقت نداشت.');
+    }
+  }
+
+  private startQrLoop(video: HTMLVideoElement) {
+    const Detector = (window as any).BarcodeDetector;
+    if (!Detector) {
+      this.qrError.set('اسکن QR در این مرورگر پشتیبانی نمی‌شود؛ شناسهٔ دفتر را دستی وارد کنید.');
+      return;
+    }
+
+    const detector = new Detector({ formats: ['qr_code'] });
+    const tick = async () => {
+      if (!this.qrOpen()) return;
+      try {
+        const codes = await detector.detect(video);
+        const raw = codes?.[0]?.rawValue as string | undefined;
+        if (raw && this.applyQrValue(raw)) return;
+      } catch {
+        // فریم بعدی را امتحان می‌کنیم.
+      }
+      setTimeout(tick, 350);
+    };
+    void tick();
+  }
+
+  private applyQrValue(raw: string): boolean {
+    const text = raw.trim();
+    const guid = text.match(
+      /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i,
+    )?.[0];
+    const digits = text.replace(/\D/g, '');
+
+    const office = this.offices().find(
+      (item) =>
+        (guid && item.id.toLowerCase() === guid.toLowerCase()) ||
+        (digits.length >= 10 &&
+          !!item.mobile &&
+          item.mobile.replace(/\D/g, '') === digits),
+    );
+
+    if (!office) return false;
+
+    this.selectedOfficeId.set(office.id);
+    this.dispatchMode.set('Qr');
+    this.closeQrScanner();
+    this.toast.success(`دفتر «${office.name}» انتخاب شد.`);
+    return true;
   }
 
   review(approve: boolean) {

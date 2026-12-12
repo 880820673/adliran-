@@ -223,6 +223,9 @@ export interface RequestDetail {
   applicantType: ApplicantType;
   applicantTypeLabel: string;
   officeCode?: string;
+  targetOfficeId?: string | null;
+  targetOfficeName?: string | null;
+  dispatchMode?: 'Auto' | 'List' | 'Qr' | null;
   powerOfAttorneyUrl?: string;
   representativeDocUrl?: string;
   createdAt: string;
@@ -398,6 +401,15 @@ export interface SaveContact {
 }
 
 export type OfficeRequestScope = 'pool' | 'mine' | 'completed' | 'all';
+
+/** دفتر قضایی فعال برای انتخاب هنگام ارسال درخواست. */
+export interface OfficeOption {
+  id: string;
+  name: string;
+  provinceName?: string | null;
+  cityName?: string | null;
+  mobile?: string | null;
+}
 
 export interface OfficeSummary {
   officeName: string;

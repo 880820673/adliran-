@@ -18,7 +18,9 @@ public class OfficeService(IApplicationDbContext db, BaleNotificationService not
         var now = DateTime.UtcNow;
 
         var poolCount = await db.Requests.CountAsync(r =>
-            r.Status == RequestStatus.AwaitingOffice && r.OfficeId == null, cancellationToken);
+            r.Status == RequestStatus.AwaitingOffice &&
+            r.OfficeId == null &&
+            (r.TargetOfficeId == null || r.TargetOfficeId == officeId), cancellationToken);
 
         var mine = await db.Requests
             .Where(r => r.OfficeId == officeId &&
@@ -87,14 +89,24 @@ public class OfficeService(IApplicationDbContext db, BaleNotificationService not
 
         query = scope switch
         {
-            "pool" => query.Where(r => r.Status == RequestStatus.AwaitingOffice && r.OfficeId == null),
+            "pool" => query.Where(r =>
+                r.Status == RequestStatus.AwaitingOffice &&
+                r.OfficeId == null &&
+                (r.TargetOfficeId == null || r.TargetOfficeId == officeId)),
             "completed" => query.Where(r => r.OfficeId == officeId &&
                                             (r.Status == RequestStatus.Completed || r.Status == RequestStatus.Archived)),
-            "all" => query.Where(r => r.OfficeId == officeId || r.OfficeId == null),
+            "all" => query.Where(r =>
+                r.OfficeId == officeId ||
+                (r.OfficeId == null && (r.TargetOfficeId == null || r.TargetOfficeId == officeId))),
             _ => assignee == "none"
-                ? query.Where(r => r.OfficeId == null && r.Status == RequestStatus.AwaitingOffice)
+                ? query.Where(r =>
+                    r.OfficeId == null &&
+                    r.Status == RequestStatus.AwaitingOffice &&
+                    (r.TargetOfficeId == null || r.TargetOfficeId == officeId))
                 : assignee == "all"
-                    ? query.Where(r => r.OfficeId == officeId || r.OfficeId == null)
+                    ? query.Where(r =>
+                        r.OfficeId == officeId ||
+                        (r.OfficeId == null && (r.TargetOfficeId == null || r.TargetOfficeId == officeId)))
                     : query.Where(r => r.OfficeId == officeId &&
                                        r.Status != RequestStatus.Completed &&
                                        r.Status != RequestStatus.Archived),
@@ -128,7 +140,11 @@ public class OfficeService(IApplicationDbContext db, BaleNotificationService not
         return requests.Select(r => r.ToSummary()).ToList();
     }
 
-    public async Task<RequestDetailDto> GetRequestAsync(Guid id, bool isManager, CancellationToken cancellationToken = default)
+    public async Task<RequestDetailDto> GetRequestAsync(
+        Guid id,
+        bool isManager,
+        Guid officeId,
+        CancellationToken cancellationToken = default)
     {
         EnsureManager(isManager);
 
@@ -138,7 +154,37 @@ public class OfficeService(IApplicationDbContext db, BaleNotificationService not
             throw AppErrors.NotFound();
         }
 
+        // درخواستی که برای دفتر مشخصی ارسال شده، پیش از پذیرش فقط برای همان دفتر قابل مشاهده است.
+        if (entity.OfficeId is null &&
+            entity.TargetOfficeId is not null &&
+            entity.TargetOfficeId != officeId)
+        {
+            throw AppErrors.Forbidden();
+        }
+
         return entity.ToDetail();
+    }
+
+    /// <summary>فهرست دفاتر قضایی فعال برای انتخاب هنگام ارسال درخواست.</summary>
+    public async Task<List<OfficeOptionDto>> GetActiveOfficesAsync(CancellationToken cancellationToken = default)
+    {
+        var offices = await db.Users
+            .AsNoTracking()
+            .Where(u => u.Role == UserRole.OfficeManager)
+            .Include(u => u.Province)
+            .Include(u => u.City)
+            .OrderBy(u => u.ProvinceId)
+            .ThenBy(u => u.FirstName)
+            .ToListAsync(cancellationToken);
+
+        return offices
+            .Select(office => new OfficeOptionDto(
+                office.Id,
+                $"{office.FirstName} {office.LastName}".Trim(),
+                office.Province?.Name,
+                office.City?.Name,
+                office.Mobile))
+            .ToList();
     }
 
     public async Task<RequestDetailDto> ClaimAsync(Guid id, bool isManager, Guid officeId, string? actorName, CancellationToken cancellationToken = default)
@@ -154,6 +200,11 @@ public class OfficeService(IApplicationDbContext db, BaleNotificationService not
         if (entity.OfficeId != null)
         {
             throw AppErrors.BadRequest("این درخواست قبلاً توسط دفتر دیگری پذیرفته شده است.");
+        }
+
+        if (entity.TargetOfficeId is not null && entity.TargetOfficeId != officeId)
+        {
+            throw AppErrors.BadRequest("این درخواست برای دفتر دیگری ارسال شده است.");
         }
 
         if (entity.Status != RequestStatus.AwaitingOffice)

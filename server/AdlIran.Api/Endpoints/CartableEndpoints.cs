@@ -11,7 +11,7 @@ public static class CartableEndpoints
         var group = app.MapGroup("/api/cartable").RequireAuthorization().WithTags("Cartable");
 
         group.MapGet("", async (HttpContext context, CartableService cartable, CancellationToken cancellationToken) =>
-            Results.Ok(await cartable.GetCartableAsync(context.User.IsManager(), cancellationToken)));
+            Results.Ok(await cartable.GetCartableAsync(context.User.IsManager(), context.User.GetUserId(), cancellationToken)));
 
         group.MapPost("/{id:guid}/review", async (Guid id, ReviewDto request, HttpContext context, CartableService cartable, CancellationToken cancellationToken) =>
             Results.Ok(await cartable.ReviewAsync(

@@ -128,12 +128,17 @@ public class Request
     public string? FinalDocumentCode { get; set; }
     public DateTime? FinalDocumentUploadedAt { get; set; }
     public Guid? OfficeId { get; set; }
+    /// <summary>دفتری که شهروند برای ارسال انتخاب کرده است (حالت انتخاب از فهرست یا QR).</summary>
+    public Guid? TargetOfficeId { get; set; }
+    /// <summary>روش ارسال به دفاتر: Auto (خودکار)، List (فهرست) یا Qr.</summary>
+    public string? DispatchMode { get; set; }
     public DateTime? AcceptedAt { get; set; }
     public DateTime? DueAt { get; set; }
     public string? RevisionNote { get; set; }
 
     public User? User { get; set; }
     public User? Office { get; set; }
+    public User? TargetOffice { get; set; }
     public RequestCaseInfo? CaseInfo { get; set; }
     public List<RequestContact> RequestContacts { get; set; } = new();
     public List<RequestAttachment> Attachments { get; set; } = new();

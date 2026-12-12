@@ -254,6 +254,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             .HasForeignKey(r => r.OfficeId)
             .OnDelete(DeleteBehavior.Restrict);
 
+        modelBuilder.Entity<Request>()
+            .HasOne(r => r.TargetOffice)
+            .WithMany()
+            .HasForeignKey(r => r.TargetOfficeId)
+            .OnDelete(DeleteBehavior.Restrict);
+
         modelBuilder.Entity<OfficeTicket>()
             .HasIndex(t => t.Code)
             .IsUnique();

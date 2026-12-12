@@ -10,6 +10,10 @@ public static class OfficeEndpoints
     {
         var group = app.MapGroup("/api/office").RequireAuthorization().WithTags("Office");
 
+        app.MapGroup("/api/offices").RequireAuthorization().WithTags("Offices")
+            .MapGet("/active", async (OfficeService office, CancellationToken cancellationToken) =>
+                Results.Ok(await office.GetActiveOfficesAsync(cancellationToken)));
+
         group.MapGet("/summary", async (HttpContext context, OfficeService office, CancellationToken cancellationToken) =>
             Results.Ok(await office.GetSummaryAsync(context.User.IsManager(), context.User.GetUserId(), cancellationToken)));
 
@@ -33,7 +37,7 @@ public static class OfficeEndpoints
                 cancellationToken)));
 
         group.MapGet("/requests/{id:guid}", async (Guid id, HttpContext context, OfficeService office, CancellationToken cancellationToken) =>
-            Results.Ok(await office.GetRequestAsync(id, context.User.IsManager(), cancellationToken)));
+            Results.Ok(await office.GetRequestAsync(id, context.User.IsManager(), context.User.GetUserId(), cancellationToken)));
 
         group.MapPost("/requests/{id:guid}/claim", async (Guid id, HttpContext context, OfficeService office, CancellationToken cancellationToken) =>
             Results.Ok(await office.ClaimAsync(

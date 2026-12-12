@@ -8,7 +8,7 @@ namespace AdlIran.Application.Services;
 
 public class CartableService(IApplicationDbContext db, BaleNotificationService notifications)
 {
-    public async Task<List<RequestSummaryDto>> GetCartableAsync(bool isManager, CancellationToken cancellationToken = default)
+    public async Task<List<RequestSummaryDto>> GetCartableAsync(bool isManager, Guid officeId, CancellationToken cancellationToken = default)
     {
         if (!isManager)
         {
@@ -16,7 +16,8 @@ public class CartableService(IApplicationDbContext db, BaleNotificationService n
         }
 
         var requests = await db.Requests
-            .Where(r => r.Status == RequestStatus.AwaitingOffice)
+            .Where(r => r.Status == RequestStatus.AwaitingOffice &&
+                        (r.TargetOfficeId == null || r.TargetOfficeId == officeId))
             .Include(r => r.User)
             .Include(r => r.Office)
             .Include(r => r.RequestContacts).ThenInclude(rc => rc.Contact)
@@ -46,6 +47,13 @@ public class CartableService(IApplicationDbContext db, BaleNotificationService n
             && entity.Status != RequestStatus.Revised)
         {
             throw AppErrors.BadRequest("این درخواست در کارتابل بررسی قرار ندارد.");
+        }
+
+        if (entity.OfficeId is null &&
+            entity.TargetOfficeId is not null &&
+            entity.TargetOfficeId != officeId)
+        {
+            throw AppErrors.BadRequest("این درخواست برای دفتر دیگری ارسال شده است.");
         }
 
         entity.ReviewedAt = DateTime.UtcNow;

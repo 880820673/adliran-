@@ -521,7 +521,12 @@ public class RequestService(IApplicationDbContext db, BaleNotificationService no
         return parsed;
     }
 
-    public async Task<RequestDetailDto> PayAsync(Guid id, Guid userId, string? actorName, CancellationToken cancellationToken = default)
+    public async Task<RequestDetailDto> PayAsync(
+        Guid id,
+        Guid userId,
+        string? actorName,
+        PayRequestDto? dispatch = null,
+        CancellationToken cancellationToken = default)
     {
         var entity = await db.LoadDetailAsync(id, cancellationToken);
 
@@ -542,18 +547,48 @@ public class RequestService(IApplicationDbContext db, BaleNotificationService no
 
         ValidateReadyToSubmit(entity);
 
+        var mode = NormalizeDispatchMode(dispatch?.DispatchMode);
+        Guid? targetOfficeId = null;
+        string? targetOfficeName = null;
+
+        if (mode != "Auto")
+        {
+            if (dispatch?.OfficeId is null || dispatch.OfficeId == Guid.Empty)
+            {
+                throw AppErrors.BadRequest("دفتر قضایی مقصد را انتخاب کنید.");
+            }
+
+            var office = await db.Users
+                .AsNoTracking()
+                .FirstOrDefaultAsync(
+                    u => u.Id == dispatch.OfficeId && u.Role == UserRole.OfficeManager,
+                    cancellationToken);
+
+            if (office is null)
+            {
+                throw AppErrors.BadRequest("دفتر قضایی انتخاب‌شده معتبر نیست.");
+            }
+
+            targetOfficeId = office.Id;
+            targetOfficeName = $"{office.FirstName} {office.LastName}".Trim();
+        }
+
         entity.IsPaid = true;
         entity.PaidAt = DateTime.UtcNow;
         entity.SubmittedAt ??= DateTime.UtcNow;
         entity.Status = RequestStatus.AwaitingOffice;
         entity.CurrentStep = 6;
+        entity.DispatchMode = mode;
+        entity.TargetOfficeId = targetOfficeId;
         entity.UpdatedAt = DateTime.UtcNow;
 
         db.RequestEvents.Add(new RequestEvent
         {
             RequestId = entity.Id,
             Title = "پرداخت هزینه خدمات",
-            Description = $"مبلغ {entity.Amount:N0} تومان پرداخت و درخواست به دفاتر قضایی ارسال شد.",
+            Description = targetOfficeName is null
+                ? $"مبلغ {entity.Amount:N0} تومان پرداخت و درخواست به‌صورت خودکار به دفاتر قضایی ارسال شد."
+                : $"مبلغ {entity.Amount:N0} تومان پرداخت و درخواست برای دفتر «{targetOfficeName}» ارسال شد.",
             Actor = actorName
         });
 
@@ -565,6 +600,14 @@ public class RequestService(IApplicationDbContext db, BaleNotificationService no
             cancellationToken);
         return await LoadDetailAsync(entity.Id, cancellationToken);
     }
+
+    private static string NormalizeDispatchMode(string? mode) =>
+        mode?.Trim().ToLowerInvariant() switch
+        {
+            "list" => "List",
+            "qr" => "Qr",
+            _ => "Auto",
+        };
 
     public async Task<RequestDetailDto> ResubmitAsync(Guid id, Guid userId, string? actorName, CancellationToken cancellationToken = default)
     {

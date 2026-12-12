@@ -18,6 +18,7 @@ import {
   Dashboard,
   Lookups,
   OfficeAccount,
+  OfficeOption,
   OfficePerformance,
   OfficeReport,
   OfficeRequestScope,
@@ -152,8 +153,12 @@ export class ApiService {
     return this.http.put<RequestDetail>(`${API_BASE}/requests/${requestId}/claims`, { claims });
   }
 
-  pay(requestId: string) {
-    return this.http.post<RequestDetail>(`${API_BASE}/requests/${requestId}/pay`, {});
+  pay(requestId: string, payload?: { dispatchMode?: 'Auto' | 'List' | 'Qr'; officeId?: string | null }) {
+    return this.http.post<RequestDetail>(`${API_BASE}/requests/${requestId}/pay`, payload ?? {});
+  }
+
+  activeOffices() {
+    return this.http.get<OfficeOption[]>(`${API_BASE}/offices/active`);
   }
 
   contacts() {

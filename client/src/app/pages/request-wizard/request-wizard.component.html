@@ -395,27 +395,6 @@
                   </div>
                 }
 
-                <div class="form-row">
-                  <label class="form-row__label" for="officeCode">کد دفتر معرف</label>
-                  <div class="form-row__control">
-                    <div class="office-row">
-                      <input
-                        id="officeCode"
-                        class="input office-row__input"
-                        formControlName="officeCode"
-                        placeholder="کد ۴ رقمی"
-                        maxlength="4"
-                        inputmode="numeric"
-                        [disabled]="applicantForm.controls.noOfficeCode.value"
-                      />
-                      <label class="checkbox">
-                        <input type="checkbox" formControlName="noOfficeCode" />
-                        ندارم
-                      </label>
-                    </div>
-                    <span class="form-row__hint">در صورت داشتن کد معرف، درخواست به همان دفتر قضایی ارسال می‌شود.</span>
-                  </div>
-                </div>
               </div>
 
               <div class="form-foot">

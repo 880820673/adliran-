@@ -52,6 +52,17 @@ BEGIN
     EXEC(N'ALTER TABLE [Users] ADD [BaleLinkedAt] datetime2 NULL');
 END
 
+IF COL_LENGTH(N'Requests', N'TargetOfficeId') IS NULL
+BEGIN
+    EXEC(N'ALTER TABLE [Requests] ADD [TargetOfficeId] uniqueidentifier NULL');
+    EXEC(N'ALTER TABLE [Requests] ADD CONSTRAINT [FK_Requests_TargetOffice_Users] FOREIGN KEY ([TargetOfficeId]) REFERENCES [Users] ([Id])');
+END
+
+IF COL_LENGTH(N'Requests', N'DispatchMode') IS NULL
+BEGIN
+    EXEC(N'ALTER TABLE [Requests] ADD [DispatchMode] nvarchar(16) NULL');
+END
+
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE [name] = N'IX_Users_BaleChatId' AND [object_id] = OBJECT_ID(N'[Users]'))
 BEGIN
     EXEC(N'CREATE UNIQUE INDEX [IX_Users_BaleChatId] ON [Users] ([BaleChatId]) WHERE [BaleChatId] IS NOT NULL');

@@ -11,6 +11,7 @@ public static class RequestQueries
             .Include(r => r.User).ThenInclude(u => u!.Province)
             .Include(r => r.User).ThenInclude(u => u!.City)
             .Include(r => r.Office)
+            .Include(r => r.TargetOffice)
             .Include(r => r.RequestContacts).ThenInclude(rc => rc.Contact).ThenInclude(c => c!.Province)
             .Include(r => r.RequestContacts).ThenInclude(rc => rc.Contact).ThenInclude(c => c!.City)
             .Include(r => r.Attachments).ThenInclude(a => a.Attachment)

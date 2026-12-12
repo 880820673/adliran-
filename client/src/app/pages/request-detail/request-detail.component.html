@@ -35,6 +35,10 @@
               <span>{{ req.officeName }}</span>
             }
           }
+          @if (req.targetOfficeName) {
+            <span class="detail-head__sep">·</span>
+            <span>ارجاع به {{ req.targetOfficeName }}</span>
+          }
           <span class="detail-head__sep">·</span>
           <span>{{ req.applicantTypeLabel }}</span>
         </p>
@@ -106,6 +110,111 @@
               }
             </span>
             <span class="track__label">{{ label }}</span>
+          </div>
+        }
+      </section>
+    }
+
+    @if (!isManager() && (req.status === 'Draft' || req.status === 'AwaitingPayment')) {
+      <section class="dispatch card">
+        <div class="dispatch__head">
+          <div>
+            <span class="dispatch__eyebrow">ارسال به دفاتر قضایی</span>
+            <h2>درخواست به کدام دفتر ارسال شود؟</h2>
+            <p>
+              اگر دفتری را انتخاب نکنید، درخواست به‌صورت خودکار در اختیار همهٔ دفاتر فعال قرار می‌گیرد.
+            </p>
+          </div>
+          <span class="chip chip--info">
+            @switch (dispatchMode()) {
+              @case ('List') { انتخاب از فهرست }
+              @case ('Qr') { انتخاب با QR }
+              @default { ارسال خودکار }
+            }
+          </span>
+        </div>
+
+        <div class="dispatch__options">
+          <label class="dispatch-option" [class.dispatch-option--active]="dispatchMode() === 'Auto'">
+            <input
+              type="radio"
+              name="dispatchMode"
+              value="Auto"
+              [checked]="dispatchMode() === 'Auto'"
+              (change)="setDispatchMode('Auto')"
+            />
+            <span class="dispatch-option__icon"><app-icon name="sparkles" [size]="18" /></span>
+            <span class="dispatch-option__text">
+              <strong>ارسال خودکار به دفاتر قضایی</strong>
+              <small>درخواست در استخر دفاتر فعال قرار می‌گیرد و اولین دفتر آن را برمی‌دارد.</small>
+            </span>
+          </label>
+
+          <label class="dispatch-option" [class.dispatch-option--active]="dispatchMode() === 'List'">
+            <input
+              type="radio"
+              name="dispatchMode"
+              value="List"
+              [checked]="dispatchMode() === 'List'"
+              (change)="setDispatchMode('List')"
+            />
+            <span class="dispatch-option__icon"><app-icon name="building" [size]="18" /></span>
+            <span class="dispatch-option__text">
+              <strong>انتخاب از فهرست دفاتر</strong>
+              <small>همهٔ دفاتر فعال را می‌بینید و یکی را انتخاب می‌کنید.</small>
+            </span>
+          </label>
+
+          <label class="dispatch-option" [class.dispatch-option--active]="dispatchMode() === 'Qr'">
+            <input
+              type="radio"
+              name="dispatchMode"
+              value="Qr"
+              [checked]="dispatchMode() === 'Qr'"
+              (change)="setDispatchMode('Qr')"
+            />
+            <span class="dispatch-option__icon"><app-icon name="qr" [size]="18" /></span>
+            <span class="dispatch-option__text">
+              <strong>انتخاب با QR code</strong>
+              <small>QR دفتر قضایی را با دوربین اسکن کنید.</small>
+            </span>
+          </label>
+        </div>
+
+        @if (dispatchMode() === 'List') {
+          <div class="dispatch__pick">
+            <label class="field__label" for="dispatchOffice">دفتر قضایی</label>
+            <select
+              id="dispatchOffice"
+              class="select"
+              [value]="selectedOfficeId() ?? ''"
+              (change)="onOfficePicked($any($event.target).value)"
+            >
+              <option value="">انتخاب دفتر…</option>
+              @for (office of offices(); track office.id) {
+                <option [value]="office.id">
+                  {{ office.name }}{{ office.cityName ? ' — ' + office.cityName : '' }}
+                </option>
+              }
+            </select>
+          </div>
+        }
+
+        @if (dispatchMode() === 'Qr') {
+          <div class="dispatch__pick">
+            @if (selectedOffice(); as office) {
+              <div class="dispatch__picked">
+                <app-icon name="check-circle" [size]="16" />
+                <span>دفتر انتخاب‌شده: <strong>{{ office.name }}</strong></span>
+                <button type="button" class="link-btn" (click)="clearOffice()">تغییر</button>
+              </div>
+            } @else {
+              <button type="button" class="btn btn--ghost btn--sm" (click)="openQrScanner()">
+                <app-icon name="qr" [size]="16" />
+                اسکن QR دفتر
+              </button>
+              <span class="field__hint">QR باید شامل شناسه یا شمارهٔ همراه دفتر باشد.</span>
+            }
           </div>
         }
       </section>
@@ -1702,6 +1811,49 @@
             تأیید درخواست
           }
         </button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (qrOpen()) {
+  <div class="modal-backdrop" (click)="closeQrScanner()">
+    <div class="modal qr-modal" (click)="$event.stopPropagation()">
+      <div class="modal__head">
+        <div>
+          <h2 class="modal__title">اسکن QR دفتر قضایی</h2>
+          <p class="modal__subtitle">QR دفتر را مقابل دوربین بگیرید تا به‌صورت خودکار انتخاب شود.</p>
+        </div>
+        <button type="button" class="icon-btn" (click)="closeQrScanner()" aria-label="بستن">
+          <app-icon name="x" [size]="16" />
+        </button>
+      </div>
+
+      <div class="qr-modal__body">
+        <div class="qr-modal__frame">
+          <video id="dispatch-qr-video" class="qr-modal__video" muted playsinline></video>
+        </div>
+
+        @if (qrError()) {
+          <p class="qr-modal__error">{{ qrError() }}</p>
+        }
+
+        <div class="qr-modal__manual">
+          <label class="field__label" for="qrManual">ورود دستی شناسهٔ دفتر</label>
+          <div class="qr-modal__row">
+            <input
+              id="qrManual"
+              class="input"
+              #qrText
+              dir="ltr"
+              placeholder="شناسه یا شمارهٔ همراه دفتر"
+              (keyup.enter)="submitQrText(qrText.value)"
+            />
+            <button type="button" class="btn btn--ghost btn--sm" (click)="submitQrText(qrText.value)">
+              انتخاب دفتر
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   </div>

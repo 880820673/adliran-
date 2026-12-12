@@ -174,7 +174,21 @@ public record RequestDetailDto(
     List<RequestSignatureDto> Signatures,
     string? FinalDocumentUrl,
     string? FinalDocumentName,
-    string? FinalDocumentCode);
+    string? FinalDocumentCode,
+    Guid? TargetOfficeId = null,
+    string? TargetOfficeName = null,
+    string? DispatchMode = null);
+
+/// <summary>دفتر قضایی فعال برای انتخاب هنگام ارسال درخواست.</summary>
+public record OfficeOptionDto(
+    Guid Id,
+    string Name,
+    string? ProvinceName,
+    string? CityName,
+    string? Mobile);
+
+/// <summary>روش ارسال درخواست به دفاتر قضایی هنگام پرداخت.</summary>
+public record PayRequestDto(string? DispatchMode = null, Guid? OfficeId = null);
 
 public record RequestSignatureDto(
     Guid Id,

@@ -743,8 +743,6 @@ export class RequestWizardComponent implements OnInit {
 
   readonly applicantForm = this.fb.nonNullable.group({
     applicantType: ['Self', Validators.required],
-    officeCode: [''],
-    noOfficeCode: [false],
     powerOfAttorneyUrl: [''],
     representativeDocUrl: [''],
   });
@@ -910,8 +908,6 @@ export class RequestWizardComponent implements OnInit {
         }
         this.applicantForm.patchValue({
           applicantType: detail.applicantType,
-          officeCode: detail.officeCode ?? '',
-          noOfficeCode: !detail.officeCode,
           powerOfAttorneyUrl: detail.powerOfAttorneyUrl ?? '',
           representativeDocUrl: detail.representativeDocUrl ?? '',
         });
@@ -1280,8 +1276,6 @@ export class RequestWizardComponent implements OnInit {
   private resetStepOne() {
     this.applicantForm.reset({
       applicantType: 'Self',
-      officeCode: '',
-      noOfficeCode: false,
       powerOfAttorneyUrl: '',
       representativeDocUrl: '',
     });
@@ -1318,12 +1312,6 @@ export class RequestWizardComponent implements OnInit {
 
   submitStepOne() {
     this.step1Submitted.set(true);
-
-    const value = this.applicantForm.getRawValue();
-    if (!value.noOfficeCode && value.officeCode && !/^\d{4}$/.test(value.officeCode)) {
-      this.toast.error('کد دفتر معرف باید ۴ رقم باشد.');
-      return;
-    }
 
     if (this.kind() === 'Ekharnameh' && !this.subjects().length) {
       this.toast.error('حداقل یک موضوع برای اظهارنامه انتخاب کنید.');
@@ -1365,7 +1353,6 @@ export class RequestWizardComponent implements OnInit {
       .createRequest({
         kind: this.kind(),
         applicantType: 'Self',
-        officeCode: value.noOfficeCode ? undefined : value.officeCode || undefined,
       })
       .subscribe({
         next: (detail) => {

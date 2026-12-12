@@ -213,7 +213,12 @@ public static class Mapping
             request.Signatures.OrderBy(s => s.SortOrder).Select(s => s.ToDto()).ToList(),
             request.FinalDocumentUrl,
             request.FinalDocumentName,
-            request.FinalDocumentCode);
+            request.FinalDocumentCode,
+            request.TargetOfficeId,
+            request.TargetOffice is null
+                ? null
+                : $"{request.TargetOffice.FirstName} {request.TargetOffice.LastName}".Trim(),
+            request.DispatchMode);
     }
 
     public static RequestSignatureDto ToDto(this RequestSignature signature) => new(

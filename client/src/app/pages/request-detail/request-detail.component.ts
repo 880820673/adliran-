@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnInit, computed, inject, input, output, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, OnInit, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -49,6 +49,8 @@ export class RequestDetailComponent implements OnInit {
   readonly selectedOfficeId = signal<string | null>(null);
   readonly qrOpen = signal(false);
   readonly qrError = signal('');
+  readonly qrStarting = signal(false);
+  readonly qrVideo = viewChild<ElementRef<HTMLVideoElement>>('qrVideo');
   readonly officePickerOpen = signal(false);
   readonly officeQuery = signal('');
   readonly officesLoading = signal(false);
@@ -906,30 +908,96 @@ export class RequestDetailComponent implements OnInit {
     this.loadOffices();
     this.qrError.set('');
     this.qrOpen.set(true);
-    await new Promise((resolve) => setTimeout(resolve, 60));
+    await this.startQrCamera();
+  }
 
-    const video = document.getElementById('dispatch-qr-video') as HTMLVideoElement | null;
-    if (!video) return;
+  async startQrCamera() {
+    if (this.qrStarting()) return;
 
-    if (!navigator.mediaDevices?.getUserMedia) {
-      this.qrError.set('دسترسی به دوربین در این مرورگر ممکن نیست؛ شناسهٔ دفتر را دستی وارد کنید.');
+    this.qrError.set('');
+    this.qrStarting.set(true);
+
+    const video = await this.waitForQrVideo();
+    if (!this.qrOpen()) return;
+    if (!video) {
+      this.qrStarting.set(false);
+      this.qrError.set('نمایش تصویر دوربین در این صفحه ممکن نشد؛ صفحه را دوباره باز کنید یا شناسهٔ دفتر را دستی وارد کنید.');
       return;
     }
 
-    try {
-      this.qrStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-      video.srcObject = this.qrStream;
-      await video.play();
-      this.startQrLoop(video);
-    } catch {
-      this.qrError.set('دسترسی به دوربین ممکن نشد؛ شناسهٔ دفتر را دستی وارد کنید.');
+    if (!navigator.mediaDevices?.getUserMedia) {
+      this.qrStarting.set(false);
+      this.qrError.set('این مرورگر به دوربین دسترسی نمی‌دهد. آدرس سامانه باید https یا localhost باشد و از مرورگر به‌روز استفاده کنید.');
+      return;
     }
+
+    const attempts: MediaStreamConstraints[] = [
+      { video: { facingMode: { ideal: 'environment' } } },
+      { video: true },
+    ];
+
+    let lastError: unknown = null;
+    for (const constraints of attempts) {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia(constraints);
+        if (!this.qrOpen()) {
+          stream.getTracks().forEach((track) => track.stop());
+          return;
+        }
+        this.qrStream = stream;
+        video.srcObject = stream;
+        await video.play().catch(() => undefined);
+        this.qrStarting.set(false);
+        this.startQrLoop(video);
+        return;
+      } catch (error) {
+        lastError = error;
+        this.stopQrStream();
+      }
+    }
+
+    this.qrStarting.set(false);
+    this.qrError.set(this.qrCameraError(lastError));
   }
 
   closeQrScanner() {
     this.qrOpen.set(false);
+    this.qrStarting.set(false);
+    this.stopQrStream();
+  }
+
+  private async waitForQrVideo(): Promise<HTMLVideoElement | null> {
+    for (let attempt = 0; attempt < 40; attempt += 1) {
+      const element = this.qrVideo()?.nativeElement;
+      if (element) return element;
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    return null;
+  }
+
+  private stopQrStream() {
     this.qrStream?.getTracks().forEach((track) => track.stop());
     this.qrStream = null;
+  }
+
+  private qrCameraError(error: unknown): string {
+    const name = (error as { name?: string } | null)?.name ?? '';
+    switch (name) {
+      case 'NotAllowedError':
+      case 'PermissionDeniedError':
+      case 'SecurityError':
+        return 'اجازهٔ دسترسی به دوربین داده نشده است. از آیکن دوربین یا قفل کنار آدرس سایت، دسترسی دوربین را «اجازه» کنید و دوباره تلاش کنید.';
+      case 'NotFoundError':
+      case 'DevicesNotFoundError':
+      case 'OverconstrainedError':
+        return 'دوربینی روی این دستگاه پیدا نشد یا در دسترس نیست.';
+      case 'NotReadableError':
+      case 'TrackStartError':
+      case 'AbortError':
+        return 'دوربین در اختیار برنامهٔ دیگری است؛ آن برنامه را ببندید و دوباره تلاش کنید.';
+      default:
+        return 'روشن کردن دوربین ممکن نشد؛ شناسه، کد یا شمارهٔ همراه دفتر را دستی وارد کنید.';
+    }
   }
 
   submitQrText(value: string) {
@@ -942,24 +1010,60 @@ export class RequestDetailComponent implements OnInit {
 
   private startQrLoop(video: HTMLVideoElement) {
     const Detector = (window as any).BarcodeDetector;
-    if (!Detector) {
-      this.qrError.set('اسکن QR در این مرورگر پشتیبانی نمی‌شود؛ شناسهٔ دفتر را دستی وارد کنید.');
+    if (Detector) {
+      const detector = new Detector({ formats: ['qr_code'] });
+      const tick = async () => {
+        if (!this.qrOpen()) return;
+        try {
+          const codes = await detector.detect(video);
+          const raw = codes?.[0]?.rawValue as string | undefined;
+          if (raw && this.applyQrValue(raw)) return;
+        } catch {
+          // فریم بعدی را امتحان می‌کنیم.
+        }
+        setTimeout(tick, 300);
+      };
+      void tick();
       return;
     }
 
-    const detector = new Detector({ formats: ['qr_code'] });
-    const tick = async () => {
+    void this.startCanvasQrLoop(video);
+  }
+
+  private async startCanvasQrLoop(video: HTMLVideoElement) {
+    let decode:
+      | ((data: Uint8ClampedArray, width: number, height: number) => { data: string } | null)
+      | null = null;
+
+    try {
+      const module = await import('jsqr');
+      const jsQR = module.default;
+      decode = (data, width, height) => jsQR(data, width, height);
+    } catch {
+      this.qrError.set('اسکن QR در این مرورگر پشتیبانی نمی‌شود؛ شناسه، کد یا شمارهٔ همراه دفتر را دستی وارد کنید.');
+      return;
+    }
+
+    const canvas = document.createElement('canvas');
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    if (!context) {
+      this.qrError.set('پردازش تصویر دوربین در این مرورگر ممکن نشد؛ شناسهٔ دفتر را دستی وارد کنید.');
+      return;
+    }
+
+    const tick = () => {
       if (!this.qrOpen()) return;
-      try {
-        const codes = await detector.detect(video);
-        const raw = codes?.[0]?.rawValue as string | undefined;
-        if (raw && this.applyQrValue(raw)) return;
-      } catch {
-        // فریم بعدی را امتحان می‌کنیم.
+      if (video.readyState >= 2 && video.videoWidth && video.videoHeight) {
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        context.drawImage(video, 0, 0, canvas.width, canvas.height);
+        const image = context.getImageData(0, 0, canvas.width, canvas.height);
+        const result = decode!(image.data, image.width, image.height);
+        if (result?.data && this.applyQrValue(result.data)) return;
       }
-      setTimeout(tick, 350);
+      setTimeout(tick, 300);
     };
-    void tick();
+    tick();
   }
 
   private applyQrValue(raw: string): boolean {

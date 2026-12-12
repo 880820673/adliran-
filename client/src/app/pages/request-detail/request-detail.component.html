@@ -1918,11 +1918,19 @@
 
       <div class="qr-modal__body">
         <div class="qr-modal__frame">
-          <video id="dispatch-qr-video" class="qr-modal__video" muted playsinline></video>
+          <video #qrVideo id="dispatch-qr-video" class="qr-modal__video" muted playsinline autoplay></video>
         </div>
+
+        @if (qrStarting()) {
+          <p class="qr-modal__hint">در حال روشن کردن دوربین… اگر مرورگر اجازه خواست، «اجازه» را انتخاب کنید.</p>
+        }
 
         @if (qrError()) {
           <p class="qr-modal__error">{{ qrError() }}</p>
+          <button type="button" class="btn btn--ghost btn--sm" (click)="startQrCamera()">
+            <app-icon name="refresh" [size]="14" />
+            تلاش دوباره برای روشن کردن دوربین
+          </button>
         }
 
         <div class="qr-modal__manual">

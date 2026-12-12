@@ -296,6 +296,11 @@ public class AuthService(
             throw AppErrors.BadRequest("استان و شهر را انتخاب کنید.");
         }
 
+        if (string.IsNullOrWhiteSpace(request.Address))
+        {
+            throw AppErrors.BadRequest("نشانی محل سکونت الزامی است.");
+        }
+
         var city = await db.Cities
             .AsNoTracking()
             .FirstOrDefaultAsync(c => c.Id == request.CityId.Value, cancellationToken);

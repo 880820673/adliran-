@@ -69,7 +69,10 @@
           </div>
 
           <div class="pfield">
-            <label class="pfield__label" for="nationalCode">کد ملی</label>
+            <label class="pfield__label" for="nationalCode">
+              کد ملی
+              <span class="pfield__label-note">اختیاری</span>
+            </label>
             <input
               id="nationalCode"
               class="input"
@@ -178,7 +181,7 @@
           </div>
 
           <div class="pfield pfield--full">
-            <label class="pfield__label" for="address">آدرس</label>
+            <label class="pfield__label" for="address">آدرس <span class="req">*</span></label>
             <textarea
               id="address"
               class="textarea"
@@ -187,6 +190,9 @@
               placeholder="آدرس محل سکونت"
               autocomplete="street-address"
             ></textarea>
+            @if (submitted() && form.controls.address.invalid) {
+              <span class="pfield__error">آدرس محل سکونت را وارد کنید.</span>
+            }
           </div>
         </div>
       </div>

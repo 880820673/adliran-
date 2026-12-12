@@ -50,7 +50,7 @@ export class ProfileComponent implements OnInit {
     birthDate: [''],
     provinceId: [null as number | null, Validators.required],
     cityId: [null as number | null, Validators.required],
-    address: [''],
+    address: ['', Validators.required],
     postalCode: ['', [postalCodeValidator]],
   });
 

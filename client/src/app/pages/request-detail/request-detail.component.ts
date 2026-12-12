@@ -127,6 +127,10 @@ export class RequestDetailComponent implements OnInit {
   ];
 
   readonly isManager = computed(() => this.auth.user()?.role === 'OfficeManager');
+  readonly paymentStage = computed(() => {
+    const status = this.request()?.status;
+    return status === 'Draft' || status === 'AwaitingPayment';
+  });
   readonly tickets = computed(() => this.request()?.tickets ?? []);
   readonly newOfficeReplies = computed(() => this.tickets().filter((ticket) => ticket.hasNewOfficeReply).length);
   readonly ticketCount = computed(() =>

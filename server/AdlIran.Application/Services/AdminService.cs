@@ -482,7 +482,9 @@ public class AdminService(
                     completed,
                     tickets,
                     rate,
-                    lastActivity);
+                    lastActivity,
+                    office.ProvinceId,
+                    office.CityId);
             })
             .ToList();
     }
@@ -514,6 +516,8 @@ public class AdminService(
             throw AppErrors.BadRequest("این شماره همراه قبلاً برای کاربر دیگری ثبت شده است.");
         }
 
+        await EnsureOfficeLocationAsync(input.ProvinceId, input.CityId, cancellationToken);
+
         var office = new User
         {
             Mobile = mobile,
@@ -522,6 +526,8 @@ public class AdminService(
             PasswordHash = passwordHasher.Hash(input.Password),
             NationalCode = string.IsNullOrWhiteSpace(input.NationalCode) ? null : input.NationalCode.Trim(),
             Address = string.IsNullOrWhiteSpace(input.Address) ? null : input.Address.Trim(),
+            ProvinceId = input.ProvinceId,
+            CityId = input.CityId,
             Role = UserRole.OfficeManager,
             IsProfileComplete = true,
             CreatedAt = DateTime.UtcNow
@@ -572,11 +578,15 @@ public class AdminService(
             throw AppErrors.BadRequest("این شماره همراه قبلاً برای کاربر دیگری ثبت شده است.");
         }
 
+        await EnsureOfficeLocationAsync(input.ProvinceId, input.CityId, cancellationToken);
+
         office.FirstName = input.FirstName.Trim();
         office.LastName = input.LastName.Trim();
         office.Mobile = mobile;
         office.NationalCode = string.IsNullOrWhiteSpace(input.NationalCode) ? null : input.NationalCode.Trim();
         office.Address = string.IsNullOrWhiteSpace(input.Address) ? null : input.Address.Trim();
+        office.ProvinceId = input.ProvinceId;
+        office.CityId = input.CityId;
 
         AddAudit(
             actorId,
@@ -590,6 +600,41 @@ public class AdminService(
 
         var offices = await GetOfficesAsync(null, cancellationToken);
         return offices.First(item => item.Id == id);
+    }
+
+    private async Task EnsureOfficeLocationAsync(
+        int? provinceId,
+        int? cityId,
+        CancellationToken cancellationToken)
+    {
+        if (provinceId is null && cityId is null)
+        {
+            return;
+        }
+
+        if (provinceId is not null &&
+            !await db.Provinces.AnyAsync(p => p.Id == provinceId, cancellationToken))
+        {
+            throw AppErrors.BadRequest("استان انتخاب‌شده معتبر نیست.");
+        }
+
+        if (cityId is null)
+        {
+            return;
+        }
+
+        var city = await db.Cities.AsNoTracking()
+            .FirstOrDefaultAsync(c => c.Id == cityId, cancellationToken);
+
+        if (city is null)
+        {
+            throw AppErrors.BadRequest("شهر انتخاب‌شده معتبر نیست.");
+        }
+
+        if (provinceId is not null && city.ProvinceId != provinceId)
+        {
+            throw AppErrors.BadRequest("شهر انتخاب‌شده در استان انتخابی نیست.");
+        }
     }
 
     public async Task<PagedResultDto<AuditLogDto>> GetAuditAsync(

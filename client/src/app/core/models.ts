@@ -595,6 +595,8 @@ export interface AdminOffice {
   managerName: string;
   mobile: string;
   nationalCode?: string;
+  provinceId?: number | null;
+  cityId?: number | null;
   provinceName?: string;
   cityName?: string;
   address?: string;

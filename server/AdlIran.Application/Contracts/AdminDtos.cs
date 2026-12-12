@@ -52,14 +52,18 @@ public record AdminOfficeDto(
     int CompletedRequests,
     int OpenTickets,
     int CompletionRate,
-    DateTime? LastActivityAt);
+    DateTime? LastActivityAt,
+    int? ProvinceId = null,
+    int? CityId = null);
 
 public record AdminUpdateOfficeDto(
     string FirstName,
     string LastName,
     string Mobile,
     string? NationalCode,
-    string? Address);
+    string? Address,
+    int? ProvinceId = null,
+    int? CityId = null);
 
 public record AdminCreateOfficeDto(
     string FirstName,
@@ -67,7 +71,9 @@ public record AdminCreateOfficeDto(
     string Mobile,
     string Password,
     string? NationalCode,
-    string? Address);
+    string? Address,
+    int? ProvinceId = null,
+    int? CityId = null);
 
 public record AdminSetStatusDto(string Status, string? Note);
 

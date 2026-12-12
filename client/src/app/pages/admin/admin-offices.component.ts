@@ -1,6 +1,6 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ApiService } from '../../core/api.service';
-import { AdminOffice } from '../../core/models';
+import { AdminOffice, Province } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
 import { IconComponent } from '../../shared/icon.component';
 import { FaNumberPipe, JalaliPipe } from '../../shared/pipes';
@@ -12,6 +12,8 @@ interface OfficeForm {
   password: string;
   nationalCode: string;
   address: string;
+  provinceId: number | null;
+  cityId: number | null;
 }
 
 @Component({
@@ -29,6 +31,7 @@ export class AdminOfficesComponent implements OnInit {
   readonly search = signal('');
 
   readonly selected = signal<AdminOffice | null>(null);
+  readonly provinces = signal<Province[]>([]);
   readonly form = signal<OfficeForm>({
     firstName: '',
     lastName: '',
@@ -36,6 +39,12 @@ export class AdminOfficesComponent implements OnInit {
     password: '',
     nationalCode: '',
     address: '',
+    provinceId: null,
+    cityId: null,
+  });
+  readonly cities = computed(() => {
+    const provinceId = this.form().provinceId;
+    return this.provinces().find((province) => province.id === provinceId)?.cities ?? [];
   });
   readonly busy = signal(false);
   readonly editing = signal(false);
@@ -56,6 +65,10 @@ export class AdminOfficesComponent implements OnInit {
 
   ngOnInit() {
     this.load();
+    this.api.lookups().subscribe({
+      next: (lookups) => this.provinces.set(lookups.provinces),
+      error: () => this.toast.error('دریافت فهرست استان‌ها انجام نشد.'),
+    });
   }
 
   load() {
@@ -88,6 +101,8 @@ export class AdminOfficesComponent implements OnInit {
       password: '',
       nationalCode: office.nationalCode ?? '',
       address: office.address ?? '',
+      provinceId: office.provinceId ?? null,
+      cityId: office.cityId ?? null,
     });
     this.creating.set(false);
     this.editing.set(true);
@@ -95,7 +110,16 @@ export class AdminOfficesComponent implements OnInit {
 
   openCreate() {
     this.selected.set(null);
-    this.form.set({ firstName: '', lastName: '', mobile: '', password: '', nationalCode: '', address: '' });
+    this.form.set({
+      firstName: '',
+      lastName: '',
+      mobile: '',
+      password: '',
+      nationalCode: '',
+      address: '',
+      provinceId: null,
+      cityId: null,
+    });
     this.creating.set(true);
     this.editing.set(true);
     this.showPassword.set(false);
@@ -110,6 +134,16 @@ export class AdminOfficesComponent implements OnInit {
 
   patch(field: keyof OfficeForm, value: string) {
     this.form.update((current) => ({ ...current, [field]: value }));
+  }
+
+  setProvince(value: string) {
+    const provinceId = value ? Number(value) : null;
+    this.form.update((current) => ({ ...current, provinceId, cityId: null }));
+  }
+
+  setCity(value: string) {
+    const cityId = value ? Number(value) : null;
+    this.form.update((current) => ({ ...current, cityId }));
   }
 
   save() {
@@ -138,6 +172,8 @@ export class AdminOfficesComponent implements OnInit {
           password: form.password,
           nationalCode: form.nationalCode.trim() || undefined,
           address: form.address.trim() || undefined,
+          provinceId: form.provinceId,
+          cityId: form.cityId,
         })
         .subscribe({
           next: (created) => {
@@ -165,6 +201,8 @@ export class AdminOfficesComponent implements OnInit {
         mobile: form.mobile.trim(),
         nationalCode: form.nationalCode.trim() || undefined,
         address: form.address.trim() || undefined,
+        provinceId: form.provinceId,
+        cityId: form.cityId,
       })
       .subscribe({
         next: (updated) => {

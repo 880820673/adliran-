@@ -423,7 +423,15 @@ export class ApiService {
 
   adminUpdateOffice(
     id: string,
-    payload: { firstName: string; lastName: string; mobile: string; nationalCode?: string; address?: string },
+    payload: {
+      firstName: string;
+      lastName: string;
+      mobile: string;
+      nationalCode?: string;
+      address?: string;
+      provinceId?: number | null;
+      cityId?: number | null;
+    },
   ) {
     return this.http.put<AdminOffice>(`${API_BASE}/admin/offices/${id}`, payload);
   }
@@ -435,6 +443,8 @@ export class ApiService {
     password: string;
     nationalCode?: string;
     address?: string;
+    provinceId?: number | null;
+    cityId?: number | null;
   }) {
     return this.http.post<AdminOffice>(`${API_BASE}/admin/offices`, payload);
   }

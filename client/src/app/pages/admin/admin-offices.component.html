@@ -203,6 +203,33 @@
           />
         </div>
 
+        <div class="field">
+          <label class="field__label">استان</label>
+          <select class="select" (change)="setProvince($any($event.target).value)">
+            <option value="" [selected]="!form().provinceId">انتخاب استان…</option>
+            @for (province of provinces(); track province.id) {
+              <option [value]="province.id" [selected]="province.id === form().provinceId">
+                {{ province.name }}
+              </option>
+            }
+          </select>
+        </div>
+
+        <div class="field">
+          <label class="field__label">شهر</label>
+          <select
+            class="select"
+            [disabled]="!form().provinceId"
+            (change)="setCity($any($event.target).value)"
+          >
+            <option value="" [selected]="!form().cityId">انتخاب شهر…</option>
+            @for (city of cities(); track city.id) {
+              <option [value]="city.id" [selected]="city.id === form().cityId">{{ city.name }}</option>
+            }
+          </select>
+          <span class="field__hint">دفتر در درخت دفاتر زیر همین استان و شهر نمایش داده می‌شود.</span>
+        </div>
+
         @if (creating()) {
           <div class="field field--full">
             <label class="field__label">رمز عبور <span class="req">*</span></label>

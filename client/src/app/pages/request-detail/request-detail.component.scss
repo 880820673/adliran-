@@ -2946,11 +2946,35 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  width: 100%;
   padding: 9px 12px;
-  background: var(--primary-50);
+  border: 0;
   border-bottom: 1px solid var(--line-soft);
+  background: var(--primary-50);
+  font: inherit;
   font-size: 11.5px;
   color: var(--ink-soft);
+  text-align: start;
+  cursor: pointer;
+  transition: background 0.15s var(--ease);
+}
+
+.office-tree__branch:hover {
+  background: var(--primary-100);
+}
+
+.office-tree__branch--open {
+  border-bottom-color: var(--line);
+}
+
+.office-tree__chevron {
+  margin-inline-start: 2px;
+  color: var(--muted);
+  transition: transform 0.18s var(--ease);
+}
+
+.office-tree__branch--open .office-tree__chevron {
+  transform: rotate(180deg);
 }
 
 .office-tree__branch strong {

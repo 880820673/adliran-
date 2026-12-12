@@ -1851,36 +1851,45 @@
         } @else {
           <div class="office-tree">
             @for (province of officeTree(); track province.name) {
-              <section class="office-tree__group">
-                <header class="office-tree__branch">
+              <section class="office-tree__group" [class.office-tree__group--open]="isProvinceOpen(province.name)">
+                <button
+                  type="button"
+                  class="office-tree__branch"
+                  [class.office-tree__branch--open]="isProvinceOpen(province.name)"
+                  [attr.aria-expanded]="isProvinceOpen(province.name)"
+                  (click)="toggleProvince(province.name)"
+                >
                   <span class="office-tree__icon"><app-icon name="map-pin" [size]="15" /></span>
                   <strong>{{ province.name }}</strong>
                   <span class="office-tree__count">{{ province.count.toLocaleString('fa-IR') }} دفتر</span>
-                </header>
+                  <app-icon class="office-tree__chevron" name="chevron-down" [size]="16" />
+                </button>
 
-                @for (city of province.cities; track city.name) {
-                  <div class="office-tree__city">
-                    <span class="office-tree__city-name">{{ city.name }}</span>
-                    <div class="office-tree__leaves">
-                      @for (office of city.offices; track office.id) {
-                        <button
-                          type="button"
-                          class="office-tree__leaf"
-                          [class.office-tree__leaf--active]="office.id === selectedOfficeId()"
-                          (click)="pickOffice(office.id)"
-                        >
-                          <span class="office-tree__dot"></span>
-                          <span class="office-tree__name">{{ office.name }}</span>
-                          @if (office.mobile) {
-                            <span class="office-tree__meta" dir="ltr">{{ office.mobile }}</span>
-                          }
-                          @if (office.id === selectedOfficeId()) {
-                            <app-icon name="check" [size]="14" />
-                          }
-                        </button>
-                      }
+                @if (isProvinceOpen(province.name)) {
+                  @for (city of province.cities; track city.name) {
+                    <div class="office-tree__city">
+                      <span class="office-tree__city-name">{{ city.name }}</span>
+                      <div class="office-tree__leaves">
+                        @for (office of city.offices; track office.id) {
+                          <button
+                            type="button"
+                            class="office-tree__leaf"
+                            [class.office-tree__leaf--active]="office.id === selectedOfficeId()"
+                            (click)="pickOffice(office.id)"
+                          >
+                            <span class="office-tree__dot"></span>
+                            <span class="office-tree__name">{{ office.name }}</span>
+                            @if (office.mobile) {
+                              <span class="office-tree__meta" dir="ltr">{{ office.mobile }}</span>
+                            }
+                            @if (office.id === selectedOfficeId()) {
+                              <app-icon name="check" [size]="14" />
+                            }
+                          </button>
+                        }
+                      </div>
                     </div>
-                  </div>
+                  }
                 }
               </section>
             }

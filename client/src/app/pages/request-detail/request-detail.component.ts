@@ -52,6 +52,8 @@ export class RequestDetailComponent implements OnInit {
   readonly officePickerOpen = signal(false);
   readonly officeQuery = signal('');
   readonly officesLoading = signal(false);
+  /** استانی که در آکاردئون فهرست دفاتر باز است. */
+  readonly openProvince = signal<string | null>(null);
   readonly selectedOffice = computed(
     () => this.offices().find((office) => office.id === this.selectedOfficeId()) ?? null,
   );
@@ -838,7 +840,23 @@ export class RequestDetailComponent implements OnInit {
   openOfficePicker() {
     this.loadOffices();
     this.officeQuery.set('');
+    this.openProvince.set(this.defaultProvince());
     this.officePickerOpen.set(true);
+  }
+
+  isProvinceOpen(name: string) {
+    if (this.officeQuery().trim()) return true;
+    return this.openProvince() === name;
+  }
+
+  toggleProvince(name: string) {
+    this.openProvince.update((current) => (current === name ? null : name));
+  }
+
+  private defaultProvince(): string | null {
+    const selected = this.selectedOffice();
+    if (selected) return selected.provinceName?.trim() || null;
+    return this.offices()[0]?.provinceName?.trim() || null;
   }
 
   closeOfficePicker() {
@@ -861,6 +879,9 @@ export class RequestDetailComponent implements OnInit {
       next: (list) => {
         this.offices.set(list);
         this.officesLoading.set(false);
+        if (!this.openProvince()) {
+          this.openProvince.set(this.defaultProvince());
+        }
       },
       error: () => {
         this.officesLoading.set(false);

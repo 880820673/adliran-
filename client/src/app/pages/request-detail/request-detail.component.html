@@ -150,13 +150,17 @@
             </span>
           </label>
 
-          <label class="dispatch-option" [class.dispatch-option--active]="dispatchMode() === 'List'">
+          <label
+            class="dispatch-option"
+            [class.dispatch-option--active]="dispatchMode() === 'List'"
+            (click)="openListPicker()"
+          >
             <input
               type="radio"
               name="dispatchMode"
               value="List"
               [checked]="dispatchMode() === 'List'"
-              (change)="setDispatchMode('List')"
+              (change)="openListPicker()"
             />
             <span class="dispatch-option__icon"><app-icon name="building" [size]="18" /></span>
             <span class="dispatch-option__text">
@@ -181,28 +185,18 @@
           </label>
         </div>
 
-        @if (dispatchMode() === 'List') {
+        @if (dispatchMode() === 'List' && selectedOffice(); as office) {
           <div class="dispatch__pick">
-            @if (selectedOffice(); as office) {
-              <div class="dispatch__picked">
-                <app-icon name="check-circle" [size]="16" />
-                <span>
-                  دفتر انتخاب‌شده: <strong>{{ office.name }}</strong>
-                  @if (office.cityName) {
-                    <small class="dispatch__picked-city">{{ office.cityName }}</small>
-                  }
-                </span>
-                <button type="button" class="link-btn" (click)="openOfficePicker()">تغییر</button>
-              </div>
-            } @else {
-              <button type="button" class="btn btn--ghost btn--sm" (click)="openOfficePicker()">
-                <app-icon name="building" [size]="16" />
-                انتخاب دفتر از فهرست
-              </button>
-              <span class="field__hint">
-                فهرست دفاتر فعال به‌صورت درخت استان و شهر نمایش داده می‌شود.
+            <div class="dispatch__picked">
+              <app-icon name="check-circle" [size]="16" />
+              <span>
+                دفتر انتخاب‌شده: <strong>{{ office.name }}</strong>
+                @if (office.cityName) {
+                  <small class="dispatch__picked-city">· {{ office.cityName }}</small>
+                }
               </span>
-            }
+              <button type="button" class="link-btn" (click)="openOfficePicker()">تغییر</button>
+            </div>
           </div>
         }
 

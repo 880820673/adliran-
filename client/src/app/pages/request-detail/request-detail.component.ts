@@ -830,6 +830,11 @@ export class RequestDetailComponent implements OnInit {
     if (mode !== 'Auto') this.loadOffices();
   }
 
+  openListPicker() {
+    this.dispatchMode.set('List');
+    this.openOfficePicker();
+  }
+
   openOfficePicker() {
     this.loadOffices();
     this.officeQuery.set('');

@@ -633,7 +633,7 @@
       </section>
     }
 
-    @if (!isManager() && !paymentStage()) {
+    @if (!isManager() && !hideCaseSummary()) {
     <section class="preview-strip">
       <div class="preview-strip__item">
         <span class="preview-strip__icon"><app-icon name="user" [size]="16" /></span>

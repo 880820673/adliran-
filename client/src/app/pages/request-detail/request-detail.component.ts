@@ -152,6 +152,16 @@ export class RequestDetailComponent implements OnInit {
     const status = this.request()?.status;
     return status === 'Draft' || status === 'AwaitingPayment';
   });
+  /** در مرحلهٔ پرداخت هزینه دادرسی و امضا، خلاصهٔ پرونده و تب‌های محتوا نمایش داده نمی‌شود. */
+  readonly hideCaseSummary = computed(() => {
+    const status = this.request()?.status;
+    return (
+      this.paymentStage() ||
+      status === 'AwaitingCourtFee' ||
+      status === 'AwaitingSignature' ||
+      status === 'PaymentConfirmed'
+    );
+  });
   readonly tickets = computed(() => this.request()?.tickets ?? []);
   /** شهروند پرداخت هزینه دادرسی را اعلام کرده است. */
   readonly paymentAnnounced = computed(() =>

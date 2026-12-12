@@ -108,8 +108,19 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseCors("Client");
+var staticFileOptions = new StaticFileOptions
+{
+    OnPrepareResponse = context =>
+    {
+        var cacheControl = IsHashedAsset(context.File.Name)
+            ? "public,max-age=31536000,immutable"
+            : "no-cache";
+        context.Context.Response.Headers.CacheControl = cacheControl;
+    }
+};
+
 app.UseDefaultFiles();
-app.UseStaticFiles();
+app.UseStaticFiles(staticFileOptions);
 app.UseAuthentication();
 app.UseAuthorization();
 
@@ -161,6 +172,26 @@ app.MapBaleEndpoints();
 app.MapVerificationEndpoints();
 app.MapUserEndpoints();
 
-app.MapFallbackToFile("index.html");
+app.MapFallbackToFile("index.html", staticFileOptions);
 
 app.Run();
+
+// نام فایل‌های تولیدی Angular یک هش ۸ کاراکتری دارند؛ همان‌ها را می‌توان برای همیشه کش کرد.
+static bool IsHashedAsset(string fileName)
+{
+    var dot = fileName.LastIndexOf('.');
+    if (dot < 0)
+    {
+        return false;
+    }
+
+    var extension = fileName[dot..];
+    if (!extension.Equals(".js", StringComparison.OrdinalIgnoreCase) &&
+        !extension.Equals(".css", StringComparison.OrdinalIgnoreCase))
+    {
+        return false;
+    }
+
+    var dash = fileName.LastIndexOf('-', dot);
+    return dash > 0 && dot - dash - 1 == 8;
+}

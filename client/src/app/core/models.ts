@@ -258,6 +258,7 @@ export interface RequestDetail {
   sakhaTrackingCode?: string;
   draftDocumentUrl?: string;
   draftDocumentName?: string;
+  draftApprovedAt?: string;
 }
 
 export interface RequestSignature {

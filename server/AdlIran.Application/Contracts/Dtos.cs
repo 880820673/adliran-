@@ -180,7 +180,8 @@ public record RequestDetailDto(
     string? DispatchMode = null,
     string? SakhaTrackingCode = null,
     string? DraftDocumentUrl = null,
-    string? DraftDocumentName = null);
+    string? DraftDocumentName = null,
+    DateTime? DraftApprovedAt = null);
 
 /// <summary>دفتر قضایی فعال برای انتخاب هنگام ارسال درخواست.</summary>
 public record OfficeOptionDto(
@@ -441,7 +442,8 @@ public record ReviewDto(
     string? SakhaTrackingCode = null,
     string? CourtFeePaymentCode = null,
     string? DraftDocumentUrl = null,
-    string? DraftDocumentName = null);
+    string? DraftDocumentName = null,
+    Guid? DraftAttachmentId = null);
 
 public record RevisionDto(string Note);
 

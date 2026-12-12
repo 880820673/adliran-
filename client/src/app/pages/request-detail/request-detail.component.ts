@@ -123,6 +123,13 @@ export class RequestDetailComponent implements OnInit {
   readonly sakhaDescription = signal('');
   readonly sakhaSaving = signal(false);
   readonly sakhaModalOpen = signal(false);
+  /** مدال تأیید نهایی پیش‌نویس توسط شهروند. */
+  readonly draftConfirmOpen = signal(false);
+  readonly draftApproving = signal(false);
+  readonly draftReturnMode = signal(false);
+  readonly draftReturnReason = signal('');
+  readonly draftReturning = signal(false);
+  readonly draftChecks = signal([false, false, false, false]);
   readonly officeTickets = signal<OfficeTicketSummary[]>([]);
   readonly officeMode = this.router.url.startsWith('/office');
   readonly ticketCategories = [
@@ -146,6 +153,16 @@ export class RequestDetailComponent implements OnInit {
       (ticket) => ticket.category === 'تکمیل پرداخت' && ticket.subject === 'اعلام پرداخت هزینه دادرسی',
     ),
   );
+  readonly allDraftChecked = computed(() => this.draftChecks().every(Boolean));
+  readonly attachmentCount = computed(() => {
+    const request = this.request();
+    if (!request) return 0;
+    return (
+      request.attachments.length +
+      (request.powerOfAttorneyUrl ? 1 : 0) +
+      (request.representativeDocUrl ? 1 : 0)
+    );
+  });
   readonly newOfficeReplies = computed(() => this.tickets().filter((ticket) => ticket.hasNewOfficeReply).length);
   readonly ticketCount = computed(() =>
     this.isManager() ? this.officeTickets().length : this.tickets().length,
@@ -552,6 +569,9 @@ export class RequestDetailComponent implements OnInit {
         this.sakhaPaymentCode.set(request.courtFeePaymentCode ?? '');
         this.sakhaDescription.set(request.reviewNote ?? '');
         this.draftFile.set(null);
+        this.draftConfirmOpen.set(false);
+        this.draftReturnMode.set(false);
+        this.draftChecks.set([false, false, false, false]);
         this.dispatchMode.set(
           request.dispatchMode === 'List' || request.dispatchMode === 'Qr'
             ? request.dispatchMode
@@ -731,6 +751,7 @@ export class RequestDetailComponent implements OnInit {
             courtFeePaymentCode: paymentCode,
             draftDocumentUrl: attachment.url,
             draftDocumentName: attachment.fileName,
+            draftAttachmentId: attachment.id,
           })
           .subscribe({
             next: (detail) => {
@@ -849,10 +870,107 @@ export class RequestDetailComponent implements OnInit {
     });
   }
 
+  /** شروع پرداخت: اگر پیش‌نویس تأیید نشده باشد، ابتدا مدال تأیید باز می‌شود. */
+  startPaymentFlow() {
+    const request = this.request();
+    if (!request) return;
+    if (request.draftDocumentUrl && !request.draftApprovedAt) {
+      this.openDraftConfirm();
+      return;
+    }
+    this.announceCourtFeePayment();
+  }
+
+  openDraftConfirm() {
+    this.draftReturnMode.set(false);
+    this.draftReturnReason.set('');
+    this.draftConfirmOpen.set(true);
+  }
+
+  closeDraftConfirm() {
+    if (this.draftApproving() || this.draftReturning()) return;
+    this.draftConfirmOpen.set(false);
+    this.draftReturnMode.set(false);
+    this.draftReturnReason.set('');
+  }
+
+  toggleDraftCheck(index: number) {
+    this.draftChecks.update((checks) => checks.map((checked, i) => (i === index ? !checked : checked)));
+  }
+
+  confirmDraft() {
+    const request = this.request();
+    if (!request || this.draftApproving()) return;
+    if (!this.allDraftChecked()) {
+      this.toast.error('برای تأیید، همهٔ موارد را تیک بزنید.');
+      return;
+    }
+
+    this.draftApproving.set(true);
+    this.api.approveDraft(request.id).subscribe({
+      next: (detail) => {
+        this.draftApproving.set(false);
+        this.draftConfirmOpen.set(false);
+        this.draftChecks.set([false, false, false, false]);
+        this.request.set(detail);
+        this.changed.emit(detail);
+        this.toast.success('پیش‌نویس تأیید شد؛ اکنون می‌توانید پرداخت هزینه دادرسی را انجام دهید.');
+      },
+      error: (error) => {
+        this.draftApproving.set(false);
+        this.toast.error(error?.error?.message ?? 'تأیید پیش‌نویس انجام نشد.');
+      },
+    });
+  }
+
+  startDraftReturn() {
+    this.draftReturnMode.set(true);
+  }
+
+  submitDraftReturn() {
+    const request = this.request();
+    if (!request || this.draftReturning()) return;
+    const reason = this.draftReturnReason().trim();
+    if (!reason) {
+      this.toast.error('دلیل بازگشت پیش‌نویس را بنویسید.');
+      return;
+    }
+
+    this.draftReturning.set(true);
+    this.api
+      .createRequestTicket(request.id, {
+        category: 'اصلاح اطلاعات درخواست',
+        subject: 'بازگشت پیش‌نویس برای اصلاح',
+        description:
+          `پیش‌نویس ارسال‌شده را تأیید نکردم و نیاز به اصلاح دارد.\n` +
+          `دلیل: ${reason}`,
+        attachmentIds: [],
+      })
+      .subscribe({
+        next: (updated) => {
+          this.draftReturning.set(false);
+          this.draftConfirmOpen.set(false);
+          this.draftReturnMode.set(false);
+          this.draftReturnReason.set('');
+          this.request.set(updated);
+          this.changed.emit(updated);
+          this.toast.success('درخواست بازگشت پیش‌نویس به‌صورت تیکت برای مدیر دفتر ارسال شد.');
+        },
+        error: (error) => {
+          this.draftReturning.set(false);
+          this.toast.error(error?.error?.message ?? 'ارسال تیکت بازگشت پیش‌نویس انجام نشد.');
+        },
+      });
+  }
+
   /** شهروند پرداخت هزینه دادرسی را اعلام می‌کند و تیکت برای مدیر دفتر ساخته می‌شود. */
   announceCourtFeePayment() {
     const request = this.request();
     if (!request || this.paymentAnnouncing()) return;
+    if (request.draftDocumentUrl && !request.draftApprovedAt) {
+      this.openDraftConfirm();
+      return;
+    }
     if (this.paymentAnnounced()) {
       this.toast.info('پرداخت شما قبلاً به مدیر دفتر اعلام شده است.');
       return;

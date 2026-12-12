@@ -125,6 +125,8 @@ public class Request
     public string? DraftDocumentUrl { get; set; }
     /// <summary>نام فایل پیش‌نویس آماده‌شده در سخا.</summary>
     public string? DraftDocumentName { get; set; }
+    /// <summary>زمان تأیید پیش‌نویس توسط شهروند پیش از پرداخت هزینه دادرسی.</summary>
+    public DateTime? DraftApprovedAt { get; set; }
     public DateTime? SubmittedAt { get; set; }
     public DateTime? ReviewedAt { get; set; }
     public string? ReviewNote { get; set; }

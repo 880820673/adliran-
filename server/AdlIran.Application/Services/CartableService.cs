@@ -82,14 +82,70 @@ public class CartableService(IApplicationDbContext db, BaleNotificationService n
         entity.AcceptedAt ??= DateTime.UtcNow;
         entity.DueAt ??= DateTime.UtcNow.AddHours(48);
 
+        OfficeTicket? draftTicket = null;
         if (request.Approve)
         {
             entity.SakhaTrackingCode = sakhaCode;
             entity.CourtFeePaymentCode = paymentCode;
             entity.DraftDocumentUrl = draftUrl;
             entity.DraftDocumentName = draftName;
+            entity.DraftApprovedAt = null;
             entity.Status = RequestStatus.AwaitingCourtFee;
             entity.CurrentStep = 7;
+
+            var draftAttachment = request.DraftAttachmentId is Guid attachmentId
+                ? await db.Attachments.FirstOrDefaultAsync(
+                    a => a.Id == attachmentId && a.UserId == officeId,
+                    cancellationToken)
+                : await db.Attachments.FirstOrDefaultAsync(
+                    a => a.Url == draftUrl && a.UserId == officeId,
+                    cancellationToken);
+
+            if (request.DraftAttachmentId is not null && draftAttachment is null)
+            {
+                throw AppErrors.BadRequest("فایل پیش‌نویس یافت نشد.");
+            }
+
+            var draftMessageBody =
+                $"پیش‌نویس درخواست شما در سامانه سخا آماده شد.{(string.IsNullOrWhiteSpace(sakhaCode) ? string.Empty : $" کد پیگیری سخا: {sakhaCode}.")}" +
+                " لطفاً فایل پیش‌نویس پیوست را بررسی کنید و پیش از پرداخت هزینه دادرسی، آن را تأیید نمایید." +
+                " در صورت نیاز به اصلاح، از دکمهٔ «بازگشت به مدیر دفتر» استفاده کنید.";
+
+            draftTicket = new OfficeTicket
+            {
+                Code = await GenerateTicketCodeAsync(cancellationToken),
+                RequestId = entity.Id,
+                OfficeId = officeId,
+                CitizenId = entity.UserId,
+                Category = "تکمیل مدارک و مستندات",
+                Subject = "پیش‌نویس آماده‌شده در سخا",
+                Description = draftMessageBody,
+                Status = TicketStatus.Open,
+                DueAt = DateTime.UtcNow.AddHours(48),
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            };
+
+            var draftMessage = new TicketMessage
+            {
+                TicketId = draftTicket.Id,
+                Author = TicketAuthor.Office,
+                AuthorId = officeId,
+                AuthorName = actorName ?? "دفتر قضایی",
+                Body = draftMessageBody,
+                CreatedAt = DateTime.UtcNow
+            };
+            draftTicket.Messages.Add(draftMessage);
+            if (draftAttachment is not null)
+            {
+                db.TicketMessageAttachments.Add(new TicketMessageAttachment
+                {
+                    TicketMessageId = draftMessage.Id,
+                    AttachmentId = draftAttachment.Id
+                });
+            }
+            db.OfficeTickets.Add(draftTicket);
+
             db.RequestEvents.Add(new RequestEvent
             {
                 RequestId = entity.Id,
@@ -97,6 +153,13 @@ public class CartableService(IApplicationDbContext db, BaleNotificationService n
                 Description = string.IsNullOrWhiteSpace(request.Note)
                     ? $"اطلاعات در سخا ثبت و پیش‌نویس آماده شد؛ کد پیگیری سخا: {sakhaCode}. درخواست برای پرداخت هزینه دادرسی آماده است."
                     : request.Note,
+                Actor = actorName
+            });
+            db.RequestEvents.Add(new RequestEvent
+            {
+                RequestId = entity.Id,
+                Title = "ارسال پیش‌نویس به شهروند",
+                Description = "فایل پیش‌نویس برای بررسی و تأیید شهروند در تیکت مربوطه ارسال شد.",
                 Actor = actorName
             });
         }
@@ -113,6 +176,10 @@ public class CartableService(IApplicationDbContext db, BaleNotificationService n
         }
 
         await db.SaveChangesAsync(cancellationToken);
+        if (draftTicket is not null)
+        {
+            await notifications.NotifyCitizenNewTicketAsync(draftTicket.Id, cancellationToken);
+        }
         await notifications.NotifyCitizenRequestStatusAsync(
             entity.Id,
             Labels.Status(entity.Status),
@@ -121,5 +188,20 @@ public class CartableService(IApplicationDbContext db, BaleNotificationService n
 
         var detail = await db.LoadDetailAsync(id, cancellationToken);
         return detail!.ToDetail();
+    }
+
+    private async Task<string> GenerateTicketCodeAsync(CancellationToken cancellationToken)
+    {
+        var random = new Random();
+        for (var i = 0; i < 20; i++)
+        {
+            var code = $"TK-1405-{random.Next(10000, 99999)}";
+            if (!await db.OfficeTickets.AnyAsync(t => t.Code == code, cancellationToken))
+            {
+                return code;
+            }
+        }
+
+        return $"TK-1405-{DateTime.UtcNow.Ticks % 100000}";
     }
 }

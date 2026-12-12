@@ -230,6 +230,7 @@ export class ApiService {
       courtFeePaymentCode?: string | null;
       draftDocumentUrl?: string | null;
       draftDocumentName?: string | null;
+      draftAttachmentId?: string | null;
     },
   ) {
     return this.http.post<RequestDetail>(`${API_BASE}/cartable/${requestId}/review`, {
@@ -241,6 +242,10 @@ export class ApiService {
 
   resubmit(requestId: string) {
     return this.http.post<RequestDetail>(`${API_BASE}/requests/${requestId}/resubmit`, {});
+  }
+
+  approveDraft(requestId: string) {
+    return this.http.post<RequestDetail>(`${API_BASE}/requests/${requestId}/approve-draft`, {});
   }
 
   replyToTicket(requestId: string, ticketId: string, body: string, attachmentIds: string[] = []) {

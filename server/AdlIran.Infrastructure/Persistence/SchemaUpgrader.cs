@@ -167,6 +167,11 @@ BEGIN
     EXEC(N'ALTER TABLE [Requests] ADD [DraftDocumentName] nvarchar(255) NULL');
 END
 
+IF COL_LENGTH(N'Requests', N'DraftApprovedAt') IS NULL
+BEGIN
+    EXEC(N'ALTER TABLE [Requests] ADD [DraftApprovedAt] datetime2 NULL');
+END
+
 IF COL_LENGTH(N'Users', N'Job') IS NULL
 BEGIN
     EXEC(N'ALTER TABLE [Users] ADD [Job] nvarchar(100) NULL');

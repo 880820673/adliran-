@@ -648,6 +648,42 @@ public class RequestService(IApplicationDbContext db, BaleNotificationService no
         return await LoadDetailAsync(entity.Id, cancellationToken);
     }
 
+    /// <summary>تأیید نهایی پیش‌نویس توسط شهروند پیش از پرداخت هزینه دادرسی.</summary>
+    public async Task<RequestDetailDto> ApproveDraftAsync(Guid id, Guid userId, string? actorName, CancellationToken cancellationToken = default)
+    {
+        var entity = await db.Requests.FirstOrDefaultAsync(r => r.Id == id && r.UserId == userId, cancellationToken);
+        if (entity is null)
+        {
+            throw AppErrors.NotFound();
+        }
+
+        if (entity.Status != RequestStatus.AwaitingCourtFee)
+        {
+            throw AppErrors.BadRequest("تأیید پیش‌نویس فقط در مرحلهٔ پرداخت هزینه دادرسی امکان‌پذیر است.");
+        }
+
+        if (string.IsNullOrWhiteSpace(entity.DraftDocumentUrl))
+        {
+            throw AppErrors.BadRequest("پیش‌نویسی برای تأیید ارسال نشده است.");
+        }
+
+        if (entity.DraftApprovedAt is null)
+        {
+            entity.DraftApprovedAt = DateTime.UtcNow;
+            entity.UpdatedAt = DateTime.UtcNow;
+            db.RequestEvents.Add(new RequestEvent
+            {
+                RequestId = entity.Id,
+                Title = "تأیید پیش‌نویس توسط شهروند",
+                Description = "شهروند پیش‌نویس را بررسی و صحت اطلاعات آن را تأیید کرد.",
+                Actor = actorName
+            });
+            await db.SaveChangesAsync(cancellationToken);
+        }
+
+        return await LoadDetailAsync(entity.Id, cancellationToken);
+    }
+
     private async Task<RequestDetailDto> LoadDetailAsync(Guid id, CancellationToken cancellationToken)
     {
         var detail = await db.LoadDetailAsync(id, cancellationToken);

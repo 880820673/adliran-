@@ -3257,3 +3257,97 @@
 .sakha-modal .sakha-form {
   margin-top: 0;
 }
+
+/* ---------- تأیید نهایی پیش‌نویس ---------- */
+.draft-review {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+  padding: 14px 16px;
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+  background: var(--surface-2, #f8f9fc);
+}
+
+.draft-review__body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.draft-review__body small {
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.draft-review__body span {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.draft-review .btn {
+  flex-shrink: 0;
+}
+
+.draft-confirm-modal {
+  width: min(640px, 100%);
+}
+
+.draft-confirm__body {
+  display: grid;
+  gap: 12px;
+  font-size: 12px;
+  line-height: 2;
+  color: var(--ink);
+}
+
+.draft-confirm__body p {
+  margin: 0;
+}
+
+.draft-confirm__lead {
+  font-weight: 700;
+}
+
+.draft-confirm__file {
+  justify-self: start;
+}
+
+.draft-checks {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface-2, #f8f9fc);
+}
+
+.draft-checks strong {
+  font-size: 12px;
+}
+
+.draft-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 11.5px;
+  line-height: 1.9;
+  cursor: pointer;
+}
+
+.draft-check input {
+  width: 16px;
+  height: 16px;
+  margin-top: 4px;
+  accent-color: var(--primary);
+}
+
+@media (max-width: 720px) {
+  .draft-review {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

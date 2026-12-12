@@ -355,13 +355,15 @@
                   type="button"
                   class="btn btn--gold btn--sm"
                   [disabled]="paymentAnnouncing() || paymentAnnounced()"
-                  (click)="announceCourtFeePayment()"
+                  (click)="startPaymentFlow()"
                 >
                   <app-icon name="check-circle" [size]="15" />
                   @if (paymentAnnouncing()) {
                     در حال ارسال...
                   } @else if (paymentAnnounced()) {
                     پرداخت اعلام شده است
+                  } @else if (req.draftDocumentUrl && !req.draftApprovedAt) {
+                    ابتدا پیش‌نویس را تأیید کنید
                   } @else {
                     پرداخت را انجام دادم
                   }
@@ -490,6 +492,29 @@
           </div>
         }
 
+        @if (req.draftDocumentUrl) {
+          <div class="draft-review">
+            <div class="draft-review__body">
+              <small>پیش‌نویس آماده‌شده در سخا</small>
+              <a class="file-chip" [href]="api.fileUrl(req.draftDocumentUrl)" target="_blank" rel="noopener">
+                <app-icon name="paperclip" [size]="13" />
+                {{ req.draftDocumentName || 'دانلود پیش‌نویس' }}
+              </a>
+              <span>
+                پیش از پرداخت هزینه دادرسی، فایل پیش‌نویس را بررسی و تأیید کنید. پس از تأیید، امکان ویرایش وجود ندارد.
+              </span>
+            </div>
+            @if (req.draftApprovedAt) {
+              <span class="chip chip--success">پیش‌نویس تأیید شده</span>
+            } @else {
+              <button type="button" class="btn btn--gold btn--sm" (click)="openDraftConfirm()">
+                <app-icon name="file-signature" [size]="14" />
+                بررسی و تأیید پیش‌نویس
+              </button>
+            }
+          </div>
+        }
+
         <div class="fee-note">
           <app-icon name="info" [size]="16" />
           <div>
@@ -513,13 +538,15 @@
             type="button"
             class="btn btn--gold btn--sm"
             [disabled]="paymentAnnouncing() || paymentAnnounced()"
-            (click)="announceCourtFeePayment()"
+            (click)="startPaymentFlow()"
           >
             <app-icon name="check-circle" [size]="14" />
             @if (paymentAnnouncing()) {
               در حال ارسال...
             } @else if (paymentAnnounced()) {
               پرداخت اعلام شده است
+            } @else if (req.draftDocumentUrl && !req.draftApprovedAt) {
+              ابتدا پیش‌نویس را تأیید کنید
             } @else {
               پرداخت را انجام دادم
             }
@@ -1962,6 +1989,118 @@
           }
         </button>
       </div>
+    </div>
+  </div>
+}
+
+@if (draftConfirmOpen()) {
+  <div class="modal-backdrop" (click)="closeDraftConfirm()">
+    <div class="modal draft-confirm-modal" (click)="$event.stopPropagation()">
+      <div class="modal__head">
+        <div>
+          <h3 class="modal__title">تأیید نهایی پیش‌نویس</h3>
+        </div>
+        <button type="button" class="modal__close" (click)="closeDraftConfirm()" aria-label="بستن">
+          <app-icon name="x" [size]="18" />
+        </button>
+      </div>
+
+      @if (!draftReturnMode()) {
+        <div class="draft-confirm__body">
+          <p class="draft-confirm__lead">پیش از تأیید نهایی پیش‌نویس، این نکات را با دقت بخوانید:</p>
+
+          <p>
+            با تأیید این پیش‌نویس، فرایند ثبت آن نهایی شده و پس از این مرحله، هیچ‌گونه امکانی برای ویرایش یا اصلاح در
+            متن درخواست، پیوست‌های ضمیمه‌شده، مشخصات مخاطب و حوزهٔ قضایی مربوطه وجود نخواهد داشت. بنابراین توصیه می‌شود
+            پیش از تأیید، صحت و کامل بودن تمامی موارد فوق را به دقت بررسی نمایید.
+          </p>
+
+          <p>
+            همچنین لازم به ذکر است که عمل تأیید پیش‌نویس، به معنای پذیرش و تأیید کامل صحت تمامی اطلاعاتی است که در این
+            مرحله ثبت شده است. بر همین اساس، تیم دادافزار در قبال هرگونه ضرر، زیان یا عواقبی که ناشی از ثبت اشتباه یا
+            نادرستی اطلاعات وارد‌شده توسط کاربر باشد، هیچ‌گونه مسئولیتی متوجه این مجموعه نخواهد بود.
+          </p>
+
+          @if (request()?.draftDocumentUrl; as draftUrl) {
+            <a class="file-chip draft-confirm__file" [href]="api.fileUrl(draftUrl)" target="_blank" rel="noopener">
+              <app-icon name="paperclip" [size]="13" />
+              {{ request()?.draftDocumentName || 'مشاهده فایل پیش‌نویس' }}
+            </a>
+          }
+
+          <div class="draft-checks">
+            <strong>پیش از تأیید، موارد زیر را تیک بزنید</strong>
+
+            <label class="draft-check">
+              <input type="checkbox" [checked]="draftChecks()[0]" (change)="toggleDraftCheck(0)" />
+              <span>مشخصات من و طرف مقابل (نام، کد ملی، نشانی) درست است.</span>
+            </label>
+
+            <label class="draft-check">
+              <input type="checkbox" [checked]="draftChecks()[1]" (change)="toggleDraftCheck(1)" />
+              <span>موضوع {{ request()?.kindLabel }} درست انتخاب شده است.</span>
+            </label>
+
+            <label class="draft-check">
+              <input type="checkbox" [checked]="draftChecks()[2]" (change)="toggleDraftCheck(2)" />
+              <span>متن را خوانده‌ام و درست است؛ تعداد پیوست‌ها ({{ attachmentCount().toLocaleString('fa-IR') }} فایل) هم صحیح است.</span>
+            </label>
+
+            <label class="draft-check">
+              <input type="checkbox" [checked]="draftChecks()[3]" (change)="toggleDraftCheck(3)" />
+              <span>می‌دانم که پس از تأیید امکان ویرایش وجود ندارد و مسئولیت صحت اطلاعات با من است.</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="modal__actions">
+          <button type="button" class="btn btn--ghost btn--sm" (click)="closeDraftConfirm()">انصراف</button>
+          <button type="button" class="btn btn--ghost btn--sm danger-text" (click)="startDraftReturn()">
+            بازگشت به مدیر دفتر
+          </button>
+          <button
+            type="button"
+            class="btn btn--gold btn--sm"
+            [disabled]="!allDraftChecked() || draftApproving()"
+            (click)="confirmDraft()"
+          >
+            @if (draftApproving()) {
+              در حال ثبت...
+            } @else {
+              تأیید می‌کنم
+            }
+          </button>
+        </div>
+      } @else {
+        <div class="draft-confirm__body">
+          <p class="draft-confirm__lead">پیش‌نویس را تأیید نمی‌کنم و نیاز به اصلاح دارد.</p>
+          <p>دلیل بازگشت را بنویسید؛ این پیام به‌صورت تیکت برای مدیر دفتر قضایی ارسال می‌شود.</p>
+          <textarea
+            class="textarea"
+            rows="5"
+            [value]="draftReturnReason()"
+            (input)="draftReturnReason.set($any($event.target).value)"
+            placeholder="مثلاً: نام طرف مقابل یا تعداد پیوست‌ها در پیش‌نویس اصلاح شود."
+          ></textarea>
+        </div>
+
+        <div class="modal__actions">
+          <button type="button" class="btn btn--ghost btn--sm" (click)="closeDraftConfirm()">انصراف</button>
+          <button type="button" class="btn btn--ghost btn--sm" (click)="draftReturnMode.set(false)">بازگشت</button>
+          <button
+            type="button"
+            class="btn btn--gold btn--sm"
+            [disabled]="draftReturning()"
+            (click)="submitDraftReturn()"
+          >
+            @if (draftReturning()) {
+              در حال ارسال...
+            } @else {
+              ارسال تیکت و بازگشت
+            }
+          </button>
+        </div>
+      }
     </div>
   </div>
 }

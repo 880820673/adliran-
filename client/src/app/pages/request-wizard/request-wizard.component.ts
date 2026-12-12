@@ -4,6 +4,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
+import { FileSaveService } from '../../core/file-save.service';
 import {
   Attachment,
   Contact,
@@ -190,6 +191,7 @@ export class RequestWizardComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly api = inject(ApiService);
   private readonly toast = inject(ToastService);
+  private readonly fileSave = inject(FileSaveService);
   private readonly destroyRef = inject(DestroyRef);
   readonly auth = inject(AuthService);
 
@@ -1606,60 +1608,10 @@ export class RequestWizardComponent implements OnInit {
   }
 
   /** دانلود تصویر: ابتدا پنجرهٔ «ذخیره در کجا» باز می‌شود و سپس فایل نوشته می‌شود. */
-  async downloadPreview() {
+  downloadPreview() {
     const image = this.imagePreview();
     if (!image) return;
-
-    const picker = (window as any).showSaveFilePicker;
-    if (typeof picker === 'function') {
-      try {
-        const handle = await picker.call(window, this.imageSaveOptions(image.fileName));
-        const response = await fetch(image.url);
-        if (!response.ok) throw new Error('download failed');
-        const blob = await response.blob();
-        const writable = await handle.createWritable();
-        await writable.write(blob);
-        await writable.close();
-        this.toast.success('تصویر ذخیره شد.');
-        return;
-      } catch (error: any) {
-        // کاربر پنجرهٔ ذخیره را بست.
-        if (error?.name === 'AbortError') return;
-      }
-    }
-
-    try {
-      const response = await fetch(image.url);
-      if (!response.ok) throw new Error('download failed');
-      const blob = await response.blob();
-      const objectUrl = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = objectUrl;
-      link.download = image.fileName;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      setTimeout(() => URL.revokeObjectURL(objectUrl), 10000);
-    } catch {
-      window.open(image.url, '_blank', 'noopener');
-    }
-  }
-
-  private imageSaveOptions(fileName: string) {
-    const extension = (fileName.split('.').pop() ?? '').toLowerCase();
-    const mimeByExtension: Record<string, string> = {
-      jpg: 'image/jpeg',
-      jpeg: 'image/jpeg',
-      png: 'image/png',
-      webp: 'image/webp',
-      gif: 'image/gif',
-    };
-    const mime = mimeByExtension[extension];
-    const options: any = { suggestedName: fileName };
-    if (mime) {
-      options.types = [{ description: 'تصویر', accept: { [mime]: [`.${extension}`] } }];
-    }
-    return options;
+    void this.fileSave.save(image.url, image.fileName);
   }
 
   fileUrl(url?: string | null) {

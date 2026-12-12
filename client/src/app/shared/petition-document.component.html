@@ -293,17 +293,15 @@
                     <span>{{ item.text }}</span>
                   </a>
                 }
-                <a
+                <button
+                  type="button"
                   class="petition__file petition__file--download"
-                  [href]="item.url"
-                  [attr.download]="item.text"
-                  target="_blank"
-                  rel="noopener"
+                  (click)="downloadItem(item)"
                   [attr.aria-label]="'دانلود ' + item.text"
                   title="دانلود / مشاهده"
                 >
                   <app-icon name="download" [size]="14" />
-                </a>
+                </button>
               } @else {
                 <span>{{ item.text }}</span>
               }
@@ -401,16 +399,10 @@
             <strong>{{ image.text }}</strong>
           </div>
           <div class="image-modal__actions">
-            <a
-              class="petition__action"
-              [href]="image.url"
-              [attr.download]="image.text"
-              target="_blank"
-              rel="noopener"
-            >
+            <button type="button" class="petition__action" (click)="downloadImage()">
               <app-icon name="download" [size]="14" />
               دانلود تصویر
-            </a>
+            </button>
             <button type="button" class="icon-btn" (click)="closeImage()" aria-label="بستن">
               <app-icon name="x" [size]="18" />
             </button>

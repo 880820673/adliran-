@@ -1,5 +1,6 @@
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { ApiService } from '../core/api.service';
+import { FileSaveService } from '../core/file-save.service';
 import { RequestAgent, RequestDetail, RequestParty } from '../core/models';
 import { ToastService } from '../core/toast.service';
 import { IconComponent } from './icon.component';
@@ -21,6 +22,7 @@ interface ReasonItem {
   text: string;
   url?: string;
   isImage?: boolean;
+  fileName?: string;
 }
 
 interface PartyGroup {
@@ -41,6 +43,7 @@ export class PetitionDocumentComponent {
   readonly requestId = input.required<string>();
   private readonly api = inject(ApiService);
   private readonly toast = inject(ToastService);
+  private readonly fileSave = inject(FileSaveService);
 
   readonly request = signal<RequestDetail | null>(null);
   readonly loading = signal(true);
@@ -204,6 +207,7 @@ export class PetitionDocumentComponent {
         text: file.title?.trim() || file.fileName,
         url: this.api.fileUrl(file.url),
         isImage: file.contentType?.startsWith('image/') || this.isImageUrl(file.fileName),
+        fileName: file.fileName,
       });
     }
     // گواهان و مطلعان در سند، بخشی از دلایل شمرده می‌شوند.
@@ -244,6 +248,21 @@ export class PetitionDocumentComponent {
 
   closeImage(): void {
     this.imageModal.set(null);
+  }
+
+  /** دانلود تصویر مدال با پرسیدن مسیر ذخیره. */
+  downloadImage(): void {
+    const image = this.imageModal();
+    if (!image?.url) return;
+    const fileName = image.fileName || this.fileSave.fileNameFromUrl(image.url, 'image');
+    void this.fileSave.save(image.url, fileName);
+  }
+
+  /** دانلود هر مدرک فهرست دلایل با پرسیدن مسیر ذخیره. */
+  downloadItem(item: ReasonItem): void {
+    if (!item.url) return;
+    const fileName = item.fileName || this.fileSave.fileNameFromUrl(item.url, 'document');
+    void this.fileSave.save(item.url, fileName);
   }
 
   print(): void {

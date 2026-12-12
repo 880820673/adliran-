@@ -843,6 +843,12 @@ export class RequestDetailComponent implements OnInit {
     this.openOfficePicker();
   }
 
+  openQrPicker() {
+    if (this.qrOpen()) return;
+    this.setDispatchMode('Qr');
+    void this.openQrScanner();
+  }
+
   openOfficePicker() {
     this.loadOffices();
     this.officeQuery.set('');

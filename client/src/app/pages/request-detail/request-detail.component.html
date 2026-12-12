@@ -169,13 +169,17 @@
             </span>
           </label>
 
-          <label class="dispatch-option" [class.dispatch-option--active]="dispatchMode() === 'Qr'">
+          <label
+            class="dispatch-option"
+            [class.dispatch-option--active]="dispatchMode() === 'Qr'"
+            (click)="openQrPicker()"
+          >
             <input
               type="radio"
               name="dispatchMode"
               value="Qr"
               [checked]="dispatchMode() === 'Qr'"
-              (change)="setDispatchMode('Qr')"
+              (change)="openQrPicker()"
             />
             <span class="dispatch-option__icon"><app-icon name="qr" [size]="18" /></span>
             <span class="dispatch-option__text">

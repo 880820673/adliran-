@@ -684,6 +684,47 @@ public class RequestService(IApplicationDbContext db, BaleNotificationService no
         return await LoadDetailAsync(entity.Id, cancellationToken);
     }
 
+    /// <summary>ثبت کد پیامکی امضا توسط شهروند تا مدیر دفتر آن را در سخا وارد کند.</summary>
+    public async Task<RequestDetailDto> SubmitSignatureCodeAsync(Guid id, string? code, Guid userId, string? actorName, CancellationToken cancellationToken = default)
+    {
+        var entity = await db.Requests.FirstOrDefaultAsync(r => r.Id == id && r.UserId == userId, cancellationToken);
+        if (entity is null)
+        {
+            throw AppErrors.NotFound();
+        }
+
+        if (entity.Status != RequestStatus.AwaitingSignature && entity.Status != RequestStatus.PaymentConfirmed)
+        {
+            throw AppErrors.BadRequest("ثبت کد امضا فقط در مرحلهٔ امضا امکان‌پذیر است.");
+        }
+
+        var value = code?.Trim();
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            throw AppErrors.BadRequest("کد پیامکی امضا را وارد کنید.");
+        }
+
+        if (value.Length > 50)
+        {
+            throw AppErrors.BadRequest("کد امضا حداکثر ۵۰ نویسه است.");
+        }
+
+        entity.SignatureCode = value;
+        entity.SignatureCodeSubmittedAt = DateTime.UtcNow;
+        entity.UpdatedAt = DateTime.UtcNow;
+        db.RequestEvents.Add(new RequestEvent
+        {
+            RequestId = entity.Id,
+            Title = "ثبت کد پیامکی امضا",
+            Description = "شهروند کد پیامکی امضا را در سامانه ثبت کرد تا دفتر قضایی آن را در سخا وارد کند.",
+            Actor = actorName,
+            CreatedAt = DateTime.UtcNow
+        });
+
+        await db.SaveChangesAsync(cancellationToken);
+        return await LoadDetailAsync(entity.Id, cancellationToken);
+    }
+
     private async Task<RequestDetailDto> LoadDetailAsync(Guid id, CancellationToken cancellationToken)
     {
         var detail = await db.LoadDetailAsync(id, cancellationToken);

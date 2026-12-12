@@ -90,6 +90,7 @@ public static class OfficeEndpoints
                 request.FinalDocumentUrl,
                 request.FinalDocumentName,
                 request.FinalDocumentCode,
+                request.FinalDocumentAttachmentId,
                 context.User.IsManager(),
                 context.User.GetUserId(),
                 context.User.Identity?.Name,

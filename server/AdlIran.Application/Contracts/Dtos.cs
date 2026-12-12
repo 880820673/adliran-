@@ -181,7 +181,9 @@ public record RequestDetailDto(
     string? SakhaTrackingCode = null,
     string? DraftDocumentUrl = null,
     string? DraftDocumentName = null,
-    DateTime? DraftApprovedAt = null);
+    DateTime? DraftApprovedAt = null,
+    string? SignatureCode = null,
+    DateTime? SignatureCodeSubmittedAt = null);
 
 /// <summary>دفتر قضایی فعال برای انتخاب هنگام ارسال درخواست.</summary>
 public record OfficeOptionDto(
@@ -586,7 +588,10 @@ public record ConfirmSignatureDto(
     Guid? SignatureId = null,
     string? FinalDocumentUrl = null,
     string? FinalDocumentName = null,
-    string? FinalDocumentCode = null);
+    string? FinalDocumentCode = null,
+    Guid? FinalDocumentAttachmentId = null);
+
+public record SubmitSignatureCodeDto(string? Code);
 
 public record CitizenTicketMessageDto(string? Body, List<Guid>? AttachmentIds);
 

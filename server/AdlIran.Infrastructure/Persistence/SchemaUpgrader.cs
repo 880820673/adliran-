@@ -172,6 +172,16 @@ BEGIN
     EXEC(N'ALTER TABLE [Requests] ADD [DraftApprovedAt] datetime2 NULL');
 END
 
+IF COL_LENGTH(N'Requests', N'SignatureCode') IS NULL
+BEGIN
+    EXEC(N'ALTER TABLE [Requests] ADD [SignatureCode] nvarchar(50) NULL');
+END
+
+IF COL_LENGTH(N'Requests', N'SignatureCodeSubmittedAt') IS NULL
+BEGIN
+    EXEC(N'ALTER TABLE [Requests] ADD [SignatureCodeSubmittedAt] datetime2 NULL');
+END
+
 IF COL_LENGTH(N'Users', N'Job') IS NULL
 BEGIN
     EXEC(N'ALTER TABLE [Users] ADD [Job] nvarchar(100) NULL');

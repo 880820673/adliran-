@@ -308,11 +308,15 @@ export class ApiService {
     return this.http.post<RequestDetail>(`${API_BASE}/office/requests/${id}/confirm-payment`, {});
   }
 
+  submitSignatureCode(id: string, code: string) {
+    return this.http.post<RequestDetail>(`${API_BASE}/requests/${id}/signature-code`, { code });
+  }
+
   confirmSignature(
     id: string,
     code: string,
     signatureId?: string,
-    finalDocument?: { url: string; name: string; code: string },
+    finalDocument?: { url: string; name: string; code: string; attachmentId?: string },
   ) {
     return this.http.post<RequestDetail>(`${API_BASE}/office/requests/${id}/confirm-signature`, {
       code,
@@ -320,6 +324,7 @@ export class ApiService {
       finalDocumentUrl: finalDocument?.url ?? null,
       finalDocumentName: finalDocument?.name ?? null,
       finalDocumentCode: finalDocument?.code ?? null,
+      finalDocumentAttachmentId: finalDocument?.attachmentId ?? null,
     });
   }
 

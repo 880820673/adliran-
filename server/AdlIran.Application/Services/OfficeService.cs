@@ -478,6 +478,7 @@ public class OfficeService(IApplicationDbContext db, BaleNotificationService not
         string? finalDocumentUrl,
         string? finalDocumentName,
         string? finalDocumentCode,
+        Guid? finalDocumentAttachmentId,
         bool isManager,
         Guid officeId,
         string? actorName,
@@ -485,16 +486,22 @@ public class OfficeService(IApplicationDbContext db, BaleNotificationService not
     {
         EnsureManager(isManager);
 
-        var code = signatureCode?.Trim();
-        if (string.IsNullOrWhiteSpace(code))
-        {
-            throw AppErrors.BadRequest("رمز تأیید امضا الزامی است.");
-        }
-
         var entity = await db.Requests.FirstOrDefaultAsync(r => r.Id == id && r.OfficeId == officeId, cancellationToken);
         if (entity is null)
         {
             throw AppErrors.NotFound();
+        }
+
+        // اگر مدیر رمز را وارد نکرده باشد، همان کد پیامکی ثبت‌شده توسط شهروند استفاده می‌شود.
+        var code = signatureCode?.Trim();
+        if (string.IsNullOrWhiteSpace(code))
+        {
+            code = entity.SignatureCode?.Trim();
+        }
+
+        if (string.IsNullOrWhiteSpace(code))
+        {
+            throw AppErrors.BadRequest("رمز تأیید امضا الزامی است.");
         }
 
         if (entity.Status != RequestStatus.AwaitingSignature && entity.Status != RequestStatus.PaymentConfirmed)
@@ -540,6 +547,7 @@ public class OfficeService(IApplicationDbContext db, BaleNotificationService not
         var allSigned = true;
         string body;
         string eventDescription;
+        OfficeTicket? finalDocumentTicket = null;
 
         if (target is not null)
         {
@@ -582,6 +590,54 @@ public class OfficeService(IApplicationDbContext db, BaleNotificationService not
 
             body += $"\n\nکد رهگیری سند قضایی: {documentCode}\nسند قضایی صادرشده از همین پرونده قابل مشاهده و دانلود است.";
             eventDescription += " سند قضایی با کد رهگیری ثبت و برای شهروند قابل دریافت شد.";
+
+            // سند نهایی به‌صورت یک تیکت جداگانه همراه فایل برای شهروند ارسال می‌شود.
+            var finalDocumentAttachment = finalDocumentAttachmentId is Guid attachmentId
+                ? await db.Attachments.FirstOrDefaultAsync(
+                    a => a.Id == attachmentId && a.UserId == officeId,
+                    cancellationToken)
+                : await db.Attachments.FirstOrDefaultAsync(
+                    a => a.Url == documentUrl && a.UserId == officeId,
+                    cancellationToken);
+
+            var finalDocumentBody =
+                $"سند قضایی صادرشدهٔ پرونده {entity.TrackingCode} برای شما بارگذاری شد.\n" +
+                $"کد رهگیری سند: {documentCode}\n" +
+                "فایل سند نهایی به همین تیکت پیوست است و از صفحهٔ درخواست نیز قابل مشاهده و دانلود است.";
+
+            finalDocumentTicket = new OfficeTicket
+            {
+                Code = await GenerateTicketCodeAsync(cancellationToken),
+                RequestId = entity.Id,
+                OfficeId = officeId,
+                CitizenId = entity.UserId,
+                Category = "تکمیل مدارک و مستندات",
+                Subject = "سند نهایی صادرشده",
+                Description = finalDocumentBody,
+                Status = TicketStatus.Answered,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            };
+
+            var finalDocumentMessage = new TicketMessage
+            {
+                TicketId = finalDocumentTicket.Id,
+                Author = TicketAuthor.Office,
+                AuthorId = officeId,
+                AuthorName = actorName ?? "دفتر قضایی",
+                Body = finalDocumentBody,
+                CreatedAt = DateTime.UtcNow
+            };
+            finalDocumentTicket.Messages.Add(finalDocumentMessage);
+            if (finalDocumentAttachment is not null)
+            {
+                db.TicketMessageAttachments.Add(new TicketMessageAttachment
+                {
+                    TicketMessageId = finalDocumentMessage.Id,
+                    AttachmentId = finalDocumentAttachment.Id
+                });
+            }
+            db.OfficeTickets.Add(finalDocumentTicket);
         }
         entity.UpdatedAt = now;
 
@@ -641,6 +697,10 @@ public class OfficeService(IApplicationDbContext db, BaleNotificationService not
 
         await db.SaveChangesAsync(cancellationToken);
         await notifications.NotifyCitizenNewTicketAsync(ticket.Id, cancellationToken);
+        if (finalDocumentTicket is not null)
+        {
+            await notifications.NotifyCitizenNewTicketAsync(finalDocumentTicket.Id, cancellationToken);
+        }
 
         var remaining = signatures.Where(s => !s.IsSigned).Select(s => s.SignerName).ToList();
         await notifications.NotifyCitizenRequestStatusAsync(

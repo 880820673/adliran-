@@ -259,6 +259,8 @@ export interface RequestDetail {
   draftDocumentUrl?: string;
   draftDocumentName?: string;
   draftApprovedAt?: string;
+  signatureCode?: string;
+  signatureCodeSubmittedAt?: string;
 }
 
 export interface RequestSignature {

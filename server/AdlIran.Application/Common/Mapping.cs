@@ -222,7 +222,9 @@ public static class Mapping
             request.SakhaTrackingCode,
             request.DraftDocumentUrl,
             request.DraftDocumentName,
-            request.DraftApprovedAt);
+            request.DraftApprovedAt,
+            request.SignatureCode,
+            request.SignatureCodeSubmittedAt);
     }
 
     public static RequestSignatureDto ToDto(this RequestSignature signature) => new(

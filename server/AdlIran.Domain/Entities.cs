@@ -131,6 +131,10 @@ public class Request
     public DateTime? ReviewedAt { get; set; }
     public string? ReviewNote { get; set; }
     public DateTime? SignedAt { get; set; }
+    /// <summary>کد پیامکی امضا که شهروند برای ثبت در سخا اعلام می‌کند.</summary>
+    public string? SignatureCode { get; set; }
+    /// <summary>زمان اعلام کد پیامکی امضا توسط شهروند.</summary>
+    public DateTime? SignatureCodeSubmittedAt { get; set; }
     /// <summary>نشانی فایل سند قضایی نهایی که مدیر دفتر بارگذاری می‌کند.</summary>
     public string? FinalDocumentUrl { get; set; }
     public string? FinalDocumentName { get; set; }

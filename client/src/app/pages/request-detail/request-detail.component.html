@@ -264,8 +264,8 @@
                   }
                 </p>
               }
-              @case ('AwaitingSignature') { <p>پس از دریافت پیامک امضا، از طریق تیکت به مدیر دفتر اعلام کنید تا امضا تأیید شود.</p> }
-              @case ('PaymentConfirmed') { <p>پرداخت تأیید شده و منتظر تأیید امضا توسط مدیر دفتر است.</p> }
+              @case ('AwaitingSignature') { <p>پس از دریافت پیامک امضا، کد آن را در همین صفحه ثبت کنید تا مدیر دفتر در سامانه سخا وارد کند.</p> }
+              @case ('PaymentConfirmed') { <p>پرداخت تأیید شده و منتظر ثبت کد پیامکی امضا توسط شماست.</p> }
               @case ('Completed') { <p>سند نهایی صادر شده و قابل دانلود است.</p> }
               @case ('Rejected') { <p>{{ req.reviewNote || 'درخواست توسط دفتر رد شده است.' }}</p> }
               @case ('NeedsRevision') { <p>{{ req.revisionNote || 'موارد اصلاحی از سوی دفتر اعلام شده است.' }}</p> }
@@ -364,15 +364,15 @@
                 </button>
               }
               @case ('AwaitingSignature') {
-                <button type="button" class="btn btn--gold btn--sm" (click)="openTicketForm('signature')">
-                  <app-icon name="message" [size]="15" />
-                  اعلام پیامک امضا به مدیر دفتر
+                <button type="button" class="btn btn--ghost btn--sm" (click)="reload()">
+                  <app-icon name="refresh" [size]="15" />
+                  به‌روزرسانی وضعیت
                 </button>
               }
               @case ('PaymentConfirmed') {
-                <button type="button" class="btn btn--gold btn--sm" (click)="openTicketForm('signature')">
-                  <app-icon name="message" [size]="15" />
-                  اعلام امضا به مدیر دفتر
+                <button type="button" class="btn btn--ghost btn--sm" (click)="reload()">
+                  <app-icon name="refresh" [size]="15" />
+                  به‌روزرسانی وضعیت
                 </button>
               }
               @case ('Completed') {
@@ -420,6 +420,14 @@
             <p>سند نهایی این پرونده توسط دفتر قضایی بارگذاری شده و قابل دریافت است.</p>
           </div>
         </div>
+
+        @if (!isManager()) {
+          <p class="final-doc-card__note">
+            <app-icon name="message" [size]="14" />
+            همین سند همراه فایل، به‌صورت تیکت «سند نهایی صادرشده» هم برای شما ارسال شده است.
+            <button type="button" class="link-btn" (click)="ticketsModalOpen.set(true)">مشاهده در تیکت‌ها</button>
+          </p>
+        }
 
         <div class="final-doc-card__meta">
           <div class="final-doc-card__item">
@@ -550,13 +558,49 @@
     }
 
     @if (!isManager() && (req.status === 'AwaitingSignature' || req.status === 'PaymentConfirmed')) {
-      <section class="stage-guide stage-guide--urgent card">
+      <section class="stage-guide stage-guide--urgent card signature-code-card">
         <div class="stage-guide__head">
-          <span class="stage-guide__icon"><app-icon name="clock" [size]="18" /></span>
+          <span class="stage-guide__icon"><app-icon name="file-signature" [size]="18" /></span>
           <div>
-            <h3>امضای مدیر دفتر برای هر امضاکننده فقط ۲ دقیقه فرصت دارد</h3>
-            <p>برای امضای هر خواهان یا وکیل/نماینده/قیم او، یک پیامک تأیید جداگانه ارسال می‌شود.</p>
+            <h3>کد پیامکی امضا را وارد کنید</h3>
+            <p>
+              پس از هماهنگی دفتر و دریافت پیامک امضا، کد را وارد کنید تا مدیر دفتر آن را در سخا ثبت کند. کد شما
+              بلافاصله در پنل دفتر نمایش داده می‌شود.
+            </p>
           </div>
+        </div>
+
+        <div class="signature-code-form">
+          <label class="field__label">رمز امضا <span class="req">*</span></label>
+          <div class="signature-code-form__row">
+            <input
+              class="input"
+              dir="ltr"
+              inputmode="numeric"
+              [value]="citizenSignatureCode()"
+              (input)="citizenSignatureCode.set($any($event.target).value)"
+              placeholder="کد پیامکی امضا"
+            />
+            <button
+              type="button"
+              class="btn btn--gold btn--sm"
+              [disabled]="submittingSignatureCode()"
+              (click)="submitSignatureCode()"
+            >
+              <app-icon name="check-circle" [size]="15" />
+              {{ submittingSignatureCode() ? 'در حال ثبت...' : 'ثبت کد امضا' }}
+            </button>
+          </div>
+
+          @if (req.signatureCode) {
+            <div class="signature-code-submitted">
+              <span>کد ثبت‌شدهٔ شما: <b dir="ltr">{{ req.signatureCode }}</b></span>
+              @if (req.signatureCodeSubmittedAt) {
+                <small>{{ req.signatureCodeSubmittedAt | jalaliDateTime }}</small>
+              }
+              <span class="chip chip--success">در پنل دفتر قابل مشاهده است</span>
+            </div>
+          }
         </div>
 
         @if (signatures().length) {
@@ -582,21 +626,10 @@
         }
 
         <ol class="stage-guide__steps">
-          <li>به محض دریافت پیامک هر امضاکننده، متن آن را از طریق <strong>تیکت</strong> به مدیر دفتر اعلام کنید.</li>
-          <li>مدیر دفتر از لحظهٔ دریافت پیامک فقط <strong>۲ دقیقه</strong> فرصت دارد امضا را اعلام کند.</li>
-          <li>سند زمانی نهایی می‌شود که <strong>همهٔ امضاکنندگان</strong> امضا کرده باشند.</li>
+          <li>به محض دریافت پیامک هر امضاکننده، کد را در همین فرم ثبت کنید.</li>
+          <li>مدیر دفتر کد را از پنل خود کپی و در سامانه سخا وارد می‌کند.</li>
+          <li>سند زمانی نهایی می‌شود که همهٔ امضاکنندگان تأیید شوند و دفتر فایل سند نهایی را بارگذاری کند.</li>
         </ol>
-
-        <div class="stage-guide__foot">
-          <p class="stage-guide__note stage-guide__note--urgent">
-            <app-icon name="bell" [size]="14" />
-            مهلت ۲ دقیقه‌ای بلافاصله پس از دریافت پیامک شروع می‌شود.
-          </p>
-          <button type="button" class="btn btn--gold btn--sm" (click)="openTicketForm('signature')">
-            <app-icon name="message" [size]="14" />
-            اعلام پیامک امضا به مدیر دفتر
-          </button>
-        </div>
       </section>
     }
 
@@ -1302,6 +1335,32 @@
 
             @case (7) {
               <div class="card manager-stage__panel">
+                @if (req.signatureCode) {
+                  <div class="signature-code-box">
+                    <div class="signature-code-box__head">
+                      <div>
+                        <small>کد پیامکی امضا — ثبت‌شده توسط شهروند</small>
+                        <strong dir="ltr">{{ req.signatureCode }}</strong>
+                      </div>
+                      <button type="button" class="btn btn--gold btn--sm" (click)="copySignatureCode()">
+                        <app-icon name="copy" [size]="15" />
+                        {{ signatureCodeCopied() ? 'کپی شد' : 'کپی کد' }}
+                      </button>
+                    </div>
+                    <p>
+                      این کد را در سامانه سخا وارد کنید و سپس امضای هر امضاکننده را تأیید نمایید.
+                      @if (req.signatureCodeSubmittedAt) {
+                        <span class="signature-code-box__time">ثبت‌شده در {{ req.signatureCodeSubmittedAt | jalaliDateTime }}</span>
+                      }
+                    </p>
+                  </div>
+                } @else {
+                  <div class="signature-code-box signature-code-box--empty">
+                    <app-icon name="clock" [size]="16" />
+                    <span>هنوز کدی از شهروند ثبت نشده است؛ به‌محض ثبت، همین‌جا نمایش داده می‌شود.</span>
+                  </div>
+                }
+
                 <div class="signer-summary">
                   <div>
                     <small>وضعیت امضا</small>
@@ -1794,6 +1853,16 @@
                   }
                 </small>
               </div>
+            </div>
+          }
+          @if (request()?.signatureCode; as citizenCode) {
+            <div class="signature-code-hint">
+              <span>کد ثبت‌شده توسط شهروند:</span>
+              <b dir="ltr">{{ citizenCode }}</b>
+              <button type="button" class="btn btn--ghost btn--sm" (click)="copySignatureCode()">
+                <app-icon name="copy" [size]="14" />
+                کپی
+              </button>
             </div>
           }
           <label class="field__label">رمز تأیید امضا <span class="req">*</span></label>

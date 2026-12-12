@@ -32,6 +32,8 @@ export class RequestDetailComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  /** تایمر به‌روزرسانی خودکار مرحلهٔ امضا. */
+  private signaturePollTimer?: ReturnType<typeof setInterval>;
   readonly api = inject(ApiService);
   private readonly toast = inject(ToastService);
   readonly auth = inject(AuthService);
@@ -112,6 +114,10 @@ export class RequestDetailComponent implements OnInit {
   readonly managerNote = signal('');
   readonly signatureCode = signal('');
   readonly signatureTarget = signal<RequestSignature | null>(null);
+  /** کدی که شهروند از پیامک امضا دریافت و در سامانه ثبت می‌کند. */
+  readonly citizenSignatureCode = signal('');
+  readonly submittingSignatureCode = signal(false);
+  readonly signatureCodeCopied = signal(false);
   /** فایل سند قضایی که مدیر در مرحلهٔ تأیید نهایی بارگذاری می‌کند. */
   readonly finalDocFile = signal<File | null>(null);
   /** کد رهگیری سند قضایی صادرشده که مدیر دفتر ثبت می‌کند. */
@@ -280,6 +286,7 @@ export class RequestDetailComponent implements OnInit {
     () => this.request()?.parties.filter((party) => party.role === 'Plaintiff') ?? [],
   );
   readonly signatures = computed(() => this.request()?.signatures ?? []);
+  readonly signatureCodeSubmitted = computed(() => !!this.request()?.signatureCode);
   readonly pendingSignatures = computed(() => this.signatures().filter((signature) => !signature.isSigned));
   /** تأیید نهایی است و باید فایل سند قضایی و کد رهگیری آن ثبت شود. */
   readonly needsFinalDocument = computed(() => {
@@ -348,6 +355,7 @@ export class RequestDetailComponent implements OnInit {
   });
 
   ngOnInit() {
+    this.destroyRef.onDestroy(() => this.stopSignaturePolling());
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
       const id = params.get('id');
       if (id) this.load(id);
@@ -580,6 +588,7 @@ export class RequestDetailComponent implements OnInit {
         if (request.targetOfficeId) this.loadOffices();
         this.loading.set(false);
         if (this.isManager()) this.loadOfficeTickets();
+        this.ensureSignaturePolling(request);
         this.loaded.emit(request);
       },
       error: () => {
@@ -592,6 +601,98 @@ export class RequestDetailComponent implements OnInit {
   reload() {
     const id = this.request()?.id;
     if (id) this.load(id);
+  }
+
+  /** در مرحلهٔ امضا، صفحه هر چند ثانیه به‌روز می‌شود تا کد شهروند و تأیید دفتر بلافاصله دیده شود. */
+  private ensureSignaturePolling(request: RequestDetail) {
+    const active = request.status === 'AwaitingSignature' || request.status === 'PaymentConfirmed';
+    if (!active) {
+      this.stopSignaturePolling();
+      return;
+    }
+    if (this.signaturePollTimer) return;
+    this.signaturePollTimer = setInterval(() => {
+      const id = this.request()?.id;
+      if (!id) return;
+      this.api.request(id).subscribe({
+        next: (detail) => {
+          this.request.set(detail);
+          if (detail.status !== 'AwaitingSignature' && detail.status !== 'PaymentConfirmed') {
+            this.stopSignaturePolling();
+          }
+        },
+        error: () => undefined,
+      });
+    }, 4000);
+  }
+
+  private stopSignaturePolling() {
+    if (this.signaturePollTimer) {
+      clearInterval(this.signaturePollTimer);
+      this.signaturePollTimer = undefined;
+    }
+  }
+
+  /** ثبت کد پیامکی امضا توسط شهروند. */
+  submitSignatureCode() {
+    const request = this.request();
+    if (!request || this.submittingSignatureCode()) return;
+    const code = this.citizenSignatureCode().trim();
+    if (!code) {
+      this.toast.error('کد پیامکی امضا را وارد کنید.');
+      return;
+    }
+
+    this.submittingSignatureCode.set(true);
+    this.api.submitSignatureCode(request.id, code).subscribe({
+      next: (detail) => {
+        this.submittingSignatureCode.set(false);
+        this.citizenSignatureCode.set('');
+        this.request.set(detail);
+        this.changed.emit(detail);
+        this.toast.success('کد امضا ثبت شد و برای مدیر دفتر قابل مشاهده است.');
+      },
+      error: (error) => {
+        this.submittingSignatureCode.set(false);
+        this.toast.error(error?.error?.message ?? 'ثبت کد امضا انجام نشد.');
+      },
+    });
+  }
+
+  async copySignatureCode() {
+    const code = this.request()?.signatureCode;
+    if (!code) return;
+    const copied = await this.writeClipboard(code);
+    if (copied) {
+      this.signatureCodeCopied.set(true);
+      this.toast.success('کد امضا کپی شد؛ می‌توانید آن را در سامانه سخا وارد کنید.');
+      setTimeout(() => this.signatureCodeCopied.set(false), 2000);
+    } else {
+      this.toast.error('کپی کد انجام نشد؛ کد را دستی انتخاب کنید.');
+    }
+  }
+
+  private async writeClipboard(text: string): Promise<boolean> {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      // در مرورگرهای بدون دسترسی کلیپ‌بورد از روش جایگزین استفاده می‌شود.
+    }
+
+    try {
+      const area = document.createElement('textarea');
+      area.value = text;
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      document.body.appendChild(area);
+      area.select();
+      const copied = document.execCommand('copy');
+      document.body.removeChild(area);
+      return copied;
+    } catch {
+      return false;
+    }
   }
 
   loadOfficeTickets() {
@@ -611,7 +712,7 @@ export class RequestDetailComponent implements OnInit {
 
   openManagerModal(kind: 'revision' | 'reject' | 'signature') {
     this.managerNote.set('');
-    this.signatureCode.set('');
+    this.signatureCode.set(this.request()?.signatureCode ?? '');
     this.signatureTarget.set(null);
     this.resetFinalDocument();
     if (kind === 'signature') {
@@ -649,7 +750,7 @@ export class RequestDetailComponent implements OnInit {
   }
 
   openSignatureModal(signature: RequestSignature) {
-    this.signatureCode.set('');
+    this.signatureCode.set(this.request()?.signatureCode ?? '');
     this.signatureTarget.set(signature);
     this.resetFinalDocument();
     this.managerModal.set('signature');
@@ -828,7 +929,7 @@ export class RequestDetailComponent implements OnInit {
       });
     } else if (kind === 'signature') {
       const target = this.signatureTarget();
-      const confirm = (finalDocument?: { url: string; name: string; code: string }) => {
+      const confirm = (finalDocument?: { url: string; name: string; code: string; attachmentId?: string }) => {
         this.api.confirmSignature(id, this.signatureCode().trim(), target?.id, finalDocument).subscribe({
           next: (detail) =>
             this.afterManagerAction(
@@ -849,6 +950,7 @@ export class RequestDetailComponent implements OnInit {
               url: attachment.url,
               name: attachment.fileName,
               code: this.finalDocCode().trim(),
+              attachmentId: attachment.id,
             }),
           error: (error) => this.failManagerAction(error, 'بارگذاری سند قضایی انجام نشد.'),
         });

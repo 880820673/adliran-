@@ -183,20 +183,26 @@
 
         @if (dispatchMode() === 'List') {
           <div class="dispatch__pick">
-            <label class="field__label" for="dispatchOffice">دفتر قضایی</label>
-            <select
-              id="dispatchOffice"
-              class="select"
-              [value]="selectedOfficeId() ?? ''"
-              (change)="onOfficePicked($any($event.target).value)"
-            >
-              <option value="">انتخاب دفتر…</option>
-              @for (office of offices(); track office.id) {
-                <option [value]="office.id">
-                  {{ office.name }}{{ office.cityName ? ' — ' + office.cityName : '' }}
-                </option>
-              }
-            </select>
+            @if (selectedOffice(); as office) {
+              <div class="dispatch__picked">
+                <app-icon name="check-circle" [size]="16" />
+                <span>
+                  دفتر انتخاب‌شده: <strong>{{ office.name }}</strong>
+                  @if (office.cityName) {
+                    <small class="dispatch__picked-city">{{ office.cityName }}</small>
+                  }
+                </span>
+                <button type="button" class="link-btn" (click)="openOfficePicker()">تغییر</button>
+              </div>
+            } @else {
+              <button type="button" class="btn btn--ghost btn--sm" (click)="openOfficePicker()">
+                <app-icon name="building" [size]="16" />
+                انتخاب دفتر از فهرست
+              </button>
+              <span class="field__hint">
+                فهرست دفاتر فعال به‌صورت درخت استان و شهر نمایش داده می‌شود.
+              </span>
+            }
           </div>
         }
 
@@ -1811,6 +1817,79 @@
             تأیید درخواست
           }
         </button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (officePickerOpen()) {
+  <div class="modal-backdrop" (click)="closeOfficePicker()">
+    <div class="modal office-picker" (click)="$event.stopPropagation()">
+      <div class="modal__head">
+        <div>
+          <h2 class="modal__title">انتخاب دفتر قضایی</h2>
+          <p class="modal__subtitle">
+            دفاتر فعال بر اساس استان و شهر مرتب شده‌اند؛ روی دفتر مورد نظر بزنید.
+          </p>
+        </div>
+        <button type="button" class="icon-btn" (click)="closeOfficePicker()" aria-label="بستن">
+          <app-icon name="x" [size]="16" />
+        </button>
+      </div>
+
+      <div class="office-picker__body">
+        <div class="office-picker__search">
+          <app-icon name="search" [size]="16" />
+          <input
+            class="input"
+            [value]="officeQuery()"
+            (input)="officeQuery.set($any($event.target).value)"
+            placeholder="جست‌وجوی دفتر، شهر یا شمارهٔ همراه"
+          />
+        </div>
+
+        @if (!officeTree().length) {
+          <p class="office-picker__empty">
+            دفتری با این مشخصات پیدا نشد. عبارت دیگری را امتحان کنید.
+          </p>
+        } @else {
+          <div class="office-tree">
+            @for (province of officeTree(); track province.name) {
+              <section class="office-tree__group">
+                <header class="office-tree__branch">
+                  <span class="office-tree__icon"><app-icon name="map-pin" [size]="15" /></span>
+                  <strong>{{ province.name }}</strong>
+                  <span class="office-tree__count">{{ province.count.toLocaleString('fa-IR') }} دفتر</span>
+                </header>
+
+                @for (city of province.cities; track city.name) {
+                  <div class="office-tree__city">
+                    <span class="office-tree__city-name">{{ city.name }}</span>
+                    <div class="office-tree__leaves">
+                      @for (office of city.offices; track office.id) {
+                        <button
+                          type="button"
+                          class="office-tree__leaf"
+                          [class.office-tree__leaf--active]="office.id === selectedOfficeId()"
+                          (click)="pickOffice(office.id)"
+                        >
+                          <span class="office-tree__dot"></span>
+                          <span class="office-tree__name">{{ office.name }}</span>
+                          @if (office.mobile) {
+                            <span class="office-tree__meta" dir="ltr">{{ office.mobile }}</span>
+                          }
+                          @if (office.id === selectedOfficeId()) {
+                            <app-icon name="check" [size]="14" />
+                          }
+                        </button>
+                      }
+                    </div>
+                  </div>
+                }
+              </section>
+            }
+          </div>
+        }
       </div>
     </div>
   </div>

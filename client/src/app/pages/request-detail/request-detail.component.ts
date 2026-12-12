@@ -49,9 +49,39 @@ export class RequestDetailComponent implements OnInit {
   readonly selectedOfficeId = signal<string | null>(null);
   readonly qrOpen = signal(false);
   readonly qrError = signal('');
+  readonly officePickerOpen = signal(false);
+  readonly officeQuery = signal('');
   readonly selectedOffice = computed(
     () => this.offices().find((office) => office.id === this.selectedOfficeId()) ?? null,
   );
+  /** دفاتر فعال به‌صورت درخت استان ← شهر ← دفتر برای انتخاب در مدال. */
+  readonly officeTree = computed(() => {
+    const term = this.officeQuery().trim();
+    const matches = this.offices().filter(
+      (office) =>
+        !term ||
+        office.name.includes(term) ||
+        (office.provinceName ?? '').includes(term) ||
+        (office.cityName ?? '').includes(term) ||
+        (office.mobile ?? '').includes(term),
+    );
+
+    const provinces = new Map<string, Map<string, OfficeOption[]>>();
+    for (const office of matches) {
+      const province = office.provinceName?.trim() || 'سایر استان‌ها';
+      const city = office.cityName?.trim() || 'بدون شهر';
+      if (!provinces.has(province)) provinces.set(province, new Map());
+      const cities = provinces.get(province)!;
+      if (!cities.has(city)) cities.set(city, []);
+      cities.get(city)!.push(office);
+    }
+
+    return Array.from(provinces, ([name, cities]) => ({
+      name,
+      count: Array.from(cities.values()).reduce((total, list) => total + list.length, 0),
+      cities: Array.from(cities, ([cityName, offices]) => ({ name: cityName, offices })),
+    }));
+  });
   private qrStream: MediaStream | null = null;
   readonly reviewNote = signal('');
   readonly activeTicket = signal<string | null>(null);
@@ -799,8 +829,19 @@ export class RequestDetailComponent implements OnInit {
     if (mode !== 'Auto') this.loadOffices();
   }
 
-  onOfficePicked(value: string) {
-    this.selectedOfficeId.set(value || null);
+  openOfficePicker() {
+    this.loadOffices();
+    this.officeQuery.set('');
+    this.officePickerOpen.set(true);
+  }
+
+  closeOfficePicker() {
+    this.officePickerOpen.set(false);
+  }
+
+  pickOffice(id: string) {
+    this.selectedOfficeId.set(id);
+    this.officePickerOpen.set(false);
   }
 
   clearOffice() {

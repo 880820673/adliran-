@@ -174,7 +174,6 @@ public class AuthService(
 
         var trimmedCode = code.Trim();
         var now = DateTime.UtcNow;
-        var usedBaleCode = false;
 
         if (user is not null)
         {
@@ -208,7 +207,6 @@ public class AuthService(
                 }
 
                 recentCode.UsedAt = now;
-                usedBaleCode = true;
                 await db.SaveChangesAsync(cancellationToken);
             }
             else if (!bale.AllowDemoCodes || trimmedCode != "123456")
@@ -231,16 +229,6 @@ public class AuthService(
             };
             db.Users.Add(user);
             await db.SaveChangesAsync(cancellationToken);
-        }
-
-        if (user.Role == UserRole.Admin)
-        {
-            throw AppErrors.BadRequest("ورود مدیر سامانه فقط با رمز عبور امکان‌پذیر است.");
-        }
-
-        if (user.Role == UserRole.OfficeManager && !usedBaleCode)
-        {
-            throw AppErrors.BadRequest("ورود مدیر دفتر با کد آزمایشی مجاز نیست؛ از رمز عبور یا دکمهٔ «ورود با بله» استفاده کنید.");
         }
 
         var token = jwt.CreateToken(user);

@@ -3129,6 +3129,11 @@
   color: var(--muted);
 }
 
+.qr-modal__fallback {
+  align-self: flex-start;
+  font-size: 10.5px;
+}
+
 .qr-modal__manual {
   display: flex;
   flex-direction: column;

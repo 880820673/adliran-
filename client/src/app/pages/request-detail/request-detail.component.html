@@ -1925,6 +1925,10 @@
           <p class="qr-modal__hint">در حال روشن کردن دوربین… اگر مرورگر اجازه خواست، «اجازه» را انتخاب کنید.</p>
         }
 
+        @if (qrHint()) {
+          <p class="qr-modal__hint">{{ qrHint() }}</p>
+        }
+
         @if (qrError()) {
           <p class="qr-modal__error">{{ qrError() }}</p>
           <button type="button" class="btn btn--ghost btn--sm" (click)="startQrCamera()">
@@ -1949,6 +1953,10 @@
             </button>
           </div>
         </div>
+
+        <button type="button" class="link-btn qr-modal__fallback" (click)="openListFromQr()">
+          دوربین در دسترس نیست؟ انتخاب از فهرست دفاتر
+        </button>
       </div>
     </div>
   </div>

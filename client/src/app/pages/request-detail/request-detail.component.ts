@@ -49,6 +49,7 @@ export class RequestDetailComponent implements OnInit {
   readonly selectedOfficeId = signal<string | null>(null);
   readonly qrOpen = signal(false);
   readonly qrError = signal('');
+  readonly qrHint = signal('');
   readonly qrStarting = signal(false);
   readonly qrVideo = viewChild<ElementRef<HTMLVideoElement>>('qrVideo');
   readonly officePickerOpen = signal(false);
@@ -907,6 +908,7 @@ export class RequestDetailComponent implements OnInit {
   async openQrScanner() {
     this.loadOffices();
     this.qrError.set('');
+    this.qrHint.set('');
     this.qrOpen.set(true);
     await this.startQrCamera();
   }
@@ -915,6 +917,7 @@ export class RequestDetailComponent implements OnInit {
     if (this.qrStarting()) return;
 
     this.qrError.set('');
+    this.qrHint.set('');
     this.qrStarting.set(true);
 
     const video = await this.waitForQrVideo();
@@ -931,6 +934,28 @@ export class RequestDetailComponent implements OnInit {
       return;
     }
 
+    const permission = await this.cameraPermission();
+    if (permission === 'denied') {
+      this.qrStarting.set(false);
+      this.qrError.set('دسترسی دوربین برای این سایت مسدود شده است. روی آیکن دوربین یا قفل کنار آدرس سایت بزنید، «دوربین» را روی «اجازه» بگذارید و صفحه را دوباره بارگذاری کنید.');
+      return;
+    }
+
+    const cameraCount = await this.cameraCount();
+    if (cameraCount === 0) {
+      this.qrStarting.set(false);
+      this.qrError.set('هیچ دوربینی روی این دستگاه شناسایی نشد. روشن بودن دوربین لپ‌تاپ و اجازهٔ دوربین در تنظیمات ویندوز را بررسی کنید.');
+      return;
+    }
+
+    this.qrHint.set('اگر مرورگر پنجرهٔ اجازهٔ دوربین نشان داد، «Allow / اجازه» را انتخاب کنید.');
+
+    const slowTimer = setTimeout(() => {
+      if (this.qrStarting()) {
+        this.qrHint.set('اگر پنجرهٔ اجازه را نمی‌بینید، از آیکن دوربین کنار آدرس سایت اجازه بدهید و دوباره تلاش کنید.');
+      }
+    }, 8000);
+
     const attempts: MediaStreamConstraints[] = [
       { video: { facingMode: { ideal: 'environment' } } },
       { video: true },
@@ -940,6 +965,7 @@ export class RequestDetailComponent implements OnInit {
     for (const constraints of attempts) {
       try {
         const stream = await navigator.mediaDevices.getUserMedia(constraints);
+        clearTimeout(slowTimer);
         if (!this.qrOpen()) {
           stream.getTracks().forEach((track) => track.stop());
           return;
@@ -948,6 +974,7 @@ export class RequestDetailComponent implements OnInit {
         video.srcObject = stream;
         await video.play().catch(() => undefined);
         this.qrStarting.set(false);
+        this.qrHint.set('');
         this.startQrLoop(video);
         return;
       } catch (error) {
@@ -956,14 +983,22 @@ export class RequestDetailComponent implements OnInit {
       }
     }
 
+    clearTimeout(slowTimer);
     this.qrStarting.set(false);
+    this.qrHint.set('');
     this.qrError.set(this.qrCameraError(lastError));
   }
 
   closeQrScanner() {
     this.qrOpen.set(false);
     this.qrStarting.set(false);
+    this.qrHint.set('');
     this.stopQrStream();
+  }
+
+  openListFromQr() {
+    this.closeQrScanner();
+    this.openListPicker();
   }
 
   private async waitForQrVideo(): Promise<HTMLVideoElement | null> {
@@ -978,6 +1013,24 @@ export class RequestDetailComponent implements OnInit {
   private stopQrStream() {
     this.qrStream?.getTracks().forEach((track) => track.stop());
     this.qrStream = null;
+  }
+
+  private async cameraPermission(): Promise<PermissionState | null> {
+    try {
+      const status = await navigator.permissions.query({ name: 'camera' as PermissionName });
+      return status.state;
+    } catch {
+      return null;
+    }
+  }
+
+  private async cameraCount(): Promise<number> {
+    try {
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      return devices.filter((device) => device.kind === 'videoinput').length;
+    } catch {
+      return -1;
+    }
   }
 
   private qrCameraError(error: unknown): string {

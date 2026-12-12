@@ -57,7 +57,7 @@ export class RequestDetailComponent implements OnInit {
   readonly selectedOffice = computed(
     () => this.offices().find((office) => office.id === this.selectedOfficeId()) ?? null,
   );
-  /** دفاتر فعال به‌صورت درخت استان ← شهر ← دفتر برای انتخاب در مدال. */
+  /** دفاتر فعال به‌صورت درخت استان ← دفتر برای انتخاب در مدال. */
   readonly officeTree = computed(() => {
     const term = this.officeQuery().trim();
     const matches = this.offices().filter(
@@ -69,20 +69,21 @@ export class RequestDetailComponent implements OnInit {
         (office.mobile ?? '').includes(term),
     );
 
-    const provinces = new Map<string, Map<string, OfficeOption[]>>();
+    const provinces = new Map<string, OfficeOption[]>();
     for (const office of matches) {
       const province = office.provinceName?.trim() || 'سایر استان‌ها';
-      const city = office.cityName?.trim() || 'بدون شهر';
-      if (!provinces.has(province)) provinces.set(province, new Map());
-      const cities = provinces.get(province)!;
-      if (!cities.has(city)) cities.set(city, []);
-      cities.get(city)!.push(office);
+      if (!provinces.has(province)) provinces.set(province, []);
+      provinces.get(province)!.push(office);
     }
 
-    return Array.from(provinces, ([name, cities]) => ({
+    return Array.from(provinces, ([name, offices]) => ({
       name,
-      count: Array.from(cities.values()).reduce((total, list) => total + list.length, 0),
-      cities: Array.from(cities, ([cityName, offices]) => ({ name: cityName, offices })),
+      count: offices.length,
+      offices: [...offices].sort(
+        (a, b) =>
+          (a.cityName ?? '').localeCompare(b.cityName ?? '', 'fa') ||
+          a.name.localeCompare(b.name, 'fa'),
+      ),
     }));
   });
   private qrStream: MediaStream | null = null;

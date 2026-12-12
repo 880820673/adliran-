@@ -1866,30 +1866,26 @@
                 </button>
 
                 @if (isProvinceOpen(province.name)) {
-                  @for (city of province.cities; track city.name) {
-                    <div class="office-tree__city">
-                      <span class="office-tree__city-name">{{ city.name }}</span>
-                      <div class="office-tree__leaves">
-                        @for (office of city.offices; track office.id) {
-                          <button
-                            type="button"
-                            class="office-tree__leaf"
-                            [class.office-tree__leaf--active]="office.id === selectedOfficeId()"
-                            (click)="pickOffice(office.id)"
-                          >
-                            <span class="office-tree__dot"></span>
-                            <span class="office-tree__name">{{ office.name }}</span>
-                            @if (office.mobile) {
-                              <span class="office-tree__meta" dir="ltr">{{ office.mobile }}</span>
-                            }
-                            @if (office.id === selectedOfficeId()) {
-                              <app-icon name="check" [size]="14" />
-                            }
-                          </button>
+                  <div class="office-tree__leaves">
+                    @for (office of province.offices; track office.id) {
+                      <button
+                        type="button"
+                        class="office-tree__leaf"
+                        [class.office-tree__leaf--active]="office.id === selectedOfficeId()"
+                        (click)="pickOffice(office.id)"
+                      >
+                        <span class="office-tree__city-chip">{{ office.cityName || 'بدون شهر' }}</span>
+                        <span class="office-tree__dot"></span>
+                        <span class="office-tree__name">{{ office.name }}</span>
+                        @if (office.mobile) {
+                          <span class="office-tree__meta" dir="ltr">{{ office.mobile }}</span>
                         }
-                      </div>
-                    </div>
-                  }
+                        @if (office.id === selectedOfficeId()) {
+                          <app-icon name="check" [size]="14" />
+                        }
+                      </button>
+                    }
+                  </div>
                 }
               </section>
             }

@@ -573,14 +573,24 @@ public class RequestService(IApplicationDbContext db, BaleNotificationService no
             targetOfficeName = $"{office.FirstName} {office.LastName}".Trim();
         }
 
+        var now = DateTime.UtcNow;
         entity.IsPaid = true;
-        entity.PaidAt = DateTime.UtcNow;
-        entity.SubmittedAt ??= DateTime.UtcNow;
+        entity.PaidAt = now;
+        entity.SubmittedAt ??= now;
         entity.Status = RequestStatus.AwaitingOffice;
         entity.CurrentStep = 6;
         entity.DispatchMode = mode;
         entity.TargetOfficeId = targetOfficeId;
-        entity.UpdatedAt = DateTime.UtcNow;
+        entity.UpdatedAt = now;
+
+        // وقتی شهروند دفتر مشخصی را انتخاب می‌کند، درخواست به‌جای استخر عمومی مستقیماً به کارتابل همان دفتر می‌رود.
+        if (targetOfficeId is Guid assignedOfficeId)
+        {
+            entity.OfficeId = assignedOfficeId;
+            entity.Status = RequestStatus.AcceptedByOffice;
+            entity.AcceptedAt = now;
+            entity.DueAt = now.AddHours(48);
+        }
 
         db.RequestEvents.Add(new RequestEvent
         {
@@ -588,14 +598,14 @@ public class RequestService(IApplicationDbContext db, BaleNotificationService no
             Title = "پرداخت هزینه خدمات",
             Description = targetOfficeName is null
                 ? $"مبلغ {entity.Amount:N0} تومان پرداخت و درخواست به‌صورت خودکار به دفاتر قضایی ارسال شد."
-                : $"مبلغ {entity.Amount:N0} تومان پرداخت و درخواست برای دفتر «{targetOfficeName}» ارسال شد.",
+                : $"مبلغ {entity.Amount:N0} تومان پرداخت و درخواست برای دفتر «{targetOfficeName}» ارسال و مستقیماً به کارتابل آن دفتر منتقل شد.",
             Actor = actorName
         });
 
         await db.SaveChangesAsync(cancellationToken);
         await notifications.NotifyCitizenRequestStatusAsync(
             entity.Id,
-            Labels.Status(RequestStatus.AwaitingOffice),
+            Labels.Status(entity.Status),
             null,
             cancellationToken);
         return await LoadDetailAsync(entity.Id, cancellationToken);

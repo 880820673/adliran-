@@ -44,3 +44,4 @@ backups/
 
 # ---------- Deployment source snapshots ----------
 backup/
+publish-new/

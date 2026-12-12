@@ -255,6 +255,9 @@ export interface RequestDetail {
   finalDocumentUrl?: string;
   finalDocumentName?: string;
   finalDocumentCode?: string;
+  sakhaTrackingCode?: string;
+  draftDocumentUrl?: string;
+  draftDocumentName?: string;
 }
 
 export interface RequestSignature {

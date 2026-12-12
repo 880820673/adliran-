@@ -218,7 +218,10 @@ public static class Mapping
             request.TargetOffice is null
                 ? null
                 : $"{request.TargetOffice.FirstName} {request.TargetOffice.LastName}".Trim(),
-            request.DispatchMode);
+            request.DispatchMode,
+            request.SakhaTrackingCode,
+            request.DraftDocumentUrl,
+            request.DraftDocumentName);
     }
 
     public static RequestSignatureDto ToDto(this RequestSignature signature) => new(

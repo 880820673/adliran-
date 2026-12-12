@@ -91,7 +91,6 @@ export class RequestDetailComponent implements OnInit {
     }));
   });
   private qrStream: MediaStream | null = null;
-  readonly reviewNote = signal('');
   readonly activeTicket = signal<string | null>(null);
   readonly replyBody = signal('');
   readonly replyFiles = signal<Attachment[]>([]);
@@ -110,7 +109,7 @@ export class RequestDetailComponent implements OnInit {
   readonly courtFeeCodeDraft = signal('');
   readonly courtFeeCodeSaving = signal(false);
   readonly busy = signal(false);
-  readonly managerModal = signal<'revision' | 'reject' | 'approve' | 'signature' | null>(null);
+  readonly managerModal = signal<'revision' | 'reject' | 'signature' | null>(null);
   readonly managerNote = signal('');
   readonly signatureCode = signal('');
   readonly signatureTarget = signal<RequestSignature | null>(null);
@@ -118,6 +117,12 @@ export class RequestDetailComponent implements OnInit {
   readonly finalDocFile = signal<File | null>(null);
   /** کد رهگیری سند قضایی صادرشده که مدیر دفتر ثبت می‌کند. */
   readonly finalDocCode = signal('');
+  /** فایل پیش‌نویس آماده‌شده در سخا. */
+  readonly draftFile = signal<File | null>(null);
+  readonly sakhaCode = signal('');
+  readonly sakhaPaymentCode = signal('');
+  readonly sakhaDescription = signal('');
+  readonly sakhaSaving = signal(false);
   readonly officeTickets = signal<OfficeTicketSummary[]>([]);
   readonly officeMode = this.router.url.startsWith('/office');
   readonly ticketCategories = [
@@ -178,9 +183,9 @@ export class RequestDetailComponent implements OnInit {
     switch (request.status) {
       case 'AwaitingOffice':
       case 'AcceptedByOffice':
-        return 'مدارک و متن درخواست را بررسی کنید و نتیجه را ثبت کنید.';
+        return 'مدارک و متن درخواست را بررسی کنید، اطلاعات را در سخا ثبت کنید و پیش‌نویس را برای پرداخت ارسال کنید.';
       case 'Revised':
-        return 'کاربر اصلاحات را ثبت کرده است؛ نتیجهٔ بازبینی را اعلام کنید.';
+        return 'کاربر اصلاحات را ثبت کرده است؛ نتیجهٔ بازبینی را اعلام کنید یا اطلاعات سخا را به‌روزرسانی کنید.';
       case 'AwaitingCourtFee':
         return 'شهروند پرداخت را انجام داده و شناسه را از طریق تیکت اعلام می‌کند؛ پس از بررسی، پرداخت را تأیید کنید.';
       case 'AwaitingSignature':
@@ -233,7 +238,7 @@ export class RequestDetailComponent implements OnInit {
     { n: 2, title: 'ضمائم', hint: 'فایل‌های پیوست و مدارک بارگذاری‌شده' },
     { n: 3, title: 'جزئیات و پیش‌نمایش', hint: 'سند ثبت‌شده و اطلاعات نهایی' },
     { n: 4, title: 'پرداخت جهت ارسال', hint: 'هزینه خدمات و ارسال به دفاتر قضایی' },
-    { n: 5, title: 'بررسی دفتر', hint: 'پذیرش و بررسی دفتر قضایی' },
+    { n: 5, title: 'بررسی دفتر', hint: 'بررسی سند، ثبت اطلاعات سخا و ارسال به پرداخت' },
     { n: 6, title: 'پرداخت هزینه دادرسی', hint: 'شناسه پرداخت در سامانه آپ' },
     { n: 7, title: 'امضا', hint: 'پیامک و مهلت ۲ دقیقه' },
     { n: 8, title: 'سند نهایی', hint: 'دریافت و دانلود سند' },
@@ -538,6 +543,10 @@ export class RequestDetailComponent implements OnInit {
       next: (request) => {
         this.request.set(request);
         this.courtFeeCodeDraft.set(request.courtFeePaymentCode ?? '');
+        this.sakhaCode.set(request.sakhaTrackingCode ?? '');
+        this.sakhaPaymentCode.set(request.courtFeePaymentCode ?? '');
+        this.sakhaDescription.set(request.reviewNote ?? '');
+        this.draftFile.set(null);
         this.dispatchMode.set(
           request.dispatchMode === 'List' || request.dispatchMode === 'Qr'
             ? request.dispatchMode
@@ -576,19 +585,11 @@ export class RequestDetailComponent implements OnInit {
     void this.router.navigate(['/office/tickets/new'], { queryParams: { requestId: id } });
   }
 
-  openManagerModal(kind: 'revision' | 'reject' | 'approve' | 'signature') {
+  openManagerModal(kind: 'revision' | 'reject' | 'signature') {
     this.managerNote.set('');
     this.signatureCode.set('');
     this.signatureTarget.set(null);
     this.resetFinalDocument();
-    if (kind === 'approve') {
-      const code = this.request()?.trackingCode ?? '';
-      this.managerNote.set(
-        `با سلام، درخواست شما تأیید شد. لطفاً هزینه دادرسی را در اپلیکیشن «آپ» پرداخت نمایید.` +
-          (code ? ` کد رهگیری درخواست: ${code}.` : '') +
-          ` پس از پرداخت، شناسه پرداخت را از طریق تیکت همین پرونده برای دفتر قضایی ارسال کنید.`,
-      );
-    }
     if (kind === 'signature') {
       const pending = this.pendingSignatures();
       if (pending.length === 1) {
@@ -604,6 +605,16 @@ export class RequestDetailComponent implements OnInit {
       }
     }
     this.managerModal.set(kind);
+  }
+
+  /** رفتن به مرحلهٔ بررسی دفتر برای ثبت اطلاعات سخا و ارسال به پرداخت. */
+  openSakhaReview() {
+    this.managerStage.set(5);
+    this.managerStepsOpen.set(false);
+    this.managerModal.set(null);
+    setTimeout(() => {
+      document.querySelector('.sakha-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 120);
   }
 
   openSignatureModal(signature: RequestSignature) {
@@ -646,6 +657,86 @@ export class RequestDetailComponent implements OnInit {
 
   removeFinalDoc() {
     this.finalDocFile.set(null);
+  }
+
+  onDraftSelected(event: Event) {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (file) this.acceptDraft(file);
+  }
+
+  onDraftDropped(event: DragEvent) {
+    event.preventDefault();
+    const file = event.dataTransfer?.files?.[0];
+    if (file) this.acceptDraft(file);
+  }
+
+  private acceptDraft(file: File) {
+    const extension = file.name.split('.').pop()?.toLowerCase() ?? '';
+    if (!['jpg', 'jpeg', 'png', 'pdf'].includes(extension)) {
+      this.toast.error('فقط فایل‌های JPG، PNG و PDF مجاز هستند.');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      this.toast.error('حجم فایل باید کمتر از ۵ مگابایت باشد.');
+      return;
+    }
+    this.draftFile.set(file);
+  }
+
+  removeDraft() {
+    this.draftFile.set(null);
+  }
+
+  /** ثبت اطلاعات سخا و ارسال درخواست به مرحلهٔ پرداخت هزینه دادرسی. */
+  submitSakhaReview() {
+    const request = this.request();
+    if (!request || this.sakhaSaving()) return;
+
+    const sakhaCode = this.sakhaCode().trim();
+    const paymentCode = this.sakhaPaymentCode().trim();
+    const description = this.sakhaDescription().trim();
+    if (!this.draftFile()) {
+      this.toast.error('بارگذاری فایل پیش‌نویس الزامی است.');
+      return;
+    }
+    if (!sakhaCode) {
+      this.toast.error('کد پیگیری سخا را وارد کنید.');
+      return;
+    }
+    if (!paymentCode) {
+      this.toast.error('شناسه پرداخت را وارد کنید.');
+      return;
+    }
+
+    this.sakhaSaving.set(true);
+    this.api.upload(this.draftFile()!, 'پیش‌نویس سخا').subscribe({
+      next: (attachment) => {
+        this.api
+          .review(request.id, true, description || undefined, {
+            sakhaTrackingCode: sakhaCode,
+            courtFeePaymentCode: paymentCode,
+            draftDocumentUrl: attachment.url,
+            draftDocumentName: attachment.fileName,
+          })
+          .subscribe({
+            next: (detail) => {
+              this.sakhaSaving.set(false);
+              this.draftFile.set(null);
+              this.afterManagerAction(detail, 'اطلاعات سخا ثبت و درخواست برای پرداخت هزینه دادرسی ارسال شد.');
+            },
+            error: (error) => {
+              this.sakhaSaving.set(false);
+              this.toast.error(error?.error?.message ?? 'ارسال به پرداخت انجام نشد.');
+            },
+          });
+      },
+      error: (error) => {
+        this.sakhaSaving.set(false);
+        this.toast.error(error?.error?.message ?? 'بارگذاری فایل پیش‌نویس انجام نشد.');
+      },
+    });
   }
 
   claim() {
@@ -731,12 +822,6 @@ export class RequestDetailComponent implements OnInit {
       } else {
         confirm();
       }
-    } else {
-      this.api.review(id, true, note).subscribe({
-        next: (detail) =>
-          this.afterManagerAction(detail, 'درخواست تأیید شد و برای پرداخت هزینه دادرسی ارسال شد.'),
-        error: (error) => this.failManagerAction(error, 'تأیید درخواست انجام نشد.'),
-      });
     }
   }
 
@@ -791,6 +876,9 @@ export class RequestDetailComponent implements OnInit {
     this.busy.set(false);
     this.request.set(detail);
     this.courtFeeCodeDraft.set(detail.courtFeePaymentCode ?? '');
+    this.sakhaCode.set(detail.sakhaTrackingCode ?? '');
+    this.sakhaPaymentCode.set(detail.courtFeePaymentCode ?? '');
+    this.sakhaDescription.set(detail.reviewNote ?? '');
     this.closeManagerModal();
     this.changed.emit(detail);
     this.loadOfficeTickets();
@@ -1142,26 +1230,6 @@ export class RequestDetailComponent implements OnInit {
     this.closeQrScanner();
     this.toast.success(`دفتر «${office.name}» انتخاب شد.`);
     return true;
-  }
-
-  review(approve: boolean) {
-    const request = this.request();
-    if (!request) return;
-    this.submitting.set(true);
-    this.api.review(request.id, approve, this.reviewNote() || undefined).subscribe({
-      next: (updated) => {
-        this.request.set(updated);
-        this.submitting.set(false);
-        this.changed.emit(updated);
-        this.toast.success(
-          approve ? 'درخواست تأیید شد و برای پرداخت هزینه دادرسی آماده شد.' : 'درخواست رد شد.',
-        );
-      },
-      error: (error) => {
-        this.submitting.set(false);
-        this.toast.error(error?.error?.message ?? 'ثبت نتیجه بررسی انجام نشد.');
-      },
-    });
   }
 
   backToEdit() {

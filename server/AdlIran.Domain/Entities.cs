@@ -119,6 +119,12 @@ public class Request
     public DateTime? PaidAt { get; set; }
     /// <summary>شناسه پرداخت هزینه دادرسی در سامانه آپ؛ توسط مدیر دفتر ثبت می‌شود.</summary>
     public string? CourtFeePaymentCode { get; set; }
+    /// <summary>کد رهگیری ثبت اطلاعات در سامانه سخا که مدیر دفتر هنگام بررسی وارد می‌کند.</summary>
+    public string? SakhaTrackingCode { get; set; }
+    /// <summary>نشانی فایل پیش‌نویس آماده‌شده در سخا.</summary>
+    public string? DraftDocumentUrl { get; set; }
+    /// <summary>نام فایل پیش‌نویس آماده‌شده در سخا.</summary>
+    public string? DraftDocumentName { get; set; }
     public DateTime? SubmittedAt { get; set; }
     public DateTime? ReviewedAt { get; set; }
     public string? ReviewNote { get; set; }

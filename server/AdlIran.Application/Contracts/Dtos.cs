@@ -177,7 +177,10 @@ public record RequestDetailDto(
     string? FinalDocumentCode,
     Guid? TargetOfficeId = null,
     string? TargetOfficeName = null,
-    string? DispatchMode = null);
+    string? DispatchMode = null,
+    string? SakhaTrackingCode = null,
+    string? DraftDocumentUrl = null,
+    string? DraftDocumentName = null);
 
 /// <summary>دفتر قضایی فعال برای انتخاب هنگام ارسال درخواست.</summary>
 public record OfficeOptionDto(
@@ -432,7 +435,13 @@ public record SaveContactDto(
     int? CityId,
     string? Address);
 
-public record ReviewDto(bool Approve, string? Note);
+public record ReviewDto(
+    bool Approve,
+    string? Note,
+    string? SakhaTrackingCode = null,
+    string? CourtFeePaymentCode = null,
+    string? DraftDocumentUrl = null,
+    string? DraftDocumentName = null);
 
 public record RevisionDto(string Note);
 

@@ -221,8 +221,22 @@ export class ApiService {
     return this.http.get<RequestSummary[]>(`${API_BASE}/cartable`);
   }
 
-  review(requestId: string, approve: boolean, note?: string) {
-    return this.http.post<RequestDetail>(`${API_BASE}/cartable/${requestId}/review`, { approve, note });
+  review(
+    requestId: string,
+    approve: boolean,
+    note?: string,
+    sakha?: {
+      sakhaTrackingCode?: string | null;
+      courtFeePaymentCode?: string | null;
+      draftDocumentUrl?: string | null;
+      draftDocumentName?: string | null;
+    },
+  ) {
+    return this.http.post<RequestDetail>(`${API_BASE}/cartable/${requestId}/review`, {
+      approve,
+      note,
+      ...sakha,
+    });
   }
 
   resubmit(requestId: string) {

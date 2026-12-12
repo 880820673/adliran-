@@ -56,6 +56,25 @@ public class CartableService(IApplicationDbContext db, BaleNotificationService n
             throw AppErrors.BadRequest("این درخواست برای دفتر دیگری ارسال شده است.");
         }
 
+        string? sakhaCode = null;
+        string? paymentCode = null;
+        string? draftUrl = null;
+        string? draftName = null;
+        if (request.Approve)
+        {
+            sakhaCode = request.SakhaTrackingCode?.Trim();
+            paymentCode = request.CourtFeePaymentCode?.Trim();
+            draftUrl = request.DraftDocumentUrl?.Trim();
+            draftName = string.IsNullOrWhiteSpace(request.DraftDocumentName) ? null : request.DraftDocumentName.Trim();
+
+            if (string.IsNullOrWhiteSpace(sakhaCode) ||
+                string.IsNullOrWhiteSpace(paymentCode) ||
+                string.IsNullOrWhiteSpace(draftUrl))
+            {
+                throw AppErrors.BadRequest("برای ارسال به پرداخت، بارگذاری فایل پیش‌نویس، کد پیگیری سخا و شناسه پرداخت الزامی است.");
+            }
+        }
+
         entity.ReviewedAt = DateTime.UtcNow;
         entity.UpdatedAt = DateTime.UtcNow;
         entity.ReviewNote = request.Note;
@@ -65,13 +84,19 @@ public class CartableService(IApplicationDbContext db, BaleNotificationService n
 
         if (request.Approve)
         {
+            entity.SakhaTrackingCode = sakhaCode;
+            entity.CourtFeePaymentCode = paymentCode;
+            entity.DraftDocumentUrl = draftUrl;
+            entity.DraftDocumentName = draftName;
             entity.Status = RequestStatus.AwaitingCourtFee;
             entity.CurrentStep = 7;
             db.RequestEvents.Add(new RequestEvent
             {
                 RequestId = entity.Id,
                 Title = "تأیید در دفتر قضایی",
-                Description = string.IsNullOrWhiteSpace(request.Note) ? "درخواست توسط مدیر دفتر تأیید شد و برای پرداخت هزینه دادرسی آماده است." : request.Note,
+                Description = string.IsNullOrWhiteSpace(request.Note)
+                    ? $"اطلاعات در سخا ثبت و پیش‌نویس آماده شد؛ کد پیگیری سخا: {sakhaCode}. درخواست برای پرداخت هزینه دادرسی آماده است."
+                    : request.Note,
                 Actor = actorName
             });
         }

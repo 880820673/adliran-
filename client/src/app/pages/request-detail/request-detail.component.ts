@@ -123,6 +123,7 @@ export class RequestDetailComponent implements OnInit {
   readonly sakhaPaymentCode = signal('');
   readonly sakhaDescription = signal('');
   readonly sakhaSaving = signal(false);
+  readonly sakhaModalOpen = signal(false);
   readonly officeTickets = signal<OfficeTicketSummary[]>([]);
   readonly officeMode = this.router.url.startsWith('/office');
   readonly ticketCategories = [
@@ -607,14 +608,21 @@ export class RequestDetailComponent implements OnInit {
     this.managerModal.set(kind);
   }
 
-  /** رفتن به مرحلهٔ بررسی دفتر برای ثبت اطلاعات سخا و ارسال به پرداخت. */
+  /** رفتن به مرحلهٔ بررسی دفتر و باز کردن مدال ثبت اطلاعات سخا. */
   openSakhaReview() {
     this.managerStage.set(5);
     this.managerStepsOpen.set(false);
     this.managerModal.set(null);
-    setTimeout(() => {
-      document.querySelector('.sakha-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }, 120);
+    this.openSakhaModal();
+  }
+
+  openSakhaModal() {
+    this.sakhaModalOpen.set(true);
+  }
+
+  closeSakhaModal() {
+    this.sakhaModalOpen.set(false);
+    this.draftFile.set(null);
   }
 
   openSignatureModal(signature: RequestSignature) {
@@ -724,6 +732,7 @@ export class RequestDetailComponent implements OnInit {
             next: (detail) => {
               this.sakhaSaving.set(false);
               this.draftFile.set(null);
+              this.sakhaModalOpen.set(false);
               this.afterManagerAction(detail, 'اطلاعات سخا ثبت و درخواست برای پرداخت هزینه دادرسی ارسال شد.');
             },
             error: (error) => {

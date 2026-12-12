@@ -3249,3 +3249,11 @@
   font-size: 11.5px;
   color: var(--muted);
 }
+
+.sakha-modal {
+  width: min(580px, 100%);
+}
+
+.sakha-modal .sakha-form {
+  margin-top: 0;
+}

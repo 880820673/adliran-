@@ -1175,125 +1175,57 @@
                 <div class="sakha-card__head">
                   <div>
                     <h3>ثبت اطلاعات در سخا و آماده‌سازی پیش‌نویس</h3>
-                    <p>اطلاعات سند را در سخا وارد کنید؛ سپس فایل پیش‌نویس، کد پیگیری سخا و شناسه پرداخت را اینجا ثبت کنید.</p>
+                    <p>اطلاعات سند را در سخا وارد کنید؛ سپس فایل پیش‌نویس، کد پیگیری سخا و شناسه پرداخت را ثبت کنید.</p>
                   </div>
-                  <span class="chip chip--gold">
-                    <app-icon name="file-signature" [size]="12" />
-                    اقدام این مرحله
-                  </span>
+                  @if (canReview()) {
+                    <button type="button" class="btn btn--gold btn--sm" [disabled]="sakhaSaving()" (click)="openSakhaModal()">
+                      <app-icon name="file-signature" [size]="15" />
+                      @if (req.sakhaTrackingCode || req.draftDocumentUrl) {
+                        ویرایش اطلاعات سخا
+                      } @else {
+                        ثبت اطلاعات سخا
+                      }
+                    </button>
+                  } @else {
+                    <span class="chip chip--gold">
+                      <app-icon name="file-signature" [size]="12" />
+                      اقدام این مرحله
+                    </span>
+                  }
                 </div>
 
-                @if (canReview()) {
-                  <div class="sakha-form">
-                    <div class="sakha-field">
-                      <label class="field__label">فایل پیش‌نویس <span class="req">*</span></label>
-                      @if (draftFile(); as file) {
-                        <div class="final-doc-file">
-                          <app-icon name="paperclip" [size]="15" />
-                          <span class="final-doc-file__name">{{ file.name }}</span>
-                          <button type="button" class="action-btn action-btn--danger" (click)="removeDraft()" aria-label="حذف فایل">
-                            <app-icon name="x" [size]="14" />
-                          </button>
-                        </div>
-                      } @else {
-                        <label
-                          class="file-drop"
-                          (dragover)="$event.preventDefault()"
-                          (drop)="onDraftDropped($event)"
-                        >
-                          <input type="file" accept=".pdf,.jpg,.jpeg,.png" hidden (change)="onDraftSelected($event)" />
-                          <span class="file-drop__icon"><app-icon name="upload" [size]="22" /></span>
-                          <span class="file-drop__text">فایل‌ها را اینجا رها کنید یا برای انتخاب کلیک کنید</span>
-                        </label>
-                        <span class="field__hint">فقط PDF یا تصویر، حداکثر ۵ مگابایت.</span>
-                      }
+                <div class="info-grid sakha-summary">
+                  @if (req.draftDocumentUrl) {
+                    <div class="info-field">
+                      <small>فایل پیش‌نویس</small>
+                      <a class="file-chip" [href]="api.fileUrl(req.draftDocumentUrl)" target="_blank" rel="noopener">
+                        <app-icon name="paperclip" [size]="13" />
+                        {{ req.draftDocumentName || 'دانلود پیش‌نویس' }}
+                      </a>
                     </div>
-
-                    <div class="sakha-field">
-                      <label class="field__label">کد پیگیری سخا <span class="req">*</span></label>
-                      <input
-                        class="input"
-                        type="text"
-                        dir="ltr"
-                        [value]="sakhaCode()"
-                        (input)="sakhaCode.set($any($event.target).value)"
-                        placeholder="کد پیگیری ثبت در سامانه سخا"
-                      />
+                  }
+                  @if (req.sakhaTrackingCode) {
+                    <div class="info-field">
+                      <small>کد پیگیری سخا</small>
+                      <strong dir="ltr">{{ req.sakhaTrackingCode }}</strong>
                     </div>
-
-                    <div class="sakha-field">
-                      <label class="field__label">شناسه پرداخت <span class="req">*</span></label>
-                      <input
-                        class="input"
-                        type="text"
-                        dir="ltr"
-                        [value]="sakhaPaymentCode()"
-                        (input)="sakhaPaymentCode.set($any($event.target).value)"
-                        placeholder="شناسه پرداخت صادرشده در سامانه آپ"
-                      />
+                  }
+                  @if (req.courtFeePaymentCode) {
+                    <div class="info-field">
+                      <small>شناسه پرداخت</small>
+                      <strong dir="ltr">{{ req.courtFeePaymentCode }}</strong>
                     </div>
-
-                    <div class="sakha-field">
-                      <label class="field__label">توضیحات</label>
-                      <textarea
-                        class="textarea"
-                        rows="4"
-                        [value]="sakhaDescription()"
-                        (input)="sakhaDescription.set($any($event.target).value)"
-                        placeholder="توضیحات تکمیلی برای شهروند (اختیاری)"
-                      ></textarea>
+                  }
+                  @if (req.reviewNote) {
+                    <div class="info-field info-field--full">
+                      <small>توضیحات</small>
+                      <strong>{{ req.reviewNote }}</strong>
                     </div>
-
-                    <div class="sakha-actions">
-                      <button
-                        type="button"
-                        class="btn btn--gold btn--sm"
-                        [disabled]="sakhaSaving()"
-                        (click)="submitSakhaReview()"
-                      >
-                        @if (sakhaSaving()) {
-                          در حال ارسال...
-                        } @else {
-                          <app-icon name="send" [size]="15" />
-                          ارسال به پرداخت
-                        }
-                      </button>
-                    </div>
-                  </div>
-                } @else {
-                  <div class="info-grid sakha-summary">
-                    @if (req.draftDocumentUrl) {
-                      <div class="info-field">
-                        <small>فایل پیش‌نویس</small>
-                        <a class="file-chip" [href]="api.fileUrl(req.draftDocumentUrl)" target="_blank" rel="noopener">
-                          <app-icon name="paperclip" [size]="13" />
-                          {{ req.draftDocumentName || 'دانلود پیش‌نویس' }}
-                        </a>
-                      </div>
-                    }
-                    @if (req.sakhaTrackingCode) {
-                      <div class="info-field">
-                        <small>کد پیگیری سخا</small>
-                        <strong dir="ltr">{{ req.sakhaTrackingCode }}</strong>
-                      </div>
-                    }
-                    @if (req.courtFeePaymentCode) {
-                      <div class="info-field">
-                        <small>شناسه پرداخت</small>
-                        <strong dir="ltr">{{ req.courtFeePaymentCode }}</strong>
-                      </div>
-                    }
-                    @if (req.reviewNote) {
-                      <div class="info-field info-field--full">
-                        <small>توضیحات</small>
-                        <strong>{{ req.reviewNote }}</strong>
-                      </div>
-                    }
-                    @if (!req.draftDocumentUrl && !req.sakhaTrackingCode && !req.courtFeePaymentCode && !req.reviewNote) {
-                      <p class="sakha-empty">اطلاعات سخا برای این پرونده ثبت نشده است.</p>
-                    }
-                  </div>
-                }
+                  }
+                  @if (!req.draftDocumentUrl && !req.sakhaTrackingCode && !req.courtFeePaymentCode && !req.reviewNote) {
+                    <p class="sakha-empty">اطلاعات سخا برای این پرونده ثبت نشده است.</p>
+                  }
+                </div>
               </div>
             }
 
@@ -1932,6 +1864,102 @@
             } @else {
               تأیید امضا و اعلام رمز
             }
+          }
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (sakhaModalOpen()) {
+  <div class="modal-backdrop" (click)="closeSakhaModal()">
+    <div class="modal sakha-modal" (click)="$event.stopPropagation()">
+      <div class="modal__head">
+        <div>
+          <h3 class="modal__title">ثبت اطلاعات در سخا و آماده‌سازی پیش‌نویس</h3>
+          <p class="modal__subtitle">
+            اطلاعات سند را در سخا وارد کنید؛ سپس فایل پیش‌نویس، کد پیگیری سخا و شناسه پرداخت را اینجا ثبت کنید.
+          </p>
+        </div>
+        <button type="button" class="modal__close" (click)="closeSakhaModal()" aria-label="بستن">
+          <app-icon name="x" [size]="18" />
+        </button>
+      </div>
+
+      <div class="manager-modal__body sakha-form">
+        <div class="sakha-field">
+          <label class="field__label">فایل پیش‌نویس <span class="req">*</span></label>
+          @if (draftFile(); as file) {
+            <div class="final-doc-file">
+              <app-icon name="paperclip" [size]="15" />
+              <span class="final-doc-file__name">{{ file.name }}</span>
+              <button type="button" class="action-btn action-btn--danger" (click)="removeDraft()" aria-label="حذف فایل">
+                <app-icon name="x" [size]="14" />
+              </button>
+            </div>
+          } @else {
+            <label
+              class="file-drop"
+              (dragover)="$event.preventDefault()"
+              (drop)="onDraftDropped($event)"
+            >
+              <input type="file" accept=".pdf,.jpg,.jpeg,.png" hidden (change)="onDraftSelected($event)" />
+              <span class="file-drop__icon"><app-icon name="upload" [size]="22" /></span>
+              <span class="file-drop__text">فایل‌ها را اینجا رها کنید یا برای انتخاب کلیک کنید</span>
+            </label>
+            <span class="field__hint">فقط PDF یا تصویر، حداکثر ۵ مگابایت.</span>
+          }
+        </div>
+
+        <div class="sakha-field">
+          <label class="field__label">کد پیگیری سخا <span class="req">*</span></label>
+          <input
+            class="input"
+            type="text"
+            dir="ltr"
+            [value]="sakhaCode()"
+            (input)="sakhaCode.set($any($event.target).value)"
+            placeholder="کد پیگیری ثبت در سامانه سخا"
+          />
+        </div>
+
+        <div class="sakha-field">
+          <label class="field__label">شناسه پرداخت <span class="req">*</span></label>
+          <input
+            class="input"
+            type="text"
+            dir="ltr"
+            [value]="sakhaPaymentCode()"
+            (input)="sakhaPaymentCode.set($any($event.target).value)"
+            placeholder="شناسه پرداخت صادرشده در سامانه آپ"
+          />
+        </div>
+
+        <div class="sakha-field">
+          <label class="field__label">توضیحات</label>
+          <textarea
+            class="textarea"
+            rows="4"
+            [value]="sakhaDescription()"
+            (input)="sakhaDescription.set($any($event.target).value)"
+            placeholder="توضیحات تکمیلی برای شهروند (اختیاری)"
+          ></textarea>
+        </div>
+      </div>
+
+      <div class="modal__actions">
+        <button type="button" class="btn btn--ghost btn--sm" (click)="closeSakhaModal()">انصراف</button>
+        <button
+          type="button"
+          class="btn btn--gold btn--sm"
+          [disabled]="sakhaSaving()"
+          (click)="submitSakhaReview()"
+        >
+          @if (sakhaSaving()) {
+            در حال ارسال...
+          } @else {
+            <app-icon name="send" [size]="15" />
+            ارسال به پرداخت
           }
         </button>
       </div>

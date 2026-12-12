@@ -1848,7 +1848,9 @@
           />
         </div>
 
-        @if (!officeTree().length) {
+        @if (officesLoading()) {
+          <p class="office-picker__empty">در حال دریافت فهرست دفاتر…</p>
+        } @else if (!officeTree().length) {
           <p class="office-picker__empty">
             دفتری با این مشخصات پیدا نشد. عبارت دیگری را امتحان کنید.
           </p>

@@ -51,6 +51,7 @@ export class RequestDetailComponent implements OnInit {
   readonly qrError = signal('');
   readonly officePickerOpen = signal(false);
   readonly officeQuery = signal('');
+  readonly officesLoading = signal(false);
   readonly selectedOffice = computed(
     () => this.offices().find((office) => office.id === this.selectedOfficeId()) ?? null,
   );
@@ -849,10 +850,17 @@ export class RequestDetailComponent implements OnInit {
   }
 
   private loadOffices() {
-    if (this.offices().length) return;
+    if (this.offices().length || this.officesLoading()) return;
+    this.officesLoading.set(true);
     this.api.activeOffices().subscribe({
-      next: (list) => this.offices.set(list),
-      error: () => this.toast.error('دریافت فهرست دفاتر قضایی انجام نشد.'),
+      next: (list) => {
+        this.offices.set(list);
+        this.officesLoading.set(false);
+      },
+      error: () => {
+        this.officesLoading.set(false);
+        this.toast.error('دریافت فهرست دفاتر قضایی انجام نشد.');
+      },
     });
   }
 

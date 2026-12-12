@@ -2889,8 +2889,13 @@
   gap: 12px;
 }
 
+.office-picker .modal__head {
+  flex: 0 0 auto;
+}
+
 .office-picker__search {
   display: flex;
+  flex: 0 0 auto;
   align-items: center;
   gap: 8px;
   padding: 0 12px;
@@ -2924,12 +2929,13 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  max-height: min(56vh, 420px);
+  max-height: min(62vh, 540px);
   overflow-y: auto;
   padding-inline-end: 2px;
 }
 
 .office-tree__group {
+  flex: 0 0 auto;
   border: 1px solid var(--line);
   border-radius: 14px;
   background: var(--surface);
@@ -3058,6 +3064,23 @@
 .office-tree__meta {
   font-size: 9.5px;
   color: var(--muted);
+}
+
+@media (max-width: 560px) {
+  .office-tree__city {
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .office-tree__city-name {
+    flex: 0 0 auto;
+    padding-inline-start: 14px;
+    line-height: 1.6;
+  }
+
+  .office-tree__city-name::before {
+    top: 6px;
+  }
 }
 
 .qr-modal {

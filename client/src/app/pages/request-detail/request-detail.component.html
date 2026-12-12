@@ -258,10 +258,9 @@
                 <p>
                   @if (req.courtFeePaymentCode) {
                     شناسه پرداخت هزینه دادرسی: <b dir="ltr">{{ req.courtFeePaymentCode }}</b> — آن را در سامانه آپ
-                    بپردازید و رسید را از طریق تیکت اعلام کنید.
+                    بپردازید؛ سپس دکمهٔ «پرداخت را انجام دادم» را بزنید تا تیکت برای مدیر دفتر ارسال شود.
                   } @else {
-                    پس از پرداخت در سامانه آپ، شناسه پرداخت را از طریق تیکت به مدیر دفتر اعلام کنید تا پرداخت تأیید
-                    شود.
+                    پس از پرداخت در سامانه آپ، دکمهٔ «پرداخت را انجام دادم» را بزنید تا تیکت برای مدیر دفتر ارسال شود.
                   }
                 </p>
               }
@@ -352,9 +351,20 @@
                 </button>
               }
               @case ('AwaitingCourtFee') {
-                <button type="button" class="btn btn--gold btn--sm" (click)="openTicketForm('payment')">
-                  <app-icon name="message" [size]="15" />
-                  اعلام پرداخت به مدیر دفتر
+                <button
+                  type="button"
+                  class="btn btn--gold btn--sm"
+                  [disabled]="paymentAnnouncing() || paymentAnnounced()"
+                  (click)="announceCourtFeePayment()"
+                >
+                  <app-icon name="check-circle" [size]="15" />
+                  @if (paymentAnnouncing()) {
+                    در حال ارسال...
+                  } @else if (paymentAnnounced()) {
+                    پرداخت اعلام شده است
+                  } @else {
+                    پرداخت را انجام دادم
+                  }
                 </button>
               }
               @case ('AwaitingSignature') {
@@ -491,7 +501,7 @@
         <ol class="stage-guide__steps">
           <li>سامانه قوه قضاییه پس از تأیید دفتر، مبلغ هزینه دادرسی و یک <strong>شناسه پرداخت</strong> برای این پرونده صادر می‌کند.</li>
           <li>شناسه پرداخت را در <strong>سامانه آپ</strong> (درگاه پرداخت خدمات قضایی) وارد کنید؛ ریز هزینه‌ها همان‌جا نمایش داده می‌شود. سپس مبلغ را بپردازید.</li>
-          <li>شناسه پرداخت و تصویر رسید را از طریق <strong>تیکت</strong> برای مدیر دفتر بفرستید تا پرداخت تأیید شود.</li>
+          <li>پس از پرداخت، دکمهٔ <strong>«پرداخت را انجام دادم»</strong> را بزنید تا تیکت اعلام پرداخت به‌صورت خودکار برای مدیر دفتر ارسال شود.</li>
         </ol>
 
         <div class="stage-guide__foot">
@@ -499,9 +509,20 @@
             <app-icon name="info" [size]="14" />
             تا زمانی که پرداخت از سوی دفتر تأیید نشود، پرونده در همین مرحله باقی می‌ماند.
           </p>
-          <button type="button" class="btn btn--soft btn--sm" (click)="openTicketForm('payment')">
-            <app-icon name="message" [size]="14" />
-            ارسال شناسه پرداخت به مدیر دفتر
+          <button
+            type="button"
+            class="btn btn--gold btn--sm"
+            [disabled]="paymentAnnouncing() || paymentAnnounced()"
+            (click)="announceCourtFeePayment()"
+          >
+            <app-icon name="check-circle" [size]="14" />
+            @if (paymentAnnouncing()) {
+              در حال ارسال...
+            } @else if (paymentAnnounced()) {
+              پرداخت اعلام شده است
+            } @else {
+              پرداخت را انجام دادم
+            }
           </button>
         </div>
       </section>
@@ -1250,32 +1271,10 @@
                 </div>
 
                 @if (isManager()) {
-                  <div class="court-fee-code-form">
-                    <label class="ticket-compose__field">
-                      <span>شناسه پرداخت هزینه دادرسی</span>
-                      <input
-                        class="input"
-                        type="text"
-                        dir="ltr"
-                        [value]="courtFeeCodeDraft()"
-                        (input)="courtFeeCodeDraft.set($any($event.target).value)"
-                        placeholder="شناسه صادرشده در سامانه آپ"
-                      />
-                    </label>
-                    <button
-                      type="button"
-                      class="btn btn--soft btn--sm"
-                      [disabled]="courtFeeCodeSaving()"
-                      (click)="saveCourtFeeCode()"
-                    >
-                      @if (courtFeeCodeSaving()) {
-                        در حال ثبت...
-                      } @else {
-                        <app-icon name="send" [size]="14" />
-                        ثبت و ارسال در تیکت
-                      }
-                    </button>
-                  </div>
+                  <p class="manager-modal__hint">
+                    پرداخت هزینه دادرسی توسط شهروند در سامانه آپ انجام می‌شود. پس از ثبت تیکت «اعلام پرداخت هزینه دادرسی»
+                    توسط شهروند، پرداخت را بررسی و از نوار اقدام همین مرحله تأیید کنید.
+                  </p>
                 }
               </div>
             }

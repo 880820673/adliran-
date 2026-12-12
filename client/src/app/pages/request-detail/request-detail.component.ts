@@ -106,9 +106,8 @@ export class RequestDetailComponent implements OnInit {
   readonly ticketFiles = signal<Attachment[]>([]);
   readonly ticketUploading = signal(false);
   readonly ticketSending = signal(false);
-  readonly courtFeeCodeDraft = signal('');
-  readonly courtFeeCodeSaving = signal(false);
   readonly busy = signal(false);
+  readonly paymentAnnouncing = signal(false);
   readonly managerModal = signal<'revision' | 'reject' | 'signature' | null>(null);
   readonly managerNote = signal('');
   readonly signatureCode = signal('');
@@ -141,6 +140,12 @@ export class RequestDetailComponent implements OnInit {
     return status === 'Draft' || status === 'AwaitingPayment';
   });
   readonly tickets = computed(() => this.request()?.tickets ?? []);
+  /** شهروند پرداخت هزینه دادرسی را اعلام کرده است. */
+  readonly paymentAnnounced = computed(() =>
+    this.tickets().some(
+      (ticket) => ticket.category === 'تکمیل پرداخت' && ticket.subject === 'اعلام پرداخت هزینه دادرسی',
+    ),
+  );
   readonly newOfficeReplies = computed(() => this.tickets().filter((ticket) => ticket.hasNewOfficeReply).length);
   readonly ticketCount = computed(() =>
     this.isManager() ? this.officeTickets().length : this.tickets().length,
@@ -543,7 +548,6 @@ export class RequestDetailComponent implements OnInit {
     this.api.request(id).subscribe({
       next: (request) => {
         this.request.set(request);
-        this.courtFeeCodeDraft.set(request.courtFeePaymentCode ?? '');
         this.sakhaCode.set(request.sakhaTrackingCode ?? '');
         this.sakhaPaymentCode.set(request.courtFeePaymentCode ?? '');
         this.sakhaDescription.set(request.reviewNote ?? '');
@@ -845,30 +849,42 @@ export class RequestDetailComponent implements OnInit {
     });
   }
 
-  saveCourtFeeCode() {
-    const id = this.request()?.id;
-    const code = this.courtFeeCodeDraft().trim();
-    if (!id || this.courtFeeCodeSaving()) return;
-    if (!code) {
-      this.toast.error('شناسه پرداخت را وارد کنید.');
+  /** شهروند پرداخت هزینه دادرسی را اعلام می‌کند و تیکت برای مدیر دفتر ساخته می‌شود. */
+  announceCourtFeePayment() {
+    const request = this.request();
+    if (!request || this.paymentAnnouncing()) return;
+    if (this.paymentAnnounced()) {
+      this.toast.info('پرداخت شما قبلاً به مدیر دفتر اعلام شده است.');
       return;
     }
 
-    this.courtFeeCodeSaving.set(true);
-    this.api.setCourtFeePaymentCode(id, code).subscribe({
-      next: (detail) => {
-        this.courtFeeCodeSaving.set(false);
-        this.request.set(detail);
-        this.courtFeeCodeDraft.set(detail.courtFeePaymentCode ?? '');
-        this.changed.emit(detail);
-        this.loadOfficeTickets();
-        this.toast.success('شناسه پرداخت ثبت و از طریق تیکت برای شهروند ارسال شد.');
-      },
-      error: (error) => {
-        this.courtFeeCodeSaving.set(false);
-        this.toast.error(error?.error?.message ?? 'ثبت شناسه پرداخت انجام نشد.');
-      },
-    });
+    const paymentCode = request.courtFeePaymentCode?.trim() ?? '';
+    const description =
+      `پرداخت هزینه دادرسی پرونده ${request.trackingCode} انجام شد.` +
+      (paymentCode ? `\nشناسه پرداخت: ${paymentCode}` : '') +
+      '\nلطفاً پرداخت را بررسی و تأیید فرمایید.';
+
+    this.paymentAnnouncing.set(true);
+    this.api
+      .createRequestTicket(request.id, {
+        category: 'تکمیل پرداخت',
+        subject: 'اعلام پرداخت هزینه دادرسی',
+        description,
+        paymentCode: paymentCode || null,
+        attachmentIds: [],
+      })
+      .subscribe({
+        next: (updated) => {
+          this.paymentAnnouncing.set(false);
+          this.request.set(updated);
+          this.changed.emit(updated);
+          this.toast.success('پرداخت شما به مدیر دفتر اعلام شد و تیکت مربوطه ثبت گردید.');
+        },
+        error: (error) => {
+          this.paymentAnnouncing.set(false);
+          this.toast.error(error?.error?.message ?? 'ارسال تیکت اعلام پرداخت انجام نشد.');
+        },
+      });
   }
 
   archive() {
@@ -884,7 +900,6 @@ export class RequestDetailComponent implements OnInit {
   private afterManagerAction(detail: RequestDetail, message: string) {
     this.busy.set(false);
     this.request.set(detail);
-    this.courtFeeCodeDraft.set(detail.courtFeePaymentCode ?? '');
     this.sakhaCode.set(detail.sakhaTrackingCode ?? '');
     this.sakhaPaymentCode.set(detail.courtFeePaymentCode ?? '');
     this.sakhaDescription.set(detail.reviewNote ?? '');

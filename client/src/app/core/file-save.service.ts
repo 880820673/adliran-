@@ -17,7 +17,8 @@ export class FileSaveService {
 
   async save(url: string, fileName: string) {
     const picker = (window as any).showSaveFilePicker;
-    if (typeof picker === 'function') {
+    const canPick = typeof picker === 'function' && window.isSecureContext;
+    if (canPick) {
       try {
         const handle = await picker.call(window, this.options(fileName));
         const blob = await this.fetchBlob(url);
@@ -42,6 +43,11 @@ export class FileSaveService {
       link.click();
       link.remove();
       setTimeout(() => URL.revokeObjectURL(objectUrl), 10000);
+      if (!canPick) {
+        this.toast.info(
+          'این مرورگر پنجرهٔ انتخاب مسیر را در دسترس ندارد؛ فایل در پوشهٔ دانلود ذخیره شد.',
+        );
+      }
     } catch {
       window.open(url, '_blank', 'noopener');
     }

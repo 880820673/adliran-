@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using AdlIran.Application.Abstractions;
 using AdlIran.Application.Common;
 using AdlIran.Application.Contracts;
@@ -471,42 +471,6 @@ public class OfficeService(IApplicationDbContext db, BaleNotificationService not
         return await LoadDetailAsync(id, cancellationToken);
     }
 
-    public async Task<RequestDetailDto> ConfirmCourtFeeAsync(Guid id, bool isManager, Guid officeId, string? actorName, CancellationToken cancellationToken = default)
-    {
-        EnsureManager(isManager);
-
-        var entity = await db.Requests.FirstOrDefaultAsync(r => r.Id == id && r.OfficeId == officeId, cancellationToken);
-        if (entity is null)
-        {
-            throw AppErrors.NotFound();
-        }
-
-        if (entity.Status != RequestStatus.AwaitingCourtFee)
-        {
-            throw AppErrors.BadRequest("این درخواست در وضعیت انتظار پرداخت هزینه دادرسی نیست.");
-        }
-
-        entity.Status = RequestStatus.AwaitingSignature;
-        entity.CurrentStep = 8;
-        entity.UpdatedAt = DateTime.UtcNow;
-        db.RequestEvents.Add(new RequestEvent
-        {
-            RequestId = entity.Id,
-            Title = "تأیید پرداخت هزینه دادرسی",
-            Description = "مدیر دفتر پرداخت هزینه دادرسی را تأیید کرد و سند برای امضا آماده شد.",
-            Actor = actorName
-        });
-
-        await db.SaveChangesAsync(cancellationToken);
-        await GenerateSignaturesAsync(entity.Id, cancellationToken);
-        await notifications.NotifyCitizenRequestStatusAsync(
-            entity.Id,
-            Labels.Status(RequestStatus.AwaitingSignature),
-            null,
-            cancellationToken);
-        return await LoadDetailAsync(id, cancellationToken);
-    }
-
     public async Task<RequestDetailDto> ConfirmSignatureAsync(
         Guid id,
         Guid? signatureId,
@@ -693,117 +657,8 @@ public class OfficeService(IApplicationDbContext db, BaleNotificationService not
     /// ساخت فهرست امضاکنندگان بر اساس خواهان‌ها و وکیل/نماینده/قیم هر خواهان.
     /// اگر برای خواهان وکیل/نماینده/قیم تعیین شده باشد، همان شخص به‌جای خواهان امضا می‌کند.
     /// </summary>
-    private async Task GenerateSignaturesAsync(Guid requestId, CancellationToken cancellationToken)
-    {
-        if (await db.RequestSignatures.AnyAsync(s => s.RequestId == requestId, cancellationToken))
-        {
-            return;
-        }
-
-        var request = await db.Requests
-            .Include(r => r.Parties)
-            .Include(r => r.Agents).ThenInclude(a => a.Plaintiffs)
-            .Include(r => r.User)
-            .FirstOrDefaultAsync(r => r.Id == requestId, cancellationToken);
-        if (request is null)
-        {
-            return;
-        }
-
-        var plaintiffs = request.Parties
-            .Where(p => p.Role == RequestPartyRole.Plaintiff)
-            .OrderBy(p => p.SortOrder)
-            .ToList();
-
-        var rows = new List<RequestSignature>();
-        var agentGroups = new Dictionary<Guid, (RequestAgent Agent, List<string> Names)>();
-
-        if (plaintiffs.Count == 0)
-        {
-            rows.Add(new RequestSignature
-            {
-                RequestId = request.Id,
-                SignerName = FullName(request.User?.FirstName, request.User?.LastName, "درخواست‌دهنده"),
-                SignerRole = nameof(RequestPartyRole.Plaintiff),
-                SignerRoleLabel = "خواهان",
-                SortOrder = 0
-            });
-        }
-        else
-        {
-            var order = 0;
-            foreach (var plaintiff in plaintiffs)
-            {
-                var agent = FindAgentForPlaintiff(request.Agents, plaintiff);
-                if (agent is not null)
-                {
-                    if (!agentGroups.TryGetValue(agent.Id, out var group))
-                    {
-                        group = (agent, new List<string>());
-                        agentGroups[agent.Id] = group;
-                    }
-                    group.Names.Add(PartyName(plaintiff));
-                    continue;
-                }
-
-                rows.Add(new RequestSignature
-                {
-                    RequestId = request.Id,
-                    PartyId = plaintiff.Id,
-                    SignerName = PartyName(plaintiff),
-                    SignerRole = nameof(RequestPartyRole.Plaintiff),
-                    SignerRoleLabel = "خواهان",
-                    SortOrder = order++
-                });
-            }
-
-            foreach (var group in agentGroups.Values)
-            {
-                rows.Add(new RequestSignature
-                {
-                    RequestId = request.Id,
-                    AgentId = group.Agent.Id,
-                    SignerName = FullName(group.Agent.FirstName, group.Agent.LastName, AgentRoleLabel(group.Agent.Role)),
-                    SignerRole = group.Agent.Role.ToString(),
-                    SignerRoleLabel = AgentRoleLabel(group.Agent.Role),
-                    RepresentedNames = string.Join("، ", group.Names),
-                    SortOrder = order++
-                });
-            }
-        }
-
-        db.RequestSignatures.AddRange(rows);
-        await db.SaveChangesAsync(cancellationToken);
-    }
-
-    private static RequestAgent? FindAgentForPlaintiff(IEnumerable<RequestAgent> agents, RequestParty plaintiff)
-    {
-        var code = plaintiff.NationalCode;
-        return agents
-            .Where(a => a.ForAllPlaintiffs || (!string.IsNullOrWhiteSpace(code) && a.Plaintiffs.Any(p => p.NationalCode == code)))
-            .OrderBy(a => a.Role == RequestAgentRole.Lawyer ? 0 : a.Role == RequestAgentRole.Representative ? 1 : 2)
-            .ThenBy(a => a.SortOrder)
-            .FirstOrDefault();
-    }
-
-    private static string PartyName(RequestParty party) =>
-        party.Type == RequestPartyType.LegalIranian
-            ? (string.IsNullOrWhiteSpace(party.CompanyName) ? "شخص حقوقی" : party.CompanyName!)
-            : FullName(party.FirstName, party.LastName, "خواهان");
-
-    private static string FullName(string? firstName, string? lastName, string fallback)
-    {
-        var name = $"{firstName} {lastName}".Trim();
-        return string.IsNullOrWhiteSpace(name) ? fallback : name;
-    }
-
-    private static string AgentRoleLabel(RequestAgentRole role) => role switch
-    {
-        RequestAgentRole.Lawyer => "وکیل",
-        RequestAgentRole.Representative => "نماینده",
-        RequestAgentRole.Guardian => "قیم",
-        _ => "وکیل"
-    };
+    private Task GenerateSignaturesAsync(Guid requestId, CancellationToken cancellationToken) =>
+        SignaturePlanner.GenerateAsync(db, requestId, cancellationToken);
 
     public async Task<RequestDetailDto> ArchiveAsync(Guid id, bool isManager, Guid officeId, string? actorName, CancellationToken cancellationToken = default)
     {

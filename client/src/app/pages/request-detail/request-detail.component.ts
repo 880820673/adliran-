@@ -180,7 +180,7 @@ export class RequestDetailComponent implements OnInit {
       case 'Revised':
         return 'بازبینی پس از اصلاح';
       case 'AwaitingCourtFee':
-        return 'در انتظار تأیید پرداخت هزینه دادرسی';
+        return 'در انتظار پرداخت هزینه دادرسی توسط شهروند';
       case 'AwaitingSignature':
       case 'PaymentConfirmed':
         return 'در انتظار تأیید امضا';
@@ -210,7 +210,7 @@ export class RequestDetailComponent implements OnInit {
       case 'Revised':
         return 'کاربر اصلاحات را ثبت کرده است؛ نتیجهٔ بازبینی را اعلام کنید یا اطلاعات سخا را به‌روزرسانی کنید.';
       case 'AwaitingCourtFee':
-        return 'شهروند پرداخت را انجام داده و شناسه را از طریق تیکت اعلام می‌کند؛ پس از بررسی، پرداخت را تأیید کنید.';
+        return 'شهروند پرداخت هزینه دادرسی را انجام می‌دهد و با اعلام او پرونده خودکار به مرحلهٔ امضا می‌رود.';
       case 'AwaitingSignature':
       case 'PaymentConfirmed':
         return 'شهروند دریافت پیامک را از طریق تیکت اعلام می‌کند؛ حداکثر تا ۲ دقیقه امضا را تأیید کنید.';
@@ -235,7 +235,6 @@ export class RequestDetailComponent implements OnInit {
     const status = this.request()?.status;
     return status === 'AcceptedByOffice' || status === 'Revised';
   });
-  readonly canConfirmCourtFee = computed(() => this.request()?.status === 'AwaitingCourtFee');
   readonly canConfirmSignature = computed(() => {
     const status = this.request()?.status;
     return status === 'AwaitingSignature' || status === 'PaymentConfirmed';
@@ -859,17 +858,6 @@ export class RequestDetailComponent implements OnInit {
     }
   }
 
-  confirmCourtFee() {
-    const id = this.request()?.id;
-    if (!id || this.busy()) return;
-    this.busy.set(true);
-    this.api.confirmCourtFee(id).subscribe({
-      next: (detail) =>
-        this.afterManagerAction(detail, 'پرداخت هزینه دادرسی تأیید شد و سند آماده امضاست.'),
-      error: (error) => this.failManagerAction(error, 'تأیید پرداخت هزینه دادرسی انجام نشد.'),
-    });
-  }
-
   /** شروع پرداخت: اگر پیش‌نویس تأیید نشده باشد، ابتدا مدال تأیید باز می‌شود. */
   startPaymentFlow() {
     const request = this.request();
@@ -963,7 +951,7 @@ export class RequestDetailComponent implements OnInit {
       });
   }
 
-  /** شهروند پرداخت هزینه دادرسی را اعلام می‌کند و تیکت برای مدیر دفتر ساخته می‌شود. */
+  /** شهروند پرداخت هزینه دادرسی را اعلام می‌کند؛ تیکت ثبت و پرونده برای امضا آماده می‌شود. */
   announceCourtFeePayment() {
     const request = this.request();
     if (!request || this.paymentAnnouncing()) return;
@@ -972,37 +960,23 @@ export class RequestDetailComponent implements OnInit {
       return;
     }
     if (this.paymentAnnounced()) {
-      this.toast.info('پرداخت شما قبلاً به مدیر دفتر اعلام شده است.');
+      this.toast.info('پرداخت شما قبلاً اعلام شده است.');
       return;
     }
 
-    const paymentCode = request.courtFeePaymentCode?.trim() ?? '';
-    const description =
-      `پرداخت هزینه دادرسی پرونده ${request.trackingCode} انجام شد.` +
-      (paymentCode ? `\nشناسه پرداخت: ${paymentCode}` : '') +
-      '\nلطفاً پرداخت را بررسی و تأیید فرمایید.';
-
     this.paymentAnnouncing.set(true);
-    this.api
-      .createRequestTicket(request.id, {
-        category: 'تکمیل پرداخت',
-        subject: 'اعلام پرداخت هزینه دادرسی',
-        description,
-        paymentCode: paymentCode || null,
-        attachmentIds: [],
-      })
-      .subscribe({
-        next: (updated) => {
-          this.paymentAnnouncing.set(false);
-          this.request.set(updated);
-          this.changed.emit(updated);
-          this.toast.success('پرداخت شما به مدیر دفتر اعلام شد و تیکت مربوطه ثبت گردید.');
-        },
-        error: (error) => {
-          this.paymentAnnouncing.set(false);
-          this.toast.error(error?.error?.message ?? 'ارسال تیکت اعلام پرداخت انجام نشد.');
-        },
-      });
+    this.api.announceCourtFeePayment(request.id).subscribe({
+      next: (updated) => {
+        this.paymentAnnouncing.set(false);
+        this.request.set(updated);
+        this.changed.emit(updated);
+        this.toast.success('پرداخت شما ثبت شد و پرونده برای امضا آماده است.');
+      },
+      error: (error) => {
+        this.paymentAnnouncing.set(false);
+        this.toast.error(error?.error?.message ?? 'اعلام پرداخت انجام نشد.');
+      },
+    });
   }
 
   archive() {

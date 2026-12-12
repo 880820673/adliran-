@@ -258,9 +258,9 @@
                 <p>
                   @if (req.courtFeePaymentCode) {
                     شناسه پرداخت هزینه دادرسی: <b dir="ltr">{{ req.courtFeePaymentCode }}</b> — آن را در سامانه آپ
-                    بپردازید؛ سپس دکمهٔ «پرداخت را انجام دادم» را بزنید تا تیکت برای مدیر دفتر ارسال شود.
+                    بپردازید؛ سپس دکمهٔ «پرداخت را انجام دادم» را بزنید تا پرونده برای امضا آماده شود.
                   } @else {
-                    پس از پرداخت در سامانه آپ، دکمهٔ «پرداخت را انجام دادم» را بزنید تا تیکت برای مدیر دفتر ارسال شود.
+                    پس از پرداخت در سامانه آپ، دکمهٔ «پرداخت را انجام دادم» را بزنید تا پرونده برای امضا آماده شود.
                   }
                 </p>
               }
@@ -296,12 +296,6 @@
                 رد درخواست
               </button>
             }
-            @if (canConfirmCourtFee()) {
-              <button type="button" class="btn btn--gold btn--sm" [disabled]="busy()" (click)="confirmCourtFee()">
-                <app-icon name="check-circle" [size]="15" />
-                تأیید پرداخت هزینه دادرسی
-              </button>
-            }
             @if (canConfirmSignature()) {
               <button type="button" class="btn btn--gold btn--sm" [disabled]="busy()" (click)="openManagerModal('signature')">
                 <app-icon name="file-signature" [size]="15" />
@@ -318,7 +312,7 @@
                 آرشیو درخواست
               </button>
             }
-            @if (!canClaim() && !canReview() && !canConfirmCourtFee() && !canConfirmSignature() && !canArchive()) {
+            @if (!canClaim() && !canReview() && !canConfirmSignature() && !canArchive()) {
               <button type="button" class="btn btn--ghost btn--sm" [disabled]="busy()" (click)="reload()">
                 <app-icon name="refresh" [size]="15" />
                 بروزرسانی
@@ -1299,8 +1293,8 @@
 
                 @if (isManager()) {
                   <p class="manager-modal__hint">
-                    پرداخت هزینه دادرسی توسط شهروند در سامانه آپ انجام می‌شود. پس از ثبت تیکت «اعلام پرداخت هزینه دادرسی»
-                    توسط شهروند، پرداخت را بررسی و از نوار اقدام همین مرحله تأیید کنید.
+                    پرداخت هزینه دادرسی توسط شهروند در سامانه آپ انجام می‌شود. با اعلام پرداخت از سوی شهروند، پرونده
+                    خودکار به مرحلهٔ امضا می‌رود و نیازی به تأیید پرداخت از طرف دفتر نیست.
                   </p>
                 }
               </div>

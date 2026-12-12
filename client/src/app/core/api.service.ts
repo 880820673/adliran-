@@ -248,6 +248,10 @@ export class ApiService {
     return this.http.post<RequestDetail>(`${API_BASE}/requests/${requestId}/approve-draft`, {});
   }
 
+  announceCourtFeePayment(requestId: string) {
+    return this.http.post<RequestDetail>(`${API_BASE}/requests/${requestId}/announce-court-fee`, {});
+  }
+
   replyToTicket(requestId: string, ticketId: string, body: string, attachmentIds: string[] = []) {
     return this.http.post<RequestDetail>(`${API_BASE}/requests/${requestId}/tickets/${ticketId}/messages`, {
       body,
@@ -302,10 +306,6 @@ export class ApiService {
 
   confirmPayment(id: string) {
     return this.http.post<RequestDetail>(`${API_BASE}/office/requests/${id}/confirm-payment`, {});
-  }
-
-  confirmCourtFee(id: string) {
-    return this.http.post<RequestDetail>(`${API_BASE}/office/requests/${id}/confirm-court-fee`, {});
   }
 
   confirmSignature(

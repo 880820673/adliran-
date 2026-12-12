@@ -881,6 +881,62 @@ public class RequestService(IApplicationDbContext db, BaleNotificationService no
     }
 
     /// <summary>
+    /// شهروند انجام پرداخت هزینه دادرسی را اعلام می‌کند؛ تیکت ثبت و پرونده مستقیماً برای امضا آماده می‌شود.
+    /// </summary>
+    public async Task<RequestDetailDto> AnnounceCourtFeePaymentAsync(Guid id, Guid userId, string? actorName, CancellationToken cancellationToken = default)
+    {
+        var request = await db.Requests.FirstOrDefaultAsync(r => r.Id == id && r.UserId == userId, cancellationToken);
+        if (request is null)
+        {
+            throw AppErrors.NotFound();
+        }
+
+        if (request.Status != RequestStatus.AwaitingCourtFee)
+        {
+            throw AppErrors.BadRequest("این درخواست در مرحلهٔ پرداخت هزینه دادرسی نیست.");
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.DraftDocumentUrl) && request.DraftApprovedAt is null)
+        {
+            throw AppErrors.BadRequest("پیش از اعلام پرداخت، پیش‌نویس را تأیید کنید.");
+        }
+
+        var paymentCode = request.CourtFeePaymentCode?.Trim();
+        var description =
+            $"پرداخت هزینه دادرسی پرونده {request.TrackingCode} انجام شد." +
+            (string.IsNullOrEmpty(paymentCode) ? string.Empty : $"\nشناسه پرداخت: {paymentCode}");
+
+        await CreateTicketAsync(
+            id,
+            new CreateCitizenTicketDto("تکمیل پرداخت", "اعلام پرداخت هزینه دادرسی", description, paymentCode, []),
+            userId,
+            actorName,
+            cancellationToken);
+
+        request.Status = RequestStatus.AwaitingSignature;
+        request.CurrentStep = 8;
+        request.UpdatedAt = DateTime.UtcNow;
+        db.RequestEvents.Add(new RequestEvent
+        {
+            RequestId = request.Id,
+            Title = "اعلام پرداخت هزینه دادرسی",
+            Description = "شهروند پرداخت هزینه دادرسی را اعلام کرد و سند برای امضا آماده شد.",
+            Actor = actorName,
+            CreatedAt = DateTime.UtcNow
+        });
+
+        await db.SaveChangesAsync(cancellationToken);
+        await SignaturePlanner.GenerateAsync(db, request.Id, cancellationToken);
+        await notifications.NotifyCitizenRequestStatusAsync(
+            request.Id,
+            Labels.Status(RequestStatus.AwaitingSignature),
+            null,
+            cancellationToken);
+
+        return await LoadDetailAsync(id, cancellationToken);
+    }
+
+    /// <summary>
     /// تیکت‌هایی که آخرین پیامشان از دفتر است؛ همین‌ها در سامانه برای شهروند هشدار داده می‌شوند.
     /// </summary>
     public async Task<CitizenTicketAlertsDto> GetTicketAlertsAsync(Guid userId, CancellationToken cancellationToken = default)

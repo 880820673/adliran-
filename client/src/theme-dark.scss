@@ -65,6 +65,18 @@ html[data-theme='dark'] .card {
   border-color: #2a3641 !important;
 }
 
+html[data-theme='dark'] .image-modal__card {
+  background: #151e26 !important;
+}
+
+html[data-theme='dark'] .image-modal__head {
+  border-color: #2a3641 !important;
+}
+
+html[data-theme='dark'] .image-modal__body {
+  background: #0f171d !important;
+}
+
 html[data-theme='dark'] .rail {
   background: linear-gradient(180deg, #121b22, #0f171d) !important;
   border-color: #2a3641 !important;

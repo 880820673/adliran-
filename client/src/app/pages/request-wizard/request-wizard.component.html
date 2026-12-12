@@ -1102,8 +1102,23 @@
 
                   @for (slot of requiredDocSlots(); track slot.key) {
                     <div class="required-doc" [class.required-doc--done]="slot.attachment">
-                      <span class="required-doc__icon">
-                        <app-icon [name]="slot.attachment ? 'check' : 'file-text'" [size]="16" />
+                      <span
+                        class="required-doc__icon"
+                        [class.required-doc__icon--thumb]="isImageAttachment(slot.attachment)"
+                      >
+                        @if (isImageAttachment(slot.attachment)) {
+                          <button
+                            type="button"
+                            class="attachment-thumb"
+                            (click)="openImagePreview(slot.title, slot.attachment)"
+                            [attr.aria-label]="'مشاهده ' + slot.title"
+                            [attr.title]="'مشاهده ' + slot.title"
+                          >
+                            <img [src]="fileUrl(slot.attachment!.url)" [alt]="slot.title" />
+                          </button>
+                        } @else {
+                          <app-icon [name]="slot.attachment ? 'check' : 'file-text'" [size]="16" />
+                        }
                       </span>
                       <div class="required-doc__text">
                         <strong>{{ slot.title }}</strong>
@@ -1114,16 +1129,28 @@
                         }
                       </div>
                       @if (slot.attachment) {
-                        <a
-                          class="icon-btn"
-                          [href]="slot.attachment.url"
-                          target="_blank"
-                          rel="noopener"
-                          aria-label="مشاهده مدرک"
-                          title="مشاهده"
-                        >
-                          <app-icon name="eye" [size]="15" />
-                        </a>
+                        @if (isImageAttachment(slot.attachment)) {
+                          <button
+                            type="button"
+                            class="icon-btn"
+                            (click)="openImagePreview(slot.title, slot.attachment)"
+                            aria-label="مشاهده مدرک"
+                            title="مشاهده"
+                          >
+                            <app-icon name="eye" [size]="15" />
+                          </button>
+                        } @else {
+                          <a
+                            class="icon-btn"
+                            [href]="fileUrl(slot.attachment.url)"
+                            target="_blank"
+                            rel="noopener"
+                            aria-label="مشاهده مدرک"
+                            title="مشاهده"
+                          >
+                            <app-icon name="eye" [size]="15" />
+                          </a>
+                        }
                         <button
                           type="button"
                           class="icon-btn"
@@ -1166,21 +1193,50 @@
                   <div class="attachments">
                     @for (file of generalAttachments(); track file.id) {
                       <div class="attachment">
-                        <span class="attachment__icon"><app-icon name="paperclip" [size]="16" /></span>
+                        <span
+                          class="attachment__icon"
+                          [class.attachment__icon--thumb]="isImageAttachment(file)"
+                        >
+                          @if (isImageAttachment(file)) {
+                            <button
+                              type="button"
+                              class="attachment-thumb"
+                              (click)="openImagePreview(file.title || file.fileName, file)"
+                              [attr.aria-label]="'مشاهده ' + (file.title || file.fileName)"
+                              [attr.title]="'مشاهده ' + (file.title || file.fileName)"
+                            >
+                              <img [src]="fileUrl(file.url)" [alt]="file.title || file.fileName" />
+                            </button>
+                          } @else {
+                            <app-icon name="paperclip" [size]="16" />
+                          }
+                        </span>
                         <div class="attachment__text">
                           <strong>{{ file.title || file.fileName }}</strong>
                           <small>{{ file.fileName }} · {{ fileSize(file.size) }}</small>
                         </div>
-                        <a
-                          class="icon-btn"
-                          [href]="file.url"
-                          target="_blank"
-                          rel="noopener"
-                          aria-label="مشاهده ضمیمه"
-                          title="مشاهده"
-                        >
-                          <app-icon name="eye" [size]="15" />
-                        </a>
+                        @if (isImageAttachment(file)) {
+                          <button
+                            type="button"
+                            class="icon-btn"
+                            (click)="openImagePreview(file.title || file.fileName, file)"
+                            aria-label="مشاهده ضمیمه"
+                            title="مشاهده"
+                          >
+                            <app-icon name="eye" [size]="15" />
+                          </button>
+                        } @else {
+                          <a
+                            class="icon-btn"
+                            [href]="fileUrl(file.url)"
+                            target="_blank"
+                            rel="noopener"
+                            aria-label="مشاهده ضمیمه"
+                            title="مشاهده"
+                          >
+                            <app-icon name="eye" [size]="15" />
+                          </a>
+                        }
                         <button
                           type="button"
                           class="icon-btn"
@@ -1459,6 +1515,37 @@
         <button type="button" class="btn btn--gold" [disabled]="uploading()" (click)="submitAttachment()">
           {{ uploading() ? 'در حال بارگذاری...' : 'افزودن ضمیمه' }}
         </button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (imagePreview(); as image) {
+  <div class="image-modal" (click)="closeImagePreview()">
+    <div
+      class="image-modal__card"
+      role="dialog"
+      aria-modal="true"
+      [attr.aria-label]="image.title"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="image-modal__head">
+        <div class="image-modal__title">
+          <app-icon name="camera" [size]="16" />
+          <strong>{{ image.title }}</strong>
+        </div>
+        <div class="image-modal__actions">
+          <button type="button" class="image-modal__download" (click)="downloadPreview()">
+            <app-icon name="download" [size]="14" />
+            دانلود تصویر
+          </button>
+          <button type="button" class="icon-btn" (click)="closeImagePreview()" aria-label="بستن">
+            <app-icon name="x" [size]="18" />
+          </button>
+        </div>
+      </header>
+      <div class="image-modal__body">
+        <img [src]="image.url" [alt]="image.title" />
       </div>
     </div>
   </div>

@@ -496,6 +496,43 @@
   justify-content: center;
 }
 
+.attachment__icon--thumb,
+.required-doc__icon--thumb {
+  padding: 0;
+  background: transparent;
+  overflow: hidden;
+}
+
+.attachment-thumb {
+  display: block;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-2);
+  cursor: zoom-in;
+  transition:
+    border-color 0.16s var(--ease),
+    box-shadow 0.16s var(--ease);
+}
+
+.attachment-thumb:hover {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px rgba(14, 107, 98, 0.12);
+}
+
+.attachment-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.required-doc--done .required-doc__icon--thumb {
+  background: transparent;
+}
+
 .attachment__text {
   display: flex;
   flex-direction: column;

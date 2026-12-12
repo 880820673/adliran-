@@ -234,6 +234,7 @@ export class RequestWizardComponent implements OnInit {
   readonly attachmentModalOpen = signal(false);
   readonly attachmentTitle = signal('');
   readonly attachmentFileName = signal('');
+  readonly imagePreview = signal<{ title: string; url: string } | null>(null);
   private attachmentFile: File | null = null;
   readonly step1Submitted = signal(false);
   readonly step3Submitted = signal(false);
@@ -1581,6 +1582,34 @@ export class RequestWizardComponent implements OnInit {
 
   removeAttachment(id: string) {
     this.attachments.update((items) => items.filter((item) => item.id !== id));
+  }
+
+  isImageAttachment(file: Attachment | null | undefined): boolean {
+    if (!file) return false;
+    return (
+      (file.contentType ?? '').startsWith('image/') ||
+      /\.(jpe?g|png|webp|gif)$/i.test(file.fileName ?? '')
+    );
+  }
+
+  openImagePreview(title: string, file: Attachment | null | undefined) {
+    if (!file || !this.isImageAttachment(file)) return;
+    this.imagePreview.set({ title: title.trim() || file.fileName, url: this.api.fileUrl(file.url) });
+  }
+
+  closeImagePreview() {
+    this.imagePreview.set(null);
+  }
+
+  /** دانلود تصویر در پنجرهٔ جدید باز می‌شود تا کاربر آن را ذخیره کند. */
+  downloadPreview() {
+    const image = this.imagePreview();
+    if (!image) return;
+    window.open(image.url, '_blank', 'noopener');
+  }
+
+  fileUrl(url?: string | null) {
+    return this.api.fileUrl(url);
   }
 
   saveContent() {

@@ -185,7 +185,8 @@ public record OfficeOptionDto(
     string Name,
     string? ProvinceName,
     string? CityName,
-    string? Mobile);
+    string? Mobile,
+    string? OfficeCode = null);
 
 /// <summary>روش ارسال درخواست به دفاتر قضایی هنگام پرداخت.</summary>
 public record PayRequestDto(string? DispatchMode = null, Guid? OfficeId = null);

@@ -14,6 +14,7 @@ public class AdminService(
     BaleNotificationService notifications)
 {
     private static readonly Regex MobileRegex = new("^09\\d{9}$", RegexOptions.Compiled);
+    private static readonly Regex OfficeCodeRegex = new("^\\d{4}$", RegexOptions.Compiled);
 
     private static readonly string[] MonthNames =
     {
@@ -484,7 +485,8 @@ public class AdminService(
                     rate,
                     lastActivity,
                     office.ProvinceId,
-                    office.CityId);
+                    office.CityId,
+                    office.OfficeCode);
             })
             .ToList();
     }
@@ -517,6 +519,7 @@ public class AdminService(
         }
 
         await EnsureOfficeLocationAsync(input.ProvinceId, input.CityId, cancellationToken);
+        var officeCode = await NormalizeOfficeCodeAsync(input.OfficeCode, null, cancellationToken);
 
         var office = new User
         {
@@ -528,6 +531,7 @@ public class AdminService(
             Address = string.IsNullOrWhiteSpace(input.Address) ? null : input.Address.Trim(),
             ProvinceId = input.ProvinceId,
             CityId = input.CityId,
+            OfficeCode = officeCode,
             Role = UserRole.OfficeManager,
             IsProfileComplete = true,
             CreatedAt = DateTime.UtcNow
@@ -579,6 +583,7 @@ public class AdminService(
         }
 
         await EnsureOfficeLocationAsync(input.ProvinceId, input.CityId, cancellationToken);
+        var officeCode = await NormalizeOfficeCodeAsync(input.OfficeCode, id, cancellationToken);
 
         office.FirstName = input.FirstName.Trim();
         office.LastName = input.LastName.Trim();
@@ -587,6 +592,7 @@ public class AdminService(
         office.Address = string.IsNullOrWhiteSpace(input.Address) ? null : input.Address.Trim();
         office.ProvinceId = input.ProvinceId;
         office.CityId = input.CityId;
+        office.OfficeCode = officeCode;
 
         AddAudit(
             actorId,
@@ -600,6 +606,36 @@ public class AdminService(
 
         var offices = await GetOfficesAsync(null, cancellationToken);
         return offices.First(item => item.Id == id);
+    }
+
+    private async Task<string?> NormalizeOfficeCodeAsync(
+        string? code,
+        Guid? exceptOfficeId,
+        CancellationToken cancellationToken)
+    {
+        var normalized = NormalizeDigits(code ?? string.Empty).Trim();
+        if (normalized.Length == 0)
+        {
+            return null;
+        }
+
+        if (!OfficeCodeRegex.IsMatch(normalized))
+        {
+            throw AppErrors.BadRequest("کد دفتر باید ۴ رقم باشد.");
+        }
+
+        var duplicate = await db.Users.AnyAsync(
+            u => u.Role == UserRole.OfficeManager &&
+                 u.OfficeCode == normalized &&
+                 (exceptOfficeId == null || u.Id != exceptOfficeId),
+            cancellationToken);
+
+        if (duplicate)
+        {
+            throw AppErrors.BadRequest("این کد دفتر قبلاً برای دفتر دیگری ثبت شده است.");
+        }
+
+        return normalized;
     }
 
     private async Task EnsureOfficeLocationAsync(

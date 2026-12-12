@@ -52,6 +52,11 @@ BEGIN
     EXEC(N'ALTER TABLE [Users] ADD [BaleLinkedAt] datetime2 NULL');
 END
 
+IF COL_LENGTH(N'Users', N'OfficeCode') IS NULL
+BEGIN
+    EXEC(N'ALTER TABLE [Users] ADD [OfficeCode] nvarchar(16) NULL');
+END
+
 IF COL_LENGTH(N'Requests', N'TargetOfficeId') IS NULL
 BEGIN
     EXEC(N'ALTER TABLE [Requests] ADD [TargetOfficeId] uniqueidentifier NULL');

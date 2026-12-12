@@ -66,6 +66,7 @@ export class RequestDetailComponent implements OnInit {
         office.name.includes(term) ||
         (office.provinceName ?? '').includes(term) ||
         (office.cityName ?? '').includes(term) ||
+        (office.officeCode ?? '').includes(term) ||
         (office.mobile ?? '').includes(term),
     );
 
@@ -961,6 +962,7 @@ export class RequestDetailComponent implements OnInit {
     const office = this.offices().find(
       (item) =>
         (guid && item.id.toLowerCase() === guid.toLowerCase()) ||
+        (digits.length === 4 && !!item.officeCode && item.officeCode === digits) ||
         (digits.length >= 10 &&
           !!item.mobile &&
           item.mobile.replace(/\D/g, '') === digits),

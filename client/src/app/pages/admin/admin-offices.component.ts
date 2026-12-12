@@ -11,6 +11,7 @@ interface OfficeForm {
   mobile: string;
   password: string;
   nationalCode: string;
+  officeCode: string;
   address: string;
   provinceId: number | null;
   cityId: number | null;
@@ -38,6 +39,7 @@ export class AdminOfficesComponent implements OnInit {
     mobile: '',
     password: '',
     nationalCode: '',
+    officeCode: '',
     address: '',
     provinceId: null,
     cityId: null,
@@ -100,6 +102,7 @@ export class AdminOfficesComponent implements OnInit {
       mobile: office.mobile,
       password: '',
       nationalCode: office.nationalCode ?? '',
+      officeCode: office.officeCode ?? '',
       address: office.address ?? '',
       provinceId: office.provinceId ?? null,
       cityId: office.cityId ?? null,
@@ -116,6 +119,7 @@ export class AdminOfficesComponent implements OnInit {
       mobile: '',
       password: '',
       nationalCode: '',
+      officeCode: '',
       address: '',
       provinceId: null,
       cityId: null,
@@ -153,6 +157,11 @@ export class AdminOfficesComponent implements OnInit {
       return;
     }
 
+    if (form.officeCode.trim() && !/^\d{4}$/.test(form.officeCode.trim())) {
+      this.toast.error('کد دفتر باید ۴ رقم باشد.');
+      return;
+    }
+
     if (this.creating()) {
       if (!form.mobile.trim()) {
         this.toast.error('شماره همراه مدیر دفتر را وارد کنید.');
@@ -174,6 +183,7 @@ export class AdminOfficesComponent implements OnInit {
           address: form.address.trim() || undefined,
           provinceId: form.provinceId,
           cityId: form.cityId,
+          officeCode: form.officeCode.trim() || undefined,
         })
         .subscribe({
           next: (created) => {
@@ -203,6 +213,7 @@ export class AdminOfficesComponent implements OnInit {
         address: form.address.trim() || undefined,
         provinceId: form.provinceId,
         cityId: form.cityId,
+        officeCode: form.officeCode.trim() || undefined,
       })
       .subscribe({
         next: (updated) => {

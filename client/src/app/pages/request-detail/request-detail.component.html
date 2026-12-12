@@ -213,7 +213,7 @@
                 <app-icon name="qr" [size]="16" />
                 اسکن QR دفتر
               </button>
-              <span class="field__hint">QR باید شامل شناسه یا شمارهٔ همراه دفتر باشد.</span>
+              <span class="field__hint">QR باید شامل شناسه، کد دفتر یا شمارهٔ همراه دفتر باشد.</span>
             }
           </div>
         }
@@ -1875,6 +1875,9 @@
                         (click)="pickOffice(office.id)"
                       >
                         <span class="office-tree__city-chip">{{ office.cityName || 'بدون شهر' }}</span>
+                        @if (office.officeCode) {
+                          <span class="office-tree__code" dir="ltr">کد {{ office.officeCode }}</span>
+                        }
                         <span class="office-tree__dot"></span>
                         <span class="office-tree__name">{{ office.name }}</span>
                         @if (office.mobile) {
@@ -1926,7 +1929,7 @@
               class="input"
               #qrText
               dir="ltr"
-              placeholder="شناسه یا شمارهٔ همراه دفتر"
+              placeholder="شناسه، کد یا شمارهٔ همراه دفتر"
               (keyup.enter)="submitQrText(qrText.value)"
             />
             <button type="button" class="btn btn--ghost btn--sm" (click)="submitQrText(qrText.value)">

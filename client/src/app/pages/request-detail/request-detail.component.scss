@@ -3018,6 +3018,17 @@
   white-space: nowrap;
 }
 
+.office-tree__code {
+  flex: 0 0 auto;
+  padding: 2px 7px;
+  border-radius: 8px;
+  background: var(--primary-50);
+  font-size: 9.5px;
+  font-weight: 700;
+  color: var(--primary-700);
+  white-space: nowrap;
+}
+
 .office-tree__leaf {
   display: flex;
   align-items: center;

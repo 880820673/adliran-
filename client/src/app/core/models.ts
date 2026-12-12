@@ -409,6 +409,7 @@ export interface OfficeOption {
   provinceName?: string | null;
   cityName?: string | null;
   mobile?: string | null;
+  officeCode?: string | null;
 }
 
 export interface OfficeSummary {
@@ -595,6 +596,7 @@ export interface AdminOffice {
   managerName: string;
   mobile: string;
   nationalCode?: string;
+  officeCode?: string | null;
   provinceId?: number | null;
   cityId?: number | null;
   provinceName?: string;

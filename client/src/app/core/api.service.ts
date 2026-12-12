@@ -431,6 +431,7 @@ export class ApiService {
       address?: string;
       provinceId?: number | null;
       cityId?: number | null;
+      officeCode?: string | null;
     },
   ) {
     return this.http.put<AdminOffice>(`${API_BASE}/admin/offices/${id}`, payload);
@@ -445,6 +446,7 @@ export class ApiService {
     address?: string;
     provinceId?: number | null;
     cityId?: number | null;
+    officeCode?: string | null;
   }) {
     return this.http.post<AdminOffice>(`${API_BASE}/admin/offices`, payload);
   }

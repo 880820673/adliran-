@@ -51,9 +51,15 @@ public class OfficeService(IApplicationDbContext db, BaleNotificationService not
             t.Status != TicketStatus.Closed && t.LastAuthor == TicketAuthor.Citizen);
         var dueSoon = mine.Count(r => r.DueAt != null && r.DueAt <= now.AddHours(8));
 
+        var officeCode = await db.Users
+            .AsNoTracking()
+            .Where(u => u.Id == officeId)
+            .Select(u => u.OfficeCode)
+            .FirstOrDefaultAsync(cancellationToken);
+
         return new OfficeSummaryDto(
             "دفتر قضایی مرکزی",
-            OfficeCode,
+            string.IsNullOrWhiteSpace(officeCode) ? OfficeCode : officeCode!,
             poolCount,
             mine.Count,
             completedCount,
@@ -183,7 +189,8 @@ public class OfficeService(IApplicationDbContext db, BaleNotificationService not
                 $"{office.FirstName} {office.LastName}".Trim(),
                 office.Province?.Name,
                 office.City?.Name,
-                office.Mobile))
+                office.Mobile,
+                office.OfficeCode))
             .ToList();
     }
 

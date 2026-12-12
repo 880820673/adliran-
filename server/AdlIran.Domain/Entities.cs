@@ -22,6 +22,8 @@ public class User
     public UserRole Role { get; set; } = UserRole.Citizen;
     public string? BaleChatId { get; set; }
     public DateTime? BaleLinkedAt { get; set; }
+    /// <summary>کد چهاررقمی دفتر قضایی؛ فقط برای مدیران دفتر مقدار دارد.</summary>
+    public string? OfficeCode { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     public Province? Province { get; set; }

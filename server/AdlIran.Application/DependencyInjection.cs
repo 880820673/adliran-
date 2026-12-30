@@ -22,6 +22,7 @@ public static class DependencyInjection
         services.AddScoped<VerificationService>();
         services.AddScoped<RequestExpiryService>();
         services.AddScoped<UserDirectoryService>();
+        services.AddScoped<AdvisorService>();
 
         return services;
     }

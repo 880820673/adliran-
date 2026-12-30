@@ -259,6 +259,12 @@ export class RequestWizardComponent implements OnInit {
   readonly step2Selected = signal(false);
   readonly step3View = signal<'parties' | 'lawyer' | 'representative' | 'guardian' | 'content'>('content');
 
+  // انتخاب‌های گام اول: «خودم» همیشه تیک‌خورده و اجباری است؛ وکیل/نماینده/قیم یا سرپرست اختیاری‌اند
+  readonly applicantSelf = signal(true);
+  readonly applicantLawyer = signal(false);
+  readonly applicantRepresentative = signal(false);
+  readonly applicantGuardian = signal(false);
+
   // مرحلهٔ وکیل/نماینده/قیم
   readonly agents = signal<AgentDraft[]>([]);
   readonly agentModalOpen = signal(false);
@@ -627,17 +633,24 @@ export class RequestWizardComponent implements OnInit {
     this.plaintiffs().filter((p) => p.type === 'LegalIranian'),
   );
 
-  /** اگر خواهان حقوقی (یا نمایندهٔ ثبت‌شده) نباشد، مرحلهٔ نماینده کاملاً حذف می‌شود. */
-  readonly hasRepresentativeStep = computed(() => {
-    // اگر قبلاً نماینده‌ای ثبت شده باشد، مرحله پنهان نمی‌شود.
-    if (this.representativeAgents().length > 0) return true;
-    // اگر خود درخواست‌کننده با سمت «نماینده» ثبت شده باشد، مرحله لازم است.
-    if (this.request()?.applicantType === 'Representative') return true;
-    // اظهارنامه همیشه امکان ثبت نماینده را دارد.
-    if (this.kind() === 'Ekharnameh') return true;
-    // در غیر این صورت فقط وقتی صاحب درخواست شخص حقوقی باشد.
-    return this.legalPlaintiffs().length > 0;
-  });
+  /** هر مرحله فقط وقتی فعال است که گزینهٔ همان نقش تیک خورده باشد؛ «خودم» همیشه اجباری است. */
+  readonly lawyerStepEnabled = computed(() => this.applicantLawyer());
+
+  readonly representativeStepEnabled = computed(() => this.applicantRepresentative());
+
+  readonly guardianStepEnabled = computed(() => this.applicantGuardian());
+
+  /** نمایش مرحلهٔ نماینده هم‌جهت با انتخاب چک‌باکس «نماینده». */
+  readonly hasRepresentativeStep = computed(() => this.representativeStepEnabled());
+
+  private isStep3ViewEnabled(
+    view: 'parties' | 'lawyer' | 'representative' | 'guardian' | 'content',
+  ): boolean {
+    if (view === 'lawyer') return this.lawyerStepEnabled();
+    if (view === 'representative') return this.representativeStepEnabled();
+    if (view === 'guardian') return this.guardianStepEnabled();
+    return true;
+  }
 
   /** اتصال وکیل/نماینده/قیم به خواهان‌ها فقط وقتی معنا دارد که خواهانی وجود داشته باشد. */
   readonly agentLinkToPlaintiffs = computed(() => this.plaintiffs().length > 0);
@@ -998,6 +1011,7 @@ export class RequestWizardComponent implements OnInit {
         if (!this.plaintiffs().length) {
           this.seedPlaintiffs();
         }
+        this.restoreApplicantRoles(detail.id);
 
         this.claims.set(
           detail.claims.map((c) => ({
@@ -1024,10 +1038,11 @@ export class RequestWizardComponent implements OnInit {
 
         if (requestedStep === 3 && !this.focusAttachments()) {
           const s3 = this.route.snapshot.queryParamMap.get('s3');
-          if (s3 === 'parties' || s3 === 'lawyer' || s3 === 'representative' || s3 === 'guardian' || s3 === 'content') {
-            this.step3View.set(
-              s3 === 'representative' && !this.hasRepresentativeStep() ? 'guardian' : s3,
-            );
+          if (
+            (s3 === 'parties' || s3 === 'lawyer' || s3 === 'representative' || s3 === 'guardian' || s3 === 'content') &&
+            this.isStep3ViewEnabled(s3)
+          ) {
+            this.step3View.set(s3);
           } else if (this.step3HasPartyView() && !this.step3PartiesComplete()) {
             this.step3View.set('parties');
           } else {
@@ -1306,8 +1321,75 @@ export class RequestWizardComponent implements OnInit {
     this.attachments.set([]);
     this.lawyerDocName.set('');
     this.representativeDocName.set('');
+    this.applicantSelf.set(true);
+    this.applicantLawyer.set(false);
+    this.applicantRepresentative.set(false);
+    this.applicantGuardian.set(false);
     this.step1Submitted.set(false);
     this.step3Submitted.set(false);
+  }
+
+  /** تیک «خودم»: با خوردن تیک، گزینه‌های وکیل/نماینده/قیم یا سرپرست غیرفعال و پاک می‌شوند. */
+  onApplicantSelfChange(checked: boolean) {
+    this.applicantSelf.set(checked || true);
+    this.persistApplicantRoles();
+  }
+
+  /** تیک هر یک از گزینه‌های وکیل/نماینده/قیم یا سرپرست مرحلهٔ همان نقش را فعال یا غیرفعال می‌کند. */
+  toggleApplicantRole(role: 'lawyer' | 'representative' | 'guardian', checked: boolean) {
+    if (role === 'lawyer') this.applicantLawyer.set(checked);
+    else if (role === 'representative') this.applicantRepresentative.set(checked);
+    else this.applicantGuardian.set(checked);
+    this.persistApplicantRoles();
+  }
+
+  private applicantRolesKey(id: string | null): string {
+    return `adliran.wizard.roles.${id ?? 'new'}`;
+  }
+
+  private persistApplicantRoles(id: string | null = this.requestId()): void {
+    try {
+      localStorage.setItem(
+        this.applicantRolesKey(id),
+        JSON.stringify({
+          self: this.applicantSelf(),
+          lawyer: this.applicantLawyer(),
+          representative: this.applicantRepresentative(),
+          guardian: this.applicantGuardian(),
+        }),
+      );
+    } catch {
+      // نادیده گرفتن خطای دسترسی به حافظهٔ مرورگر
+    }
+  }
+
+  private restoreApplicantRoles(id: string): void {
+    let stored: { self?: boolean; lawyer?: boolean; representative?: boolean; guardian?: boolean } | null =
+      null;
+    try {
+      const raw = localStorage.getItem(this.applicantRolesKey(id));
+      if (raw) stored = JSON.parse(raw);
+    } catch {
+      stored = null;
+    }
+
+    const fromAgents = {
+      lawyer: this.lawyerAgents().length > 0,
+      representative: this.representativeAgents().length > 0,
+      guardian: this.guardianAgents().length > 0,
+    };
+    const roles = stored
+      ? {
+          lawyer: !!stored.lawyer,
+          representative: !!stored.representative,
+          guardian: !!stored.guardian,
+        }
+      : fromAgents;
+    const hasRole = roles.lawyer || roles.representative || roles.guardian;
+    this.applicantSelf.set(true);
+    this.applicantLawyer.set(hasRole && roles.lawyer);
+    this.applicantRepresentative.set(hasRole && roles.representative);
+    this.applicantGuardian.set(hasRole && roles.guardian);
   }
 
   submitStepOne() {
@@ -1320,6 +1402,16 @@ export class RequestWizardComponent implements OnInit {
 
     if (this.kind() === 'Shekvaieh' && !this.complaintSubjects().length) {
       this.toast.error('حداقل یک موضوع شکایت اضافه کنید.');
+      return;
+    }
+
+    if (this.kind() === 'Dadkhast' && !this.claims().length) {
+      this.toast.error('حداقل یک خواسته برای دادخواست اضافه کنید.');
+      return;
+    }
+
+    if (this.kind() === 'Layeh' && !this.subjects().length) {
+      this.toast.error('حداقل یک موضوع برای لایحه انتخاب کنید.');
       return;
     }
 
@@ -1360,6 +1452,7 @@ export class RequestWizardComponent implements OnInit {
           this.requestId.set(detail.id);
           this.request.set(detail);
           this.kind.set(detail.kind);
+          this.persistApplicantRoles(detail.id);
           // موضوع‌های انتخاب‌شده در گام اول به شناسهٔ درخواست جدید منتقل می‌شوند.
           const pending = this.restoreSubjects(null);
           if (pending.length) {
@@ -1665,8 +1758,11 @@ export class RequestWizardComponent implements OnInit {
   }
 
   private validateStepThree(): boolean {
-    if (this.kind() === 'Ekharnameh' && !this.subjects().length) {
-      this.toast.error('حداقل یک موضوع برای اظهارنامه انتخاب کنید.');
+    if (!this.validatePartiesAndClaims()) {
+      return false;
+    }
+
+    if (!this.validateRequiredAgentsBefore('content')) {
       return false;
     }
 
@@ -1693,6 +1789,8 @@ export class RequestWizardComponent implements OnInit {
   saveStepThreeParties() {
     const id = this.requestId();
     if (!id) return;
+
+    if (!this.validatePartiesAndClaims()) return;
 
     const plaintiffParties: SaveParty[] = this.plaintiffs().map((p) => ({
       role: 'Plaintiff',
@@ -1745,7 +1843,7 @@ export class RequestWizardComponent implements OnInit {
     this.api.saveDetails(id, details).subscribe({
       next: () => {
         this.saving.set(false);
-        this.step3View.set('lawyer');
+        this.step3View.set(this.nextStep3ViewAfter('parties'));
         this.focusAttachments.set(false);
       },
       error: (error) => {
@@ -1756,26 +1854,82 @@ export class RequestWizardComponent implements OnInit {
   }
 
   saveLawyerStep() {
+    if (!this.validateRequiredAgentsBefore('representative')) return;
     this.persistAgents(() => {
-      this.step3View.set(this.hasRepresentativeStep() ? 'representative' : 'guardian');
+      this.step3View.set(this.nextStep3ViewAfter('lawyer'));
     });
   }
 
   saveRepresentativeStep() {
+    if (!this.validateRequiredAgentsBefore('guardian')) return;
     this.persistAgents(() => {
-      this.step3View.set('guardian');
+      this.step3View.set(this.nextStep3ViewAfter('representative'));
     });
   }
 
   saveGuardianStep() {
+    if (!this.validateRequiredAgentsBefore('content')) return;
     this.persistAgents(() => {
-      this.step3View.set('content');
+      this.step3View.set(this.nextStep3ViewAfter('guardian'));
     });
+  }
+
+  /** پیش از عبور از این مرحله، شروط وابسته به نوع سند باید کامل باشند. */
+  private validatePartiesAndClaims(): boolean {
+    if (this.kind() === 'Dadkhast' && !this.claims().length) {
+      this.toast.error('حداقل یک خواسته برای دادخواست اضافه کنید.');
+      return false;
+    }
+    if (this.kind() === 'Shekvaieh' && !this.complaintSubjects().length) {
+      this.toast.error('حداقل یک موضوع شکایت اضافه کنید.');
+      return false;
+    }
+    if (this.kind() === 'Ekharnameh' && !this.subjects().length) {
+      this.toast.error('حداقل یک موضوع برای اظهارنامه انتخاب کنید.');
+      return false;
+    }
+    if (this.kind() === 'Layeh' && !this.subjects().length) {
+      this.toast.error('حداقل یک موضوع برای لایحه انتخاب کنید.');
+      return false;
+    }
+    if (this.kind() === 'Layeh' && !this.step3PartiesComplete()) {
+      this.toast.error('شماره پرونده/بایگانی و مرجع قضایی پرونده را تکمیل کنید.');
+      return false;
+    }
+    if (this.kindHasParties() && !this.defendantParties().length) {
+      this.toast.error(`حداقل یک ${this.defendantSingular()} ثبت کنید.`);
+      return false;
+    }
+    return true;
+  }
+
+  /** هر نقشی که تیک خورده باید حداقل یک شخص ثبت‌شده داشته باشد. */
+  private validateRequiredAgentsBefore(
+    view: 'lawyer' | 'representative' | 'guardian' | 'content',
+  ): boolean {
+    if (view !== 'lawyer' && this.applicantLawyer() && !this.lawyerAgents().length) {
+      this.toast.error('چون گزینهٔ «وکیل» تیک خورده، حداقل یک وکیل ثبت کنید.');
+      return false;
+    }
+    if (
+      (view === 'guardian' || view === 'content') &&
+      this.applicantRepresentative() &&
+      !this.representativeAgents().length
+    ) {
+      this.toast.error('چون گزینهٔ «نماینده» تیک خورده، حداقل یک نماینده ثبت کنید.');
+      return false;
+    }
+    if (view === 'content' && this.applicantGuardian() && !this.guardianAgents().length) {
+      this.toast.error('چون گزینهٔ «قیم یا سرپرست» تیک خورده، حداقل یک قیم یا سرپرست ثبت کنید.');
+      return false;
+    }
+    return true;
   }
 
   private persistAgents(onSuccess: () => void) {
     const id = this.requestId();
     if (!id) return;
+    if (!this.validatePartiesAndClaims()) return;
 
     const agents: SaveAgent[] = this.agents().map((a) => ({
       role: a.role,
@@ -1803,13 +1957,34 @@ export class RequestWizardComponent implements OnInit {
     });
   }
 
-  /** زیرمرحله‌های مرحلهٔ ۱ به ترتیب نمایش، برای رنگ «طی‌شده». */
+  /** زیرمرحله‌های مرحلهٔ ۱ به ترتیب نمایش؛ فقط مراحل فعال (طبق چک‌باکس‌های گام اول) قرار می‌گیرند. */
   private readonly step3Order = computed<readonly string[]>(() => {
     const flow = this.step3HasPartyView()
       ? ['parties', 'lawyer', 'representative', 'guardian', 'content']
       : ['lawyer', 'representative', 'guardian', 'content'];
-    return this.hasRepresentativeStep() ? flow : flow.filter((view) => view !== 'representative');
+    return flow.filter((view) =>
+      this.isStep3ViewEnabled(view as 'parties' | 'lawyer' | 'representative' | 'guardian' | 'content'),
+    );
   });
+
+  /** زیرمرحلهٔ بعدیِ فعال بعد از view؛ اگر مرحله‌ای بعد از آن فعال نباشد «شرح». */
+  private nextStep3ViewAfter(
+    view: 'parties' | 'lawyer' | 'representative' | 'guardian',
+  ): 'lawyer' | 'representative' | 'guardian' | 'content' {
+    const order = this.step3Order();
+    const index = order.indexOf(view);
+    const next = index >= 0 ? order[index + 1] : 'content';
+    return (next as 'lawyer' | 'representative' | 'guardian' | 'content') ?? 'content';
+  }
+
+  /** زیرمرحلهٔ فعالِ قبلی قبل از view؛ اگر نباشد null. */
+  private prevStep3ViewBefore(
+    view: 'lawyer' | 'representative' | 'guardian' | 'content',
+  ): 'parties' | 'lawyer' | 'representative' | 'guardian' | null {
+    const order = this.step3Order();
+    const index = order.indexOf(view);
+    return index > 0 ? (order[index - 1] as 'parties' | 'lawyer' | 'representative' | 'guardian') : null;
+  }
 
   isStep3Done(view: 'parties' | 'lawyer' | 'representative' | 'guardian' | 'content'): boolean {
     if (this.step() !== 3) return this.step() > 3;
@@ -1824,6 +1999,9 @@ export class RequestWizardComponent implements OnInit {
   goToStepThree(view: 'parties' | 'lawyer' | 'representative' | 'guardian' | 'content') {
     const id = this.requestId();
     if (!id || !this.canVisitStep(3)) return;
+    if (!this.isStep3ViewEnabled(view)) return;
+    if (view !== 'parties' && !this.validatePartiesAndClaims()) return;
+    if (view !== 'parties' && !this.validateRequiredAgentsBefore(view)) return;
     this.focusAttachments.set(false);
     this.step3View.set(view);
     this.mapOpen.set(false);
@@ -1844,15 +2022,15 @@ export class RequestWizardComponent implements OnInit {
   }
 
   backFromContent() {
-    this.step3View.set('guardian');
+    this.step3View.set(this.prevStep3ViewBefore('content') ?? 'parties');
   }
 
   backFromGuardian() {
-    this.step3View.set(this.hasRepresentativeStep() ? 'representative' : 'lawyer');
+    this.step3View.set(this.prevStep3ViewBefore('guardian') ?? 'parties');
   }
 
   backFromRepresentative() {
-    this.step3View.set('lawyer');
+    this.step3View.set(this.prevStep3ViewBefore('representative') ?? 'parties');
   }
 
   backFromLawyer() {
@@ -2015,7 +2193,9 @@ export class RequestWizardComponent implements OnInit {
         next: () => {
           this.saving.set(false);
           const nextView =
-            this.step3HasPartyView() && !this.step3PartiesComplete() ? 'parties' : 'lawyer';
+            this.step3HasPartyView() && !this.step3PartiesComplete()
+              ? 'parties'
+              : this.nextStep3ViewAfter('parties');
           this.step3View.set(nextView);
           void this.router.navigate(['/requests', id, 'wizard', 3], {
             queryParams: { view: 'form', s3: nextView },

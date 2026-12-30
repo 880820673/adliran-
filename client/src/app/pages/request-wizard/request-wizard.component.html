@@ -146,33 +146,31 @@
                 type="button"
                 [class.is-active]="step() === 3 && step3View() === 'lawyer' && !focusAttachments()"
                 [class.is-done]="isStep3Done('lawyer')"
-                [disabled]="!canVisitStep(3)"
+                [disabled]="!canVisitStep(3) || !lawyerStepEnabled()"
                 (click)="goToStepThree('lawyer')"
               >
-                <span class="stage-head__dot">{{ step3Num('lawyer') }}</span>
+                <span class="stage-head__dot">{{ lawyerStepEnabled() ? step3Num('lawyer') : '—' }}</span>
                 <span class="stage-head__label">وکیل</span>
               </button>
-              @if (hasRepresentativeStep()) {
-                <button
-                  type="button"
-                  [class.is-active]="step() === 3 && step3View() === 'representative' && !focusAttachments()"
-                  [class.is-done]="isStep3Done('representative')"
-                  [disabled]="!canVisitStep(3)"
-                  (click)="goToStepThree('representative')"
-                >
-                  <span class="stage-head__dot">{{ step3Num('representative') }}</span>
-                  <span class="stage-head__label">نماینده</span>
-                </button>
-              }
+              <button
+                type="button"
+                [class.is-active]="step() === 3 && step3View() === 'representative' && !focusAttachments()"
+                [class.is-done]="isStep3Done('representative')"
+                [disabled]="!canVisitStep(3) || !representativeStepEnabled()"
+                (click)="goToStepThree('representative')"
+              >
+                <span class="stage-head__dot">{{ representativeStepEnabled() ? step3Num('representative') : '—' }}</span>
+                <span class="stage-head__label">نماینده</span>
+              </button>
               <button
                 type="button"
                 [class.is-active]="step() === 3 && step3View() === 'guardian' && !focusAttachments()"
                 [class.is-done]="isStep3Done('guardian')"
-                [disabled]="!canVisitStep(3)"
+                [disabled]="!canVisitStep(3) || !guardianStepEnabled()"
                 (click)="goToStepThree('guardian')"
               >
-                <span class="stage-head__dot">{{ step3Num('guardian') }}</span>
-                <span class="stage-head__label">قیم</span>
+                <span class="stage-head__dot">{{ guardianStepEnabled() ? step3Num('guardian') : '—' }}</span>
+                <span class="stage-head__label">قیم یا سرپرست</span>
               </button>
               <button
                 type="button"
@@ -254,9 +252,36 @@
                   <div class="doc-hero__text">
                     <strong>{{ documentTitle() }}</strong>
                     <p>{{ documentHint() }}</p>
-                    <div class="doc-hero__tags">
-                      <span><app-icon name="scale" [size]="14" /> با وکیل (اختیاری)</span>
-                      <span><app-icon name="users" [size]="14" /> با نماینده (اختیاری)</span>
+                    <div class="doc-hero__roles" role="group" aria-label="سمت درخواست‌کننده">
+                      <span class="doc-hero__roles-label">درخواست به‌عنوان:</span>
+                      <label class="role-check role-check--locked" title="درخواست‌دهنده همیشه خودتان هستید">
+                        <input type="checkbox" [checked]="true" disabled />
+                        <span>خودم <small>(اجباری)</small></span>
+                      </label>
+                      <label class="role-check" [class.role-check--checked]="applicantLawyer()">
+                        <input
+                          type="checkbox"
+                          [checked]="applicantLawyer()"
+                          (change)="toggleApplicantRole('lawyer', $any($event.target).checked)"
+                        />
+                        <span>وکیل</span>
+                      </label>
+                      <label class="role-check" [class.role-check--checked]="applicantRepresentative()">
+                        <input
+                          type="checkbox"
+                          [checked]="applicantRepresentative()"
+                          (change)="toggleApplicantRole('representative', $any($event.target).checked)"
+                        />
+                        <span>نماینده</span>
+                      </label>
+                      <label class="role-check" [class.role-check--checked]="applicantGuardian()">
+                        <input
+                          type="checkbox"
+                          [checked]="applicantGuardian()"
+                          (change)="toggleApplicantRole('guardian', $any($event.target).checked)"
+                        />
+                        <span>قیم یا سرپرست</span>
+                      </label>
                     </div>
                   </div>
                 </div>
@@ -268,9 +293,7 @@
                   </div>
                   <p class="doc-claims__lead">
                     هر تعداد موضوع می‌توانید اضافه کنید؛ همهٔ موضوع‌ها در سند ثبت می‌شوند.
-                    @if (kind() === 'Layeh') {
-                      <span> (اختیاری)</span>
-                    }
+                    <span>حداقل یک موضوع لازم است.</span>
                   </p>
 
                   <div class="subject-picker">

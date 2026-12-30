@@ -153,6 +153,10 @@ export class ApiService {
     return this.http.put<RequestDetail>(`${API_BASE}/requests/${requestId}/claims`, { claims });
   }
 
+  advisorChat(messages: { role: 'user' | 'assistant'; content: string }[]) {
+    return this.http.post<{ reply: string }>(`${API_BASE}/advisor/chat`, { messages });
+  }
+
   pay(requestId: string, payload?: { dispatchMode?: 'Auto' | 'List' | 'Qr'; officeId?: string | null; isUrgent?: boolean }) {
     return this.http.post<RequestDetail>(`${API_BASE}/requests/${requestId}/pay`, payload ?? {});
   }

@@ -173,6 +173,7 @@ app.MapAdminEndpoints();
 app.MapBaleEndpoints();
 app.MapVerificationEndpoints();
 app.MapUserEndpoints();
+app.MapAdvisorEndpoints();
 
 app.MapFallbackToFile("index.html", staticFileOptions);
 

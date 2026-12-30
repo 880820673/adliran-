@@ -64,6 +64,12 @@
   font-size: 11.5px;
   line-height: 2;
   color: var(--ink);
+  white-space: pre-wrap;
+}
+
+.bubble--typing {
+  color: var(--muted-2);
+  font-style: italic;
 }
 
 .bubble--user {

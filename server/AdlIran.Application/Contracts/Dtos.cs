@@ -612,3 +612,9 @@ public record ProfileDto(
     string? PostalCode,
     int? ProvinceId,
     int? CityId);
+
+public record AdvisorMessageDto(string Role, string Content);
+
+public record AdvisorChatRequest(List<AdvisorMessageDto>? Messages);
+
+public record AdvisorChatResponse(string Reply);

@@ -1,4 +1,5 @@
 using AdlIran.Application.Abstractions;
+using AdlIran.Infrastructure.Ai;
 using AdlIran.Infrastructure.Bale;
 using AdlIran.Infrastructure.Persistence;
 using AdlIran.Infrastructure.Security;
@@ -48,6 +49,9 @@ public static class DependencyInjection
 
         services.AddHttpClient("bale", client => client.Timeout = TimeSpan.FromSeconds(5));
         services.AddSingleton<IBaleMessenger, BaleMessenger>();
+
+        services.AddHttpClient("ai", client => client.Timeout = TimeSpan.FromSeconds(100));
+        services.AddSingleton<IAiChatClient, OpenAiCompatibleChatClient>();
 
         return services;
     }

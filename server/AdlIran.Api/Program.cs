@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json.Serialization;
+using AdlIran.Api.BackgroundServices;
 using AdlIran.Api.Endpoints;
 using AdlIran.Api.Middleware;
 using AdlIran.Application;
@@ -19,6 +20,7 @@ var privateRoot = Path.Combine(builder.Environment.ContentRootPath, "App_Data", 
 
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration, uploadsRoot, privateRoot);
+builder.Services.AddHostedService<RequestExpiryWorker>();
 
 builder.Services.AddCors(options =>
 {

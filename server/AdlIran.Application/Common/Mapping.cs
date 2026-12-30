@@ -100,7 +100,8 @@ public static class Mapping
             Labels.Applicant(request.ApplicantType),
             request.DueAt,
             request.Office is null ? null : $"دفتر {request.Office.FirstName} {request.Office.LastName}".Trim(),
-            request.Tickets.Count);
+            request.Tickets.Count,
+            request.IsUrgent);
     }
 
     public static RequestDetailDto ToDetail(this Request request)
@@ -224,7 +225,9 @@ public static class Mapping
             request.DraftDocumentName,
             request.DraftApprovedAt,
             request.SignatureCode,
-            request.SignatureCodeSubmittedAt);
+            request.SignatureCodeSubmittedAt,
+            request.IsUrgent,
+            request.ReturnedFromOfficeName);
     }
 
     public static RequestSignatureDto ToDto(this RequestSignature signature) => new(

@@ -146,6 +146,10 @@ public class Request
     public Guid? TargetOfficeId { get; set; }
     /// <summary>روش ارسال به دفاتر: Auto (خودکار)، List (فهرست) یا Qr.</summary>
     public string? DispatchMode { get; set; }
+    /// <summary>درخواست فوری با مهلت کوتاه‌تر برای دفتر قضایی.</summary>
+    public bool IsUrgent { get; set; }
+    /// <summary>نام دفتری که درخواست به دلیل پایان مهلت از آن به استخر عمومی بازگشت.</summary>
+    public string? ReturnedFromOfficeName { get; set; }
     public DateTime? AcceptedAt { get; set; }
     public DateTime? DueAt { get; set; }
     public string? RevisionNote { get; set; }

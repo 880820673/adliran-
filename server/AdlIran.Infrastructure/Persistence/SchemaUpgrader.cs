@@ -68,6 +68,16 @@ BEGIN
     EXEC(N'ALTER TABLE [Requests] ADD [DispatchMode] nvarchar(16) NULL');
 END
 
+IF COL_LENGTH(N'Requests', N'IsUrgent') IS NULL
+BEGIN
+    EXEC(N'ALTER TABLE [Requests] ADD [IsUrgent] bit NOT NULL CONSTRAINT [DF_Requests_IsUrgent] DEFAULT 0');
+END
+
+IF COL_LENGTH(N'Requests', N'ReturnedFromOfficeName') IS NULL
+BEGIN
+    EXEC(N'ALTER TABLE [Requests] ADD [ReturnedFromOfficeName] nvarchar(200) NULL');
+END
+
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE [name] = N'IX_Users_BaleChatId' AND [object_id] = OBJECT_ID(N'[Users]'))
 BEGIN
     EXEC(N'CREATE UNIQUE INDEX [IX_Users_BaleChatId] ON [Users] ([BaleChatId]) WHERE [BaleChatId] IS NOT NULL');

@@ -1,5 +1,5 @@
 <div class="lp">
-  <header class="lp-top">
+  <header class="lp-top" [class.lp-top--open]="menuOpen()">
     <div class="lp-top__inner">
       <a class="lp-brand" routerLink="/" aria-label="عدل برتر">
         <app-logo />
@@ -7,6 +7,7 @@
 
       <nav class="lp-nav" aria-label="منوی اصلی">
         <a href="#services">خدمات</a>
+        <a href="#advisor">مشاور هوشمند</a>
         <a href="#steps">مراحل ثبت</a>
         <a href="#why">چرا عدل برتر</a>
         <a href="#faq">سوالات</a>
@@ -19,23 +20,44 @@
           <a class="lp-btn lp-btn--ghost" routerLink="/login">ورود</a>
         }
         <a class="lp-btn lp-btn--gold" routerLink="/login">ثبت درخواست</a>
+        <button
+          class="lp-menu-btn"
+          type="button"
+          (click)="menuOpen.set(!menuOpen())"
+          [attr.aria-expanded]="menuOpen()"
+          aria-controls="lp-mobile-nav"
+          [attr.aria-label]="menuOpen() ? 'بستن منو' : 'باز کردن منو'"
+        >
+          <app-icon [name]="menuOpen() ? 'x' : 'menu'" [size]="20" />
+        </button>
       </div>
     </div>
+
+    @if (menuOpen()) {
+      <nav class="lp-mobile" id="lp-mobile-nav" aria-label="منوی موبایل">
+        <a href="#services" (click)="menuOpen.set(false)">خدمات</a>
+        <a href="#advisor" (click)="menuOpen.set(false)">مشاور هوشمند</a>
+        <a href="#steps" (click)="menuOpen.set(false)">مراحل ثبت</a>
+        <a href="#why" (click)="menuOpen.set(false)">چرا عدل برتر</a>
+        <a href="#faq" (click)="menuOpen.set(false)">سوالات</a>
+      </nav>
+    }
   </header>
 
   <main>
     <section class="lp-hero">
-      <div class="lp-hero__glow" aria-hidden="true"></div>
+      <div class="lp-hero__pattern" aria-hidden="true"></div>
+
       <div class="lp-wrap lp-hero__grid">
         <div class="lp-hero__copy">
-          <span class="lp-pill">
-            <app-icon name="shield-check" [size]="14" />
+          <span class="lp-hero__badge">
+            <i aria-hidden="true"></i>
             سامانهٔ خدمات قضایی آنلاین
           </span>
 
           <h1>
             سند قضایی‌تان را
-            <span class="lp-hero__accent">آنلاین</span>
+            <span class="lp-hero__mark">آنلاین</span>
             بنویسید، بفرستید، امضا کنید
           </h1>
 
@@ -47,56 +69,55 @@
           <div class="lp-hero__actions">
             <a class="lp-btn lp-btn--gold lp-btn--lg" routerLink="/login">
               شروع ثبت درخواست
-              <app-icon name="arrow-left" [size]="16" />
+              <app-icon name="arrow-left" [size]="17" />
             </a>
-            <a class="lp-btn lp-btn--outline lp-btn--lg" routerLink="/login">ورود به حساب</a>
+            <a class="lp-btn lp-btn--glass lp-btn--lg" routerLink="/login">
+              <app-icon name="user" [size]="16" />
+              ورود به حساب
+            </a>
           </div>
 
           <ul class="lp-hero__trust">
-            <li><app-icon name="file-signature" [size]="15" /> امضای دیجیتال</li>
-            <li><app-icon name="credit-card" [size]="15" /> پرداخت امن</li>
-            <li><app-icon name="clock" [size]="15" /> پیگیری لحظه‌ای</li>
+            <li><app-icon name="file-signature" [size]="16" /> امضای دیجیتال</li>
+            <li><app-icon name="credit-card" [size]="16" /> پرداخت امن</li>
+            <li><app-icon name="clock" [size]="16" /> پیگیری لحظه‌ای</li>
           </ul>
         </div>
 
-        <div class="lp-mock" aria-hidden="true">
-          <div class="lp-mock__card">
-            <div class="lp-mock__head">
-              <span class="lp-mock__dots"><i></i><i></i><i></i></span>
-              <span>پیش‌نمایش دادخواست</span>
-            </div>
+        <div class="lp-hero__stage">
+          <div class="lp-hero__halo" aria-hidden="true"></div>
+          <img
+            class="lp-hero__art"
+            src="/images/landing/hero.jpg"
+            alt="نقش‌برجستهٔ سنگی انوشیروان دادگر، نماد عدالت در ایران"
+            width="1200"
+            height="900"
+            fetchpriority="high"
+          />
+          <span class="lp-chip lp-chip--top">
+            <app-icon name="shield-check" [size]="15" /> بررسی کارشناس
+          </span>
+          <span class="lp-chip lp-chip--bottom">
+            <app-icon name="check-circle" [size]="15" /> سند آمادهٔ چاپ
+          </span>
+        </div>
+      </div>
 
-            <div class="lp-mock__steps">
-              <span class="is-done">۱ اسناد</span>
-              <span class="is-done">۲ خواهان</span>
-              <span class="is-active">۳ خواسته</span>
-              <span>۴ شرح</span>
+      <div class="lp-wrap">
+        <div class="lp-strip" data-reveal>
+          @for (item of stats; track item.label) {
+            <div class="lp-strip__item">
+              <strong>{{ item.value }}</strong>
+              <span>{{ item.label }}</span>
             </div>
-
-            <div class="lp-mock__body">
-              <div class="lp-mock__row"><span class="lp-mock__label">خواهان</span><span class="lp-mock__line"></span></div>
-              <div class="lp-mock__row"><span class="lp-mock__label">خوانده</span><span class="lp-mock__line lp-mock__line--short"></span></div>
-              <div class="lp-mock__row"><span class="lp-mock__label">خواسته</span><span class="lp-mock__line"></span></div>
-              <div class="lp-mock__text">
-                <i></i><i></i><i class="is-short"></i>
-              </div>
-            </div>
-
-            <div class="lp-mock__foot">
-              <span class="lp-mock__stamp"><app-icon name="check" [size]="12" /> تأیید دفتر قضایی</span>
-              <span class="lp-mock__sign">امضای دیجیتال</span>
-            </div>
-          </div>
-
-          <span class="lp-float lp-float--top"><app-icon name="shield-check" [size]="14" /> بررسی کارشناس</span>
-          <span class="lp-float lp-float--bottom"><app-icon name="check-circle" [size]="14" /> سند آمادهٔ چاپ</span>
+          }
         </div>
       </div>
     </section>
 
     <section class="lp-services" id="services">
       <div class="lp-wrap">
-        <header class="lp-section-head">
+        <header class="lp-section-head" data-reveal>
           <span class="lp-eyebrow">خدمات</span>
           <h2>هر سندی که لازم دارید، در یک سامانه</h2>
           <p>از انتخاب نوع سند تا امضا و دریافت نسخهٔ نهایی، همهٔ گام‌ها اینجاست.</p>
@@ -104,13 +125,17 @@
 
         <div class="lp-cards">
           @for (service of services; track service.title) {
-            <a class="lp-card" [routerLink]="service.link ?? '/login'">
-              <span class="lp-card__icon"><app-icon [name]="service.icon" [size]="20" /></span>
-              <h3>{{ service.title }}</h3>
-              <p>{{ service.text }}</p>
-              <span class="lp-card__more">
-                شروع کنید
-                <app-icon name="arrow-left" [size]="14" />
+            <a class="lp-card" [routerLink]="service.link ?? '/login'" data-reveal>
+              <span class="lp-card__media">
+                <img [src]="service.image" [alt]="'تصویر ' + service.title" width="1280" height="800" loading="lazy" />
+              </span>
+              <span class="lp-card__body">
+                <span class="lp-card__head">
+                  <span class="lp-card__icon"><app-icon [name]="service.icon" [size]="19" /></span>
+                  <h3>{{ service.title }}</h3>
+                  <span class="lp-card__arrow" aria-hidden="true"><app-icon name="arrow-left" [size]="16" /></span>
+                </span>
+                <p>{{ service.text }}</p>
               </span>
             </a>
           }
@@ -118,9 +143,90 @@
       </div>
     </section>
 
+    <section class="lp-advisor" id="advisor">
+      <div class="lp-wrap">
+        <div class="lp-advisor__panel" data-reveal>
+          <div class="lp-advisor__pattern" aria-hidden="true"></div>
+
+          <div class="lp-advisor__copy">
+            <span class="lp-advisor__badge">
+              <app-icon name="sparkles" [size]="14" />
+              بخش ویژه · مشاور هوشمند
+            </span>
+            <h2>پیش از ثبت سند، از مشاور حقوقی هوشمند کمک بگیرید</h2>
+            <p>
+              متن هر بخش را پیش از ارسال بررسی کنید، نکات نگارشی و ساختاری را ببینید و در هر گام راهنمای همان بخش را
+              کنار فرم داشته باشید.
+            </p>
+
+            <ul class="lp-advisor__list">
+              <li>
+                <span class="lp-advisor__check"><app-icon name="check" [size]="14" /></span>
+                <div>
+                  <strong>بررسی متن پیش از ثبت</strong>
+                  <span>متن خود را بخوانید و ایرادهای نگارشی و ساختاری آن را پیش از ارسال ببینید.</span>
+                </div>
+              </li>
+              <li>
+                <span class="lp-advisor__check"><app-icon name="check" [size]="14" /></span>
+                <div>
+                  <strong>انتخاب درست نوع سند</strong>
+                  <span>کمک می‌گیرید برای موضوع خود دادخواست، اظهارنامه، لایحه یا شکوائیه را انتخاب کنید.</span>
+                </div>
+              </li>
+              <li>
+                <span class="lp-advisor__check"><app-icon name="check" [size]="14" /></span>
+                <div>
+                  <strong>راهنمای گام‌به‌گام کنار فرم</strong>
+                  <span>در هر گام، توضیح همان بخش را کنار فرم می‌بینید تا بدون سردرگمی جلو بروید.</span>
+                </div>
+              </li>
+            </ul>
+
+            <div class="lp-advisor__actions">
+              <a class="lp-btn lp-btn--gold lp-btn--lg" routerLink="/advisor">
+                شروع مشاوره هوشمند
+                <app-icon name="arrow-left" [size]="17" />
+              </a>
+              <a class="lp-btn lp-btn--outline lp-btn--lg" routerLink="/login">ورود به حساب</a>
+            </div>
+          </div>
+
+          <div class="lp-advisor__chat" aria-hidden="true">
+            <div class="lp-chat__head">
+              <span class="lp-chat__avatar"><app-icon name="sparkles" [size]="17" /></span>
+              <div class="lp-chat__identity">
+                <strong>مشاور حقوقی عدل برتر</strong>
+                <span><i></i> آنلاین و آمادهٔ پاسخ</span>
+              </div>
+            </div>
+
+            <div class="lp-chat__body">
+              <div class="lp-chat__msg lp-chat__msg--user">برای مطالبهٔ وجه چک برگشتی چه سندی باید ثبت کنم؟</div>
+              <div class="lp-chat__msg lp-chat__msg--bot">
+                <span class="lp-chat__bot-label"><app-icon name="sparkles" [size]="12" /> مشاور</span>
+                <p>برای شروع، «دادخواست» مناسب است. این موارد را آماده کنید:</p>
+                <ul>
+                  <li>مشخصات صادرکننده و چک</li>
+                  <li>مبلغ و تاریخ سررسید</li>
+                  <li>گواهی عدم پرداخت بانک</li>
+                </ul>
+              </div>
+              <div class="lp-chat__typing"><i></i><i></i><i></i></div>
+            </div>
+
+            <div class="lp-chat__input">
+              <span>سؤال خود را بنویسید…</span>
+              <span class="lp-chat__send"><app-icon name="send" [size]="14" /></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <section class="lp-steps" id="steps">
       <div class="lp-wrap">
-        <header class="lp-section-head lp-section-head--center">
+        <header class="lp-section-head lp-section-head--center" data-reveal>
           <span class="lp-eyebrow">مراحل ثبت</span>
           <h2>از انتخاب سند تا امضا، چهار گام</h2>
           <p>در هر گام فقط اطلاعات همان بخش خواسته می‌شود و راهنمای کنار فرم، مسیر را روشن می‌کند.</p>
@@ -128,9 +234,9 @@
 
         <ol class="lp-steps__list">
           @for (step of steps; track step.num) {
-            <li class="lp-step">
-              <span class="lp-step__num">{{ step.num }}</span>
-              <span class="lp-step__icon"><app-icon [name]="step.icon" [size]="20" /></span>
+            <li class="lp-step" data-reveal>
+              <span class="lp-step__num" aria-hidden="true">{{ step.num }}</span>
+              <span class="lp-step__icon"><app-icon [name]="step.icon" [size]="22" /></span>
               <h3>{{ step.title }}</h3>
               <p>{{ step.text }}</p>
             </li>
@@ -141,7 +247,7 @@
 
     <section class="lp-why" id="why">
       <div class="lp-wrap lp-why__grid">
-        <div class="lp-why__copy">
+        <div class="lp-why__copy" data-reveal>
           <span class="lp-eyebrow">چرا عدل برتر</span>
           <h2>سندی که دفتر قضایی بدون ایراد می‌پذیرد</h2>
           <p>
@@ -152,7 +258,7 @@
           <ul class="lp-features">
             @for (feature of features; track feature.title) {
               <li>
-                <span class="lp-features__icon"><app-icon [name]="feature.icon" [size]="18" /></span>
+                <span class="lp-features__icon"><app-icon [name]="feature.icon" [size]="19" /></span>
                 <div>
                   <strong>{{ feature.title }}</strong>
                   <span>{{ feature.text }}</span>
@@ -162,32 +268,41 @@
           </ul>
         </div>
 
-        <div class="lp-stats">
-          @for (item of stats; track item.label) {
-            <div class="lp-stat">
-              <strong>{{ item.value }}</strong>
-              <span>{{ item.label }}</span>
-            </div>
-          }
+        <div class="lp-stats" data-reveal>
+          <div class="lp-stats__pattern" aria-hidden="true"></div>
+          <div class="lp-stats__head">
+            <span class="lp-stats__badge"><app-icon name="shield-check" [size]="14" /> یکپارچه و شفاف</span>
+            <strong>آمار سامانه</strong>
+          </div>
+          <div class="lp-stats__grid">
+            @for (item of stats; track item.label) {
+              <div class="lp-stat">
+                <strong>{{ item.value }}</strong>
+                <span>{{ item.label }}</span>
+              </div>
+            }
+          </div>
         </div>
       </div>
     </section>
 
     <section class="lp-faq" id="faq">
       <div class="lp-wrap">
-        <header class="lp-section-head lp-section-head--center">
+        <header class="lp-section-head lp-section-head--center" data-reveal>
           <span class="lp-eyebrow">سوالات متداول</span>
           <h2>پیش از شروع بدانید</h2>
         </header>
 
         <div class="lp-faq__list">
           @for (faq of faqs; track faq.question) {
-            <details class="lp-faq__item">
+            <details class="lp-faq__item" data-reveal>
               <summary>
-                {{ faq.question }}
-                <app-icon name="chevron-down" [size]="16" />
+                <span>{{ faq.question }}</span>
+                <span class="lp-faq__chevron" aria-hidden="true"><app-icon name="chevron-down" [size]="17" /></span>
               </summary>
-              <p>{{ faq.answer }}</p>
+              <div class="lp-faq__answer">
+                <p>{{ faq.answer }}</p>
+              </div>
             </details>
           }
         </div>
@@ -195,14 +310,21 @@
     </section>
 
     <section class="lp-cta">
-      <div class="lp-wrap lp-cta__inner">
-        <div>
-          <h2>امروز اولین سند خود را ثبت کنید</h2>
-          <p>ثبت‌نام با شمارهٔ همراه انجام می‌شود؛ اطلاعات پرونده را در همان مسیر راهنما تکمیل می‌کنید.</p>
-        </div>
-        <div class="lp-cta__actions">
-          <a class="lp-btn lp-btn--gold lp-btn--lg" routerLink="/login">ثبت‌نام و شروع</a>
-          <a class="lp-btn lp-btn--light lp-btn--lg" routerLink="/login">ورود</a>
+      <div class="lp-wrap">
+        <div class="lp-cta__inner" data-reveal>
+          <div class="lp-cta__pattern" aria-hidden="true"></div>
+          <div class="lp-cta__copy">
+            <span class="lp-cta__badge"><app-icon name="sparkles" [size]="14" /> شروع آسان</span>
+            <h2>امروز اولین سند خود را ثبت کنید</h2>
+            <p>ثبت‌نام با شمارهٔ همراه انجام می‌شود؛ اطلاعات پرونده را در همان مسیر راهنما تکمیل می‌کنید.</p>
+          </div>
+          <div class="lp-cta__actions">
+            <a class="lp-btn lp-btn--gold lp-btn--lg" routerLink="/login">
+              ثبت‌نام و شروع
+              <app-icon name="arrow-left" [size]="17" />
+            </a>
+            <a class="lp-btn lp-btn--light lp-btn--lg" routerLink="/login">ورود</a>
+          </div>
         </div>
       </div>
     </section>
@@ -225,6 +347,7 @@
 
       <div class="lp-foot__col">
         <strong>دسترسی</strong>
+        <a href="#advisor">مشاور هوشمند</a>
         <a href="#steps">مراحل ثبت</a>
         <a href="#faq">سوالات متداول</a>
         <a routerLink="/login">ورود به حساب</a>
@@ -241,7 +364,9 @@
 
     <div class="lp-wrap lp-foot__bar">
       <span>© {{ year }} عدل برتر — همهٔ حقوق محفوظ است.</span>
-      <span>طراحی‌شده برای دفاتر قضایی و شهروندان</span>
+      <span class="lp-foot__credit">
+        عکس‌ها: Wikimedia Commons (مالکیت عمومی و CC0)
+      </span>
     </div>
   </footer>
 </div>

@@ -222,7 +222,8 @@ public class OfficeService(IApplicationDbContext db, BaleNotificationService not
         entity.OfficeId = officeId;
         entity.Status = RequestStatus.AcceptedByOffice;
         entity.AcceptedAt = DateTime.UtcNow;
-        entity.DueAt = DateTime.UtcNow.AddHours(48);
+        entity.ReturnedFromOfficeName = null;
+        entity.DueAt = DateTime.UtcNow.Add(RequestDeadlines.For(entity.Kind, entity.IsUrgent));
         entity.CurrentStep = 6;
         entity.UpdatedAt = DateTime.UtcNow;
         db.RequestEvents.Add(new RequestEvent
@@ -261,7 +262,7 @@ public class OfficeService(IApplicationDbContext db, BaleNotificationService not
         entity.RevisionNote = request.Note.Trim();
         entity.ReviewNote = request.Note.Trim();
         entity.CurrentStep = 3;
-        entity.DueAt = DateTime.UtcNow.AddHours(48);
+        entity.DueAt = DateTime.UtcNow.Add(RequestDeadlines.OfficeResponse);
         entity.UpdatedAt = DateTime.UtcNow;
         db.RequestEvents.Add(new RequestEvent
         {
@@ -281,7 +282,7 @@ public class OfficeService(IApplicationDbContext db, BaleNotificationService not
             Description = request.Note.Trim(),
             Status = TicketStatus.InProgress,
             Code = await GenerateTicketCodeAsync(cancellationToken),
-            DueAt = DateTime.UtcNow.AddHours(48),
+            DueAt = DateTime.UtcNow.Add(RequestDeadlines.OfficeResponse),
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow
         };
@@ -852,7 +853,7 @@ public class OfficeService(IApplicationDbContext db, BaleNotificationService not
         {
             linkedRequest.OfficeId = officeId;
             linkedRequest.AcceptedAt = DateTime.UtcNow;
-            linkedRequest.DueAt = DateTime.UtcNow.AddHours(48);
+            linkedRequest.DueAt = DateTime.UtcNow.Add(RequestDeadlines.For(linkedRequest.Kind, linkedRequest.IsUrgent));
             linkedRequest.Status = RequestStatus.AcceptedByOffice;
         }
 
@@ -870,7 +871,7 @@ public class OfficeService(IApplicationDbContext db, BaleNotificationService not
             Subject = request.Subject.Trim(),
             Description = request.Description.Trim(),
             Status = TicketStatus.Open,
-            DueAt = DateTime.UtcNow.AddHours(48),
+            DueAt = DateTime.UtcNow.Add(RequestDeadlines.OfficeResponse),
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow
         };

@@ -153,7 +153,7 @@ export class ApiService {
     return this.http.put<RequestDetail>(`${API_BASE}/requests/${requestId}/claims`, { claims });
   }
 
-  pay(requestId: string, payload?: { dispatchMode?: 'Auto' | 'List' | 'Qr'; officeId?: string | null }) {
+  pay(requestId: string, payload?: { dispatchMode?: 'Auto' | 'List' | 'Qr'; officeId?: string | null; isUrgent?: boolean }) {
     return this.http.post<RequestDetail>(`${API_BASE}/requests/${requestId}/pay`, payload ?? {});
   }
 

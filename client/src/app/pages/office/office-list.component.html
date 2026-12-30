@@ -94,7 +94,12 @@
             </span>
 
             <span class="cell-citizen">
-              <span class="cell-citizen__name">{{ item.citizenName }}</span>
+              <span class="cell-citizen__name">
+                {{ item.citizenName }}
+                @if (item.isUrgent) {
+                  <span class="chip chip--danger">فوری</span>
+                }
+              </span>
               @if (item.ticketCount) {
                 <span class="cell-citizen__tickets">
                   <app-icon name="ticket" [size]="12" />

@@ -47,6 +47,27 @@ export class RequestDetailComponent implements OnInit {
   readonly tab = signal<Tab>('content');
   readonly submitting = signal(false);
   readonly dispatchMode = signal<'Auto' | 'List' | 'Qr'>('Auto');
+  readonly isUrgent = signal(false);
+  /** نام دفتری که هم‌اکنون درخواست در دست آن است. */
+  readonly reviewOfficeName = computed(() => {
+    const request = this.request();
+    return request?.officeName || request?.targetOfficeName || 'دفتر قضایی';
+  });
+  /** متن مهلت دفتر بر اساس نوع درخواست و فوریت آن. */
+  readonly deadlineLabel = computed(() => {
+    if (this.isUrgent()) return '۲ ساعت';
+    switch (this.request()?.kind) {
+      case 'Dadkhast':
+        return '۸ ساعت';
+      case 'Layeh':
+        return '۴ ساعت';
+      case 'Ekharnameh':
+      case 'Shekvaieh':
+        return '۶ ساعت';
+      default:
+        return '۲ ساعت';
+    }
+  });
   readonly offices = signal<OfficeOption[]>([]);
   readonly selectedOfficeId = signal<string | null>(null);
   readonly qrOpen = signal(false);
@@ -595,6 +616,7 @@ export class RequestDetailComponent implements OnInit {
             : 'Auto',
         );
         this.selectedOfficeId.set(request.targetOfficeId ?? null);
+        this.isUrgent.set(request.isUrgent ?? false);
         if (request.targetOfficeId) this.loadOffices();
         this.loading.set(false);
         if (this.isManager()) this.loadOfficeTickets();
@@ -613,9 +635,13 @@ export class RequestDetailComponent implements OnInit {
     if (id) this.load(id);
   }
 
-  /** در مرحلهٔ امضا، صفحه هر چند ثانیه به‌روز می‌شود تا کد شهروند و تأیید دفتر بلافاصله دیده شود. */
+  /** در مراحل امضا و بررسی دفتر، صفحه هر چند ثانیه به‌روزرسانی می‌شود تا تغییر وضعیت فوراً دیده شود. */
   private ensureSignaturePolling(request: RequestDetail) {
-    const active = request.status === 'AwaitingSignature' || request.status === 'PaymentConfirmed';
+    const active =
+      request.status === 'AwaitingSignature' ||
+      request.status === 'PaymentConfirmed' ||
+      request.status === 'AcceptedByOffice' ||
+      (request.status === 'AwaitingOffice' && !!request.returnedFromOfficeName);
     if (!active) {
       this.stopSignaturePolling();
       return;
@@ -627,9 +653,7 @@ export class RequestDetailComponent implements OnInit {
       this.api.request(id).subscribe({
         next: (detail) => {
           this.request.set(detail);
-          if (detail.status !== 'AwaitingSignature' && detail.status !== 'PaymentConfirmed') {
-            this.stopSignaturePolling();
-          }
+          this.ensureSignaturePolling(detail);
         },
         error: () => undefined,
       });
@@ -1133,6 +1157,7 @@ export class RequestDetailComponent implements OnInit {
       .pay(request.id, {
         dispatchMode: mode,
         officeId: mode === 'Auto' ? null : this.selectedOfficeId(),
+        isUrgent: this.isUrgent(),
       })
       .subscribe({
         next: (updated) => {
@@ -1150,6 +1175,10 @@ export class RequestDetailComponent implements OnInit {
           this.toast.error(error?.error?.message ?? 'پرداخت انجام نشد.');
         },
       });
+  }
+
+  toggleUrgent(event: Event) {
+    this.isUrgent.set((event.target as HTMLInputElement).checked);
   }
 
   setDispatchMode(mode: 'Auto' | 'List' | 'Qr') {
@@ -1533,6 +1562,21 @@ export class RequestDetailComponent implements OnInit {
   }
 
   statusClass = statusClass;
+
+  /** فقط در وضعیت‌هایی که شهروند باید اقدام مشخصی انجام دهد کارت «اقدام این مرحله» نمایش داده می‌شود؛
+   * در مراحل بررسی دفتر و انتظار در استخر، کارت وضعیت ساعت شنی نمایش داده می‌شود. */
+  citizenHasStageAction(status: string): boolean {
+    return (
+      status === 'Draft' ||
+      status === 'AwaitingPayment' ||
+      status === 'AwaitingCourtFee' ||
+      status === 'AwaitingSignature' ||
+      status === 'PaymentConfirmed' ||
+      status === 'Completed' ||
+      status === 'Rejected' ||
+      status === 'NeedsRevision'
+    );
+  }
 
   setTab(tab: Tab) {
     this.tab.set(tab);

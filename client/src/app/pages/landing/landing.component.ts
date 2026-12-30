@@ -1,4 +1,4 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, DestroyRef, ElementRef, afterNextRender, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 import { IconComponent } from '../../shared/icon.component';
@@ -6,6 +6,7 @@ import { LogoComponent } from '../../shared/logo.component';
 
 interface LandingService {
   icon: string;
+  image: string;
   title: string;
   text: string;
   link?: string;
@@ -37,8 +38,34 @@ interface LandingFaq {
 })
 export class LandingComponent {
   private readonly auth = inject(AuthService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly loggedIn = computed(() => !!this.auth.token());
+  readonly menuOpen = signal(false);
+
+  constructor() {
+    afterNextRender(() => {
+      if (typeof IntersectionObserver === 'undefined') return;
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+      const items = this.host.nativeElement.querySelectorAll<HTMLElement>('[data-reveal]');
+      items.forEach((el) => el.classList.add('reveal-ready'));
+
+      const observer = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (!entry.isIntersecting) continue;
+            entry.target.classList.add('is-revealed');
+            observer.unobserve(entry.target);
+          }
+        },
+        { threshold: 0.12, rootMargin: '0px 0px -36px 0px' },
+      );
+      items.forEach((el) => observer.observe(el));
+      this.destroyRef.onDestroy(() => observer.disconnect());
+    });
+  }
 
   readonly homeLink = computed(() => {
     switch (this.auth.user()?.role) {
@@ -56,39 +83,31 @@ export class LandingComponent {
   readonly services: LandingService[] = [
     {
       icon: 'scale',
+      image: '/images/services/dadkhast.jpg',
       title: 'دادخواست',
       text: 'دادخواست بدوی با خواسته‌های متعدد، منضمات اجباری و محاسبهٔ خودکار هزینهٔ دادرسی.',
       link: '/requests/new/Dadkhast',
     },
     {
       icon: 'file-text',
+      image: '/images/services/ekharnameh.jpg',
       title: 'اظهارنامه',
       text: 'اظهارنامه با اظهارکننده، مخاطب، نماینده و پیوست‌های منظم، آمادهٔ ارسال به دادگاه.',
       link: '/requests/new/Ekharnameh',
     },
     {
       icon: 'pen',
+      image: '/images/services/layeh.jpg',
       title: 'لایحه',
       text: 'ارسال لایحه با اطلاعات پرونده، متن دفاعیه و رای دادگاه به‌صورت پیوست اجباری.',
       link: '/requests/new/Layeh',
     },
     {
       icon: 'shield-check',
+      image: '/images/services/shekvaieh.jpg',
       title: 'شکوائیه',
       text: 'ثبت شکوائیه با موضوع‌های متعدد شکایت و امکان معرفی مشتکی‌عنهٔ مجهول‌الهویه.',
       link: '/requests/new/Shekvaieh',
-    },
-    {
-      icon: 'sparkles',
-      title: 'مشاور حقوقی هوشمند',
-      text: 'پیش از ثبت، متن خود را بررسی کنید و راهنمای نگارش هر بخش را کنار فرم ببینید.',
-      link: '/advisor',
-    },
-    {
-      icon: 'chart',
-      title: 'پیگیری پرونده',
-      text: 'وضعیت درخواست، کارتابل دفتر قضایی، هزینهٔ دادرسی و امضا را لحظه‌به‌لحظه ببینید.',
-      link: '/requests',
     },
   ];
 

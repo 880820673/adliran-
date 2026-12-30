@@ -125,7 +125,8 @@ public record RequestSummaryDto(
     string? ApplicantTypeLabel,
     DateTime? DueAt,
     string? OfficeName,
-    int TicketCount);
+    int TicketCount,
+    bool IsUrgent = false);
 
 public record RequestDetailDto(
     Guid Id,
@@ -183,7 +184,9 @@ public record RequestDetailDto(
     string? DraftDocumentName = null,
     DateTime? DraftApprovedAt = null,
     string? SignatureCode = null,
-    DateTime? SignatureCodeSubmittedAt = null);
+    DateTime? SignatureCodeSubmittedAt = null,
+    bool IsUrgent = false,
+    string? ReturnedFromOfficeName = null);
 
 /// <summary>دفتر قضایی فعال برای انتخاب هنگام ارسال درخواست.</summary>
 public record OfficeOptionDto(
@@ -195,7 +198,7 @@ public record OfficeOptionDto(
     string? OfficeCode = null);
 
 /// <summary>روش ارسال درخواست به دفاتر قضایی هنگام پرداخت.</summary>
-public record PayRequestDto(string? DispatchMode = null, Guid? OfficeId = null);
+public record PayRequestDto(string? DispatchMode = null, Guid? OfficeId = null, bool IsUrgent = false);
 
 public record RequestSignatureDto(
     Guid Id,

@@ -202,6 +202,7 @@ export interface RequestSummary {
   dueAt?: string;
   officeName?: string;
   ticketCount: number;
+  isUrgent?: boolean;
 }
 
 export interface RequestDetail {
@@ -261,6 +262,8 @@ export interface RequestDetail {
   draftApprovedAt?: string;
   signatureCode?: string;
   signatureCodeSubmittedAt?: string;
+  isUrgent?: boolean;
+  returnedFromOfficeName?: string | null;
 }
 
 export interface RequestSignature {

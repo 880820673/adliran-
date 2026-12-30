@@ -581,6 +581,8 @@ public class RequestService(IApplicationDbContext db, BaleNotificationService no
         entity.CurrentStep = 6;
         entity.DispatchMode = mode;
         entity.TargetOfficeId = targetOfficeId;
+        entity.IsUrgent = dispatch?.IsUrgent ?? false;
+        entity.ReturnedFromOfficeName = null;
         entity.UpdatedAt = now;
 
         // وقتی شهروند دفتر مشخصی را انتخاب می‌کند، درخواست به‌جای استخر عمومی مستقیماً به کارتابل همان دفتر می‌رود.
@@ -589,7 +591,7 @@ public class RequestService(IApplicationDbContext db, BaleNotificationService no
             entity.OfficeId = assignedOfficeId;
             entity.Status = RequestStatus.AcceptedByOffice;
             entity.AcceptedAt = now;
-            entity.DueAt = now.AddHours(48);
+            entity.DueAt = now.Add(RequestDeadlines.For(entity.Kind, entity.IsUrgent));
         }
 
         db.RequestEvents.Add(new RequestEvent
@@ -881,7 +883,7 @@ public class RequestService(IApplicationDbContext db, BaleNotificationService no
             Subject = subject,
             Description = description,
             Status = TicketStatus.Open,
-            DueAt = DateTime.UtcNow.AddHours(48),
+            DueAt = DateTime.UtcNow.Add(RequestDeadlines.OfficeResponse),
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow
         };

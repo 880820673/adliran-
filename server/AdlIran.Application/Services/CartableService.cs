@@ -80,7 +80,7 @@ public class CartableService(IApplicationDbContext db, BaleNotificationService n
         entity.ReviewNote = request.Note;
         entity.OfficeId ??= officeId;
         entity.AcceptedAt ??= DateTime.UtcNow;
-        entity.DueAt ??= DateTime.UtcNow.AddHours(48);
+        entity.DueAt ??= DateTime.UtcNow.Add(RequestDeadlines.For(entity.Kind, entity.IsUrgent));
 
         OfficeTicket? draftTicket = null;
         if (request.Approve)
@@ -121,7 +121,7 @@ public class CartableService(IApplicationDbContext db, BaleNotificationService n
                 Subject = "پیش‌نویس آماده‌شده در سخا",
                 Description = draftMessageBody,
                 Status = TicketStatus.Open,
-                DueAt = DateTime.UtcNow.AddHours(48),
+                DueAt = DateTime.UtcNow.Add(RequestDeadlines.OfficeResponse),
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow
             };

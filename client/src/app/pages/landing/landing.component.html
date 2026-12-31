@@ -188,7 +188,11 @@
                 شروع مشاوره هوشمند
                 <app-icon name="arrow-left" [size]="17" />
               </a>
-              <a class="lp-btn lp-btn--outline lp-btn--lg" routerLink="/login">ورود به حساب</a>
+              @if (loggedIn()) {
+                <a class="lp-btn lp-btn--outline lp-btn--lg" [routerLink]="homeLink()">ورود به کارتابل</a>
+              } @else {
+                <a class="lp-btn lp-btn--outline lp-btn--lg" routerLink="/login">ورود به حساب</a>
+              }
             </div>
           </div>
 

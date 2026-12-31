@@ -98,6 +98,8 @@ public class AdminService(
                 log.CreatedAt))
             .ToListAsync(cancellationToken);
 
+        var aiSummary = await BuildAiUsageSummaryAsync(cancellationToken);
+
         return new AdminDashboardDto(
             totalUsers,
             citizens,
@@ -114,8 +116,221 @@ public class AdminService(
             statusBreakdown,
             monthly,
             recentRequests,
-            recentAudit);
+            recentAudit,
+            aiSummary);
     }
+
+    public async Task<AdminAiUsageDto> GetAiUsageAsync(
+        int? year,
+        int? month,
+        CancellationToken cancellationToken = default)
+    {
+        var calendar = new PersianCalendar();
+        var nowIran = DateTime.UtcNow.AddHours(3.5);
+        var resolvedYear = year is >= 1300 and <= 1500 ? year.Value : calendar.GetYear(nowIran);
+        var resolvedMonth = month is >= 1 and <= 12 ? month.Value : calendar.GetMonth(nowIran);
+        var (startUtc, endUtc) = ResolvePersianMonthRange(resolvedYear, resolvedMonth);
+
+        var logs = await db.AiUsageLogs
+            .AsNoTracking()
+            .Where(log => log.CreatedAt >= startUtc && log.CreatedAt < endUtc)
+            .ToListAsync(cancellationToken);
+
+        var userIds = logs
+            .Where(log => log.UserId is not null)
+            .Select(log => log.UserId!.Value)
+            .Distinct()
+            .ToList();
+
+        var users = userIds.Count == 0
+            ? new Dictionary<Guid, (string Name, string Mobile)>()
+            : (await db.Users
+                .AsNoTracking()
+                .Where(user => userIds.Contains(user.Id))
+                .Select(user => new { user.Id, user.FirstName, user.LastName, user.Mobile })
+                .ToListAsync(cancellationToken))
+                .ToDictionary(
+                    user => user.Id,
+                    user =>
+                    {
+                        var name = string.Join(" ", new[] { user.FirstName, user.LastName }
+                            .Where(part => !string.IsNullOrWhiteSpace(part)));
+                        return (name.Length > 0 ? name : user.Mobile ?? "کاربر", user.Mobile ?? string.Empty);
+                    });
+
+        var totalPrompt = logs.Sum(log => log.PromptTokens);
+        var totalCompletion = logs.Sum(log => log.CompletionTokens);
+        var totalTokens = logs.Sum(log => log.TotalTokens);
+
+        var byOperation = logs
+            .GroupBy(log => string.IsNullOrWhiteSpace(log.Operation) ? "Other" : log.Operation)
+            .OrderByDescending(group => group.Sum(log => log.TotalTokens))
+            .Select(group => new AiUsageBreakdownDto(
+                group.Key,
+                OperationLabel(group.Key),
+                group.Count(),
+                group.Sum(log => log.PromptTokens),
+                group.Sum(log => log.CompletionTokens),
+                group.Sum(log => log.TotalTokens)))
+            .ToList();
+
+        var byModel = logs
+            .GroupBy(log => string.IsNullOrWhiteSpace(log.Model) ? "نامشخص" : log.Model!)
+            .OrderByDescending(group => group.Sum(log => log.TotalTokens))
+            .Select(group => new AiUsageBreakdownDto(
+                group.Key,
+                group.Key,
+                group.Count(),
+                group.Sum(log => log.PromptTokens),
+                group.Sum(log => log.CompletionTokens),
+                group.Sum(log => log.TotalTokens)))
+            .ToList();
+
+        var daysInMonth = calendar.GetDaysInMonth(resolvedYear, resolvedMonth);
+        var daily = Enumerable.Range(1, daysInMonth)
+            .Select(day =>
+            {
+                var dayLogs = logs
+                    .Where(log => calendar.GetDayOfMonth(log.CreatedAt.AddHours(3.5)) == day)
+                    .ToList();
+                return new AiUsageDailyDto(
+                    day.ToString(CultureInfo.InvariantCulture),
+                    PersianDigits(day.ToString(CultureInfo.InvariantCulture)),
+                    dayLogs.Count,
+                    dayLogs.Sum(log => log.PromptTokens),
+                    dayLogs.Sum(log => log.CompletionTokens),
+                    dayLogs.Sum(log => log.TotalTokens));
+            })
+            .ToList();
+
+        var topUsers = logs
+            .GroupBy(log => log.UserId)
+            .Select(group =>
+            {
+                string name;
+                string? mobile = null;
+                if (group.Key is Guid userId && users.TryGetValue(userId, out var user))
+                {
+                    name = user.Item1;
+                    mobile = string.IsNullOrWhiteSpace(user.Item2) ? null : user.Item2;
+                }
+                else
+                {
+                    name = "کاربر نامشخص";
+                }
+
+                return new AiUsageUserDto(
+                    group.Key,
+                    name,
+                    mobile,
+                    group.Count(),
+                    group.Sum(log => log.TotalTokens));
+            })
+            .OrderByDescending(item => item.TotalTokens)
+            .Take(10)
+            .ToList();
+
+        var recent = logs
+            .OrderByDescending(log => log.CreatedAt)
+            .Take(25)
+            .Select(log =>
+            {
+                string? userName = null;
+                if (log.UserId is Guid userId && users.TryGetValue(userId, out var user))
+                {
+                    userName = user.Item1;
+                }
+
+                return new AiUsageRecordDto(
+                    log.Id,
+                    log.Operation,
+                    OperationLabel(log.Operation),
+                    log.Model,
+                    log.PromptTokens,
+                    log.CompletionTokens,
+                    log.TotalTokens,
+                    log.CreatedAt,
+                    userName,
+                    log.SessionId);
+            })
+            .ToList();
+
+        return new AdminAiUsageDto(
+            resolvedYear,
+            resolvedMonth,
+            $"{MonthNames[resolvedMonth - 1]} {PersianDigits(resolvedYear.ToString(CultureInfo.InvariantCulture))}",
+            logs.Count,
+            totalPrompt,
+            totalCompletion,
+            totalTokens,
+            byOperation,
+            byModel,
+            daily,
+            topUsers,
+            recent);
+    }
+
+    private async Task<AdminAiUsageSummaryDto> BuildAiUsageSummaryAsync(CancellationToken cancellationToken)
+    {
+        var calendar = new PersianCalendar();
+        var nowIran = DateTime.UtcNow.AddHours(3.5);
+        var year = calendar.GetYear(nowIran);
+        var month = calendar.GetMonth(nowIran);
+        var (startUtc, endUtc) = ResolvePersianMonthRange(year, month);
+
+        var logs = await db.AiUsageLogs
+            .AsNoTracking()
+            .Where(log => log.CreatedAt >= startUtc && log.CreatedAt < endUtc)
+            .Select(log => new { log.Operation, log.PromptTokens, log.CompletionTokens, log.TotalTokens })
+            .ToListAsync(cancellationToken);
+
+        var byOperation = logs
+            .GroupBy(log => string.IsNullOrWhiteSpace(log.Operation) ? "Other" : log.Operation)
+            .OrderByDescending(group => group.Sum(log => log.TotalTokens))
+            .Select(group => new AiUsageBreakdownDto(
+                group.Key,
+                OperationLabel(group.Key),
+                group.Count(),
+                group.Sum(log => log.PromptTokens),
+                group.Sum(log => log.CompletionTokens),
+                group.Sum(log => log.TotalTokens)))
+            .ToList();
+
+        return new AdminAiUsageSummaryDto(
+            year,
+            month,
+            $"{MonthNames[month - 1]} {PersianDigits(year.ToString(CultureInfo.InvariantCulture))}",
+            logs.Count,
+            logs.Sum(log => log.PromptTokens),
+            logs.Sum(log => log.CompletionTokens),
+            logs.Sum(log => log.TotalTokens),
+            byOperation);
+    }
+
+    private static (DateTime StartUtc, DateTime EndUtc) ResolvePersianMonthRange(int year, int month)
+    {
+        var calendar = new PersianCalendar();
+        var startLocal = calendar.ToDateTime(year, month, 1, 0, 0, 0, 0);
+        var nextLocal = month == 12
+            ? calendar.ToDateTime(year + 1, 1, 1, 0, 0, 0, 0)
+            : calendar.ToDateTime(year, month + 1, 1, 0, 0, 0, 0);
+
+        var startUtc = DateTime.SpecifyKind(startLocal.AddHours(-3.5), DateTimeKind.Utc);
+        var endUtc = DateTime.SpecifyKind(nextLocal.AddHours(-3.5), DateTimeKind.Utc);
+        return (startUtc, endUtc);
+    }
+
+    private static string OperationLabel(string operation) => operation switch
+    {
+        "Chat" => "گفتگوی مشاور",
+        "Analysis" => "تحلیل و ساخت پیش‌نویس",
+        "AdvisorChat" => "پرسش عمومی از مشاور",
+        _ => operation
+    };
+
+    private static string PersianDigits(string value) =>
+        string.Concat(value.Select(character =>
+            character is >= '0' and <= '9' ? (char)('۰' + (character - '0')) : character));
 
     public async Task<AdminBadgeDto> GetBadgesAsync(CancellationToken cancellationToken = default)
     {

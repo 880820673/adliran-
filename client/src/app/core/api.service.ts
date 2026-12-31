@@ -2,10 +2,16 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { environment } from '../../environments/environment';
 import {
+  AdminAiUsage,
   AdminBadges,
   AdminDashboard,
   AdminOffice,
   AdminUser,
+  AdvisorAnalysisResult,
+  AdvisorChatResponse,
+  AdvisorIntakeChatResponse,
+  AdvisorSession,
+  AdvisorState,
   Attachment,
   AuditLog,
   AuthResult,
@@ -26,6 +32,7 @@ import {
   OfficeTicketDetail,
   OfficeTicketSummary,
   PagedResult,
+  PaymentMethod,
   RequestCodeResult,
   RequestDetail,
   RequestSummary,
@@ -40,6 +47,7 @@ import {
   VerificationStatus,
   VerificationSubmitResult,
   AdminVerification,
+  Wallet,
 } from './models';
 
 export const API_BASE = environment.apiBase;
@@ -154,11 +162,57 @@ export class ApiService {
   }
 
   advisorChat(messages: { role: 'user' | 'assistant'; content: string }[]) {
-    return this.http.post<{ reply: string }>(`${API_BASE}/advisor/chat`, { messages });
+    return this.http.post<AdvisorChatResponse>(`${API_BASE}/advisor/chat`, { messages });
   }
 
-  pay(requestId: string, payload?: { dispatchMode?: 'Auto' | 'List' | 'Qr'; officeId?: string | null; isUrgent?: boolean }) {
+  advisorState() {
+    return this.http.get<AdvisorState>(`${API_BASE}/advisor/state`);
+  }
+
+  advisorPay(paymentMethod: PaymentMethod = 'Direct') {
+    return this.http.post<AdvisorSession>(`${API_BASE}/advisor/pay`, { paymentMethod });
+  }
+
+  advisorReopen(sessionId: string) {
+    return this.http.post<AdvisorSession>(`${API_BASE}/advisor/sessions/${sessionId}/reopen`, {});
+  }
+
+  advisorSaveDraft(sessionId: string, payload: { description?: string | null; attachmentIds: string[] }) {
+    return this.http.put<AdvisorSession>(`${API_BASE}/advisor/sessions/${sessionId}/draft`, payload);
+  }
+
+  advisorAnalyze(payload: { sessionId: string; description?: string | null; attachmentIds: string[] }) {
+    return this.http.post<AdvisorAnalysisResult>(`${API_BASE}/advisor/analyze`, payload);
+  }
+
+  advisorSessionChat(
+    sessionId: string,
+    payload: { message?: string | null; attachmentIds: string[]; forceAnalyze?: boolean },
+  ) {
+    return this.http.post<AdvisorIntakeChatResponse>(
+      `${API_BASE}/advisor/sessions/${sessionId}/chat`,
+      payload,
+    );
+  }
+
+  pay(
+    requestId: string,
+    payload?: {
+      dispatchMode?: 'Auto' | 'List' | 'Qr';
+      officeId?: string | null;
+      isUrgent?: boolean;
+      paymentMethod?: PaymentMethod;
+    },
+  ) {
     return this.http.post<RequestDetail>(`${API_BASE}/requests/${requestId}/pay`, payload ?? {});
+  }
+
+  wallet() {
+    return this.http.get<Wallet>(`${API_BASE}/wallet`);
+  }
+
+  walletTopUp(amount: number) {
+    return this.http.post<Wallet>(`${API_BASE}/wallet/top-up`, { amount });
   }
 
   activeOffices() {
@@ -387,6 +441,14 @@ export class ApiService {
 
   adminDashboard() {
     return this.http.get<AdminDashboard>(`${API_BASE}/admin/dashboard`);
+  }
+
+  adminAiUsage(params: { year?: number; month?: number } = {}) {
+    const query = new URLSearchParams();
+    if (params.year) query.set('year', String(params.year));
+    if (params.month) query.set('month', String(params.month));
+    const suffix = query.toString() ? `?${query}` : '';
+    return this.http.get<AdminAiUsage>(`${API_BASE}/admin/ai-usage${suffix}`);
   }
 
   adminBadges() {

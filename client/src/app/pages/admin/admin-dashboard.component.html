@@ -83,6 +83,15 @@
           <span>مدیران سامانه: {{ d.admins | faNum }}</span>
         </div>
       </article>
+
+      <article class="stat-card card">
+        <span class="stat-card__icon stat-card__icon--violet"><app-icon name="sparkles" [size]="20" /></span>
+        <div class="stat-card__body">
+          <small>مصرف توکن هوش مصنوعی · {{ d.aiUsage?.monthLabel || 'این ماه' }}</small>
+          <strong>{{ (d.aiUsage?.totalTokens ?? 0) | faNum }}</strong>
+          <span>{{ (d.aiUsage?.calls ?? 0) | faNum }} فراخوانی · ورودی {{ (d.aiUsage?.promptTokens ?? 0) | faNum }} · خروجی {{ (d.aiUsage?.completionTokens ?? 0) | faNum }}</span>
+        </div>
+      </article>
     </section>
 
     <section class="chart-grid">
@@ -122,6 +131,46 @@
           }
         </div>
       </article>
+    </section>
+
+    <section class="usage-panel card">
+      <header class="chart-card__head">
+        <div>
+          <h2>مصرف توکن هوش مصنوعی · {{ d.aiUsage?.monthLabel || 'این ماه' }}</h2>
+          <p class="usage-panel__sub">مصرف ثبت‌شدهٔ ماه جاری به تفکیک نوع عملیات</p>
+        </div>
+        <a routerLink="/admin/ai-usage" class="list-card__link">
+          گزارش کامل
+          <app-icon name="chevron-left" [size]="14" />
+        </a>
+      </header>
+
+      @if (d.aiUsage; as usage) {
+        <div class="usage-panel__total">
+          <span>
+            <small>کل مصرف این ماه</small>
+            <strong>{{ usage.totalTokens | faNum }} توکن</strong>
+          </span>
+          <span class="usage-panel__meta">
+            {{ usage.calls | faNum }} فراخوانی · ورودی {{ usage.promptTokens | faNum }} · خروجی {{ usage.completionTokens | faNum }}
+          </span>
+        </div>
+
+        <div class="bar-list">
+          @for (item of usage.byOperation; track item.key) {
+            <div class="bar-row">
+              <span class="bar-row__label">{{ item.label }}</span>
+              <span class="bar-row__track">
+                <span class="bar-row__fill" [style.width.%]="percent(item.totalTokens, maxTokens())"></span>
+              </span>
+              <strong class="bar-row__value">{{ item.totalTokens | faNum }}</strong>
+            </div>
+          }
+          @if (!usage.byOperation.length) {
+            <div class="empty-state">هنوز مصرفی برای این ماه ثبت نشده است.</div>
+          }
+        </div>
+      }
     </section>
 
     <section class="lists-grid">

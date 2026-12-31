@@ -467,12 +467,14 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 22px 26px;
+  gap: 18px;
+  padding: 26px 28px;
+  margin-bottom: 22px;
   border-radius: 24px;
   overflow: hidden;
   background:
-    radial-gradient(420px 180px at 8% 0%, rgba(18, 165, 150, 0.3), transparent 65%),
+    radial-gradient(480px 220px at 8% 0%, rgba(18, 165, 150, 0.34), transparent 65%),
+    radial-gradient(360px 200px at 100% 100%, rgba(217, 131, 36, 0.16), transparent 70%),
     linear-gradient(150deg, #0d4a45 0%, #08322f 60%, #062422 100%);
   color: #fff;
   box-shadow: 0 24px 50px -32px rgba(6, 33, 31, 0.9);
@@ -488,9 +490,9 @@
 }
 
 .advisor__icon {
-  width: 52px;
-  height: 52px;
-  border-radius: 16px;
+  width: 58px;
+  height: 58px;
+  border-radius: 18px;
   background: rgba(255, 255, 255, 0.1);
   border: 1px solid rgba(255, 255, 255, 0.16);
   color: #7cead7;
@@ -507,22 +509,66 @@
   position: relative;
 }
 
+.advisor__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+  padding: 3px 10px;
+  border: 1px solid rgba(124, 234, 215, 0.28);
+  border-radius: 999px;
+  background: rgba(124, 234, 215, 0.08);
+  font-size: 10px;
+  font-weight: 700;
+  color: #9ff3e4;
+}
+
+.advisor__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #7cead7;
+  box-shadow: 0 0 0 3px rgba(124, 234, 215, 0.16);
+}
+
 .advisor__text h2 {
-  font-size: 15px;
+  font-size: 18px;
   font-weight: 800;
-  letter-spacing: -0.2px;
+  letter-spacing: -0.3px;
 }
 
 .advisor__text p {
-  font-size: 11.5px;
-  color: rgba(255, 255, 255, 0.66);
-  margin-top: 3px;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.72);
+  margin-top: 4px;
   line-height: 1.9;
+  max-width: 640px;
+}
+
+.advisor__hints {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  margin-top: 10px;
+}
+
+.advisor__hints span {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.82);
 }
 
 .advisor .btn {
   position: relative;
   flex-shrink: 0;
+  height: 44px;
+  padding: 0 20px;
+  font-size: 12.5px;
 }
 
 /* ---------- skeleton ---------- */

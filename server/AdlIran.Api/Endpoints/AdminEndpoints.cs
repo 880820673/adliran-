@@ -15,6 +15,13 @@ public static class AdminEndpoints
         group.MapGet("/dashboard", async (AdminService admin, CancellationToken cancellationToken) =>
             Results.Ok(await admin.GetDashboardAsync(cancellationToken)));
 
+        group.MapGet("/ai-usage", async (
+            AdminService admin,
+            CancellationToken cancellationToken,
+            int? year = null,
+            int? month = null) =>
+            Results.Ok(await admin.GetAiUsageAsync(year, month, cancellationToken)));
+
         group.MapGet("/badges", async (AdminService admin, CancellationToken cancellationToken) =>
             Results.Ok(await admin.GetBadgesAsync(cancellationToken)));
 

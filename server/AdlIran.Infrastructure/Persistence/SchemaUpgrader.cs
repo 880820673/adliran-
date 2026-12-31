@@ -78,6 +78,11 @@ BEGIN
     EXEC(N'ALTER TABLE [Requests] ADD [ReturnedFromOfficeName] nvarchar(200) NULL');
 END
 
+IF COL_LENGTH(N'Requests', N'RequiredDocumentsJson') IS NULL
+BEGIN
+    EXEC(N'ALTER TABLE [Requests] ADD [RequiredDocumentsJson] nvarchar(max) NULL');
+END
+
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE [name] = N'IX_Users_BaleChatId' AND [object_id] = OBJECT_ID(N'[Users]'))
 BEGIN
     EXEC(N'CREATE UNIQUE INDEX [IX_Users_BaleChatId] ON [Users] ([BaleChatId]) WHERE [BaleChatId] IS NOT NULL');
@@ -508,6 +513,89 @@ BEGIN
     );
 
     CREATE INDEX [IX_RequestSignatures_RequestId_SortOrder] ON [RequestSignatures] ([RequestId], [SortOrder]);
+END
+
+IF OBJECT_ID(N'[AdvisorSessions]', N'U') IS NULL
+BEGIN
+    CREATE TABLE [AdvisorSessions] (
+        [Id] uniqueidentifier NOT NULL,
+        [UserId] uniqueidentifier NOT NULL,
+        [FeeAmount] bigint NOT NULL,
+        [IsPaid] bit NOT NULL,
+        [PaidAt] datetime2 NULL,
+        [Description] nvarchar(max) NULL,
+        [AttachmentIdsJson] nvarchar(max) NULL,
+        [ConversationJson] nvarchar(max) NULL,
+        [RequestId] uniqueidentifier NULL,
+        [Kind] nvarchar(32) NULL,
+        [Summary] nvarchar(max) NULL,
+        [ResultJson] nvarchar(max) NULL,
+        [AnalyzedAt] datetime2 NULL,
+        [CreatedAt] datetime2 NOT NULL,
+        CONSTRAINT [PK_AdvisorSessions] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_AdvisorSessions_Users] FOREIGN KEY ([UserId]) REFERENCES [Users] ([Id]) ON DELETE CASCADE
+    );
+
+    CREATE INDEX [IX_AdvisorSessions_UserId_CreatedAt] ON [AdvisorSessions] ([UserId], [CreatedAt]);
+END
+
+IF OBJECT_ID(N'[AdvisorSessions]', N'U') IS NOT NULL
+   AND COL_LENGTH(N'AdvisorSessions', N'ConversationJson') IS NULL
+BEGIN
+    EXEC(N'ALTER TABLE [AdvisorSessions] ADD [ConversationJson] nvarchar(max) NULL');
+END
+
+IF COL_LENGTH(N'Users', N'WalletBalance') IS NULL
+BEGIN
+    EXEC(N'ALTER TABLE [Users] ADD [WalletBalance] bigint NOT NULL CONSTRAINT [DF_Users_WalletBalance] DEFAULT (0)');
+END
+
+IF OBJECT_ID(N'[WalletTransactions]', N'U') IS NULL
+BEGIN
+    CREATE TABLE [WalletTransactions] (
+        [Id] uniqueidentifier NOT NULL,
+        [UserId] uniqueidentifier NOT NULL,
+        [Amount] bigint NOT NULL,
+        [BalanceAfter] bigint NOT NULL,
+        [Type] nvarchar(32) NOT NULL,
+        [Title] nvarchar(300) NOT NULL,
+        [ReferenceId] uniqueidentifier NULL,
+        [CreatedAt] datetime2 NOT NULL,
+        CONSTRAINT [PK_WalletTransactions] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_WalletTransactions_Users] FOREIGN KEY ([UserId]) REFERENCES [Users] ([Id]) ON DELETE CASCADE
+    );
+
+    CREATE INDEX [IX_WalletTransactions_UserId_CreatedAt] ON [WalletTransactions] ([UserId], [CreatedAt]);
+END
+
+IF COL_LENGTH(N'Requests', N'PaymentMethod') IS NULL
+BEGIN
+    EXEC(N'ALTER TABLE [Requests] ADD [PaymentMethod] nvarchar(16) NULL');
+END
+
+IF COL_LENGTH(N'AdvisorSessions', N'PaymentMethod') IS NULL
+BEGIN
+    EXEC(N'ALTER TABLE [AdvisorSessions] ADD [PaymentMethod] nvarchar(16) NULL');
+END
+
+IF OBJECT_ID(N'[AiUsageLogs]', N'U') IS NULL
+BEGIN
+    CREATE TABLE [AiUsageLogs] (
+        [Id] uniqueidentifier NOT NULL,
+        [UserId] uniqueidentifier NULL,
+        [SessionId] uniqueidentifier NULL,
+        [RequestId] uniqueidentifier NULL,
+        [Operation] nvarchar(32) NOT NULL,
+        [Model] nvarchar(100) NULL,
+        [PromptTokens] int NOT NULL,
+        [CompletionTokens] int NOT NULL,
+        [TotalTokens] int NOT NULL,
+        [CreatedAt] datetime2 NOT NULL,
+        CONSTRAINT [PK_AiUsageLogs] PRIMARY KEY ([Id])
+    );
+
+    CREATE INDEX [IX_AiUsageLogs_CreatedAt] ON [AiUsageLogs] ([CreatedAt]);
+    CREATE INDEX [IX_AiUsageLogs_UserId_CreatedAt] ON [AiUsageLogs] ([UserId], [CreatedAt]);
 END");
 
         logger.LogInformation("Database schema is ready.");

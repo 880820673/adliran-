@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AdlIran.Application.Services;
 
-public class RequestService(IApplicationDbContext db, BaleNotificationService notifications)
+public class RequestService(IApplicationDbContext db, BaleNotificationService notifications, WalletService wallet)
 {
     public async Task<List<RequestSummaryDto>> GetRequestsAsync(Guid userId, bool isManager, CancellationToken cancellationToken = default)
     {
@@ -545,6 +545,11 @@ public class RequestService(IApplicationDbContext db, BaleNotificationService no
             throw AppErrors.Forbidden();
         }
 
+        if (entity.IsPaid)
+        {
+            throw AppErrors.BadRequest("این درخواست قبلاً پرداخت شده است.");
+        }
+
         ValidateReadyToSubmit(entity);
 
         var mode = NormalizeDispatchMode(dispatch?.DispatchMode);
@@ -573,9 +578,23 @@ public class RequestService(IApplicationDbContext db, BaleNotificationService no
             targetOfficeName = $"{office.FirstName} {office.LastName}".Trim();
         }
 
+        var paymentMethod = WalletService.NormalizePaymentMethod(dispatch?.PaymentMethod);
+        if (paymentMethod == "Wallet")
+        {
+            await wallet.DebitInPlaceAsync(
+                userId,
+                entity.Amount,
+                "ServiceFee",
+                $"هزینهٔ خدمات {Labels.Kind(entity.Kind)} ({entity.TrackingCode})",
+                entity.Id,
+                cancellationToken);
+        }
+
         var now = DateTime.UtcNow;
+        var paymentMethodNote = paymentMethod == "Wallet" ? " از کیف پول" : " به‌صورت پرداخت مستقیم";
         entity.IsPaid = true;
         entity.PaidAt = now;
+        entity.PaymentMethod = paymentMethod;
         entity.SubmittedAt ??= now;
         entity.Status = RequestStatus.AwaitingOffice;
         entity.CurrentStep = 6;
@@ -599,8 +618,8 @@ public class RequestService(IApplicationDbContext db, BaleNotificationService no
             RequestId = entity.Id,
             Title = "پرداخت هزینه خدمات",
             Description = targetOfficeName is null
-                ? $"مبلغ {entity.Amount:N0} تومان پرداخت و درخواست به‌صورت خودکار به دفاتر قضایی ارسال شد."
-                : $"مبلغ {entity.Amount:N0} تومان پرداخت و درخواست برای دفتر «{targetOfficeName}» ارسال و مستقیماً به کارتابل آن دفتر منتقل شد.",
+                ? $"مبلغ {entity.Amount:N0} تومان{paymentMethodNote} پرداخت و درخواست به‌صورت خودکار به دفاتر قضایی ارسال شد."
+                : $"مبلغ {entity.Amount:N0} تومان{paymentMethodNote} پرداخت و درخواست برای دفتر «{targetOfficeName}» ارسال و مستقیماً به کارتابل آن دفتر منتقل شد.",
             Actor = actorName
         });
 
@@ -1061,6 +1080,24 @@ public class RequestService(IApplicationDbContext db, BaleNotificationService no
             throw AppErrors.BadRequest("موضوع و محتوای درخواست را تکمیل کنید.");
         }
 
+        if (request.Kind != RequestKind.Layeh &&
+            !request.Parties.Any(p => p.Role == RequestPartyRole.Plaintiff))
+        {
+            throw AppErrors.BadRequest("حداقل یک خواهان برای درخواست ثبت کنید.");
+        }
+
+        if (request.Kind == RequestKind.Dadkhast &&
+            !request.Claims.Any(c => !string.IsNullOrWhiteSpace(c.Subject)))
+        {
+            throw AppErrors.BadRequest("حداقل یک خواسته برای دادخواست ثبت کنید.");
+        }
+
+        if (request.Kind == RequestKind.Shekvaieh &&
+            !request.ComplaintSubjects.Any(c => !string.IsNullOrWhiteSpace(c.Subject)))
+        {
+            throw AppErrors.BadRequest("حداقل یک موضوع شکایت ثبت کنید.");
+        }
+
         var info = request.CaseInfo;
 
         switch (request.Kind)
@@ -1126,6 +1163,17 @@ public class RequestService(IApplicationDbContext db, BaleNotificationService no
                 }
 
                 break;
+            }
+        }
+
+        var requiredTitles = Mapping.ParseTitles(request.RequiredDocumentsJson);
+        foreach (var title in requiredTitles)
+        {
+            if (!request.Attachments.Any(a =>
+                    a.Attachment is not null &&
+                    string.Equals((a.Attachment.Title ?? string.Empty).Trim(), title, StringComparison.Ordinal)))
+            {
+                throw AppErrors.BadRequest($"مدرک «{title}» را در ضمائم بارگذاری کنید.");
             }
         }
     }

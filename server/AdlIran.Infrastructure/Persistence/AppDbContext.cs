@@ -32,6 +32,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<BaleLinkCode> BaleLinkCodes => Set<BaleLinkCode>();
     public DbSet<BaleLoginCode> BaleLoginCodes => Set<BaleLoginCode>();
     public DbSet<IdentityVerification> IdentityVerifications => Set<IdentityVerification>();
+    public DbSet<AdvisorSession> AdvisorSessions => Set<AdvisorSession>();
+    public DbSet<AiUsageLog> AiUsageLogs => Set<AiUsageLog>();
+    public DbSet<WalletTransaction> WalletTransactions => Set<WalletTransaction>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -67,6 +70,32 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         });
 
         modelBuilder.Entity<BaleLoginCode>(entity =>
+        {
+            entity.HasIndex(x => new { x.UserId, x.CreatedAt });
+            entity.HasOne(x => x.User)
+                .WithMany()
+                .HasForeignKey(x => x.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<AiUsageLog>(entity =>
+        {
+            entity.Property(x => x.Operation).HasMaxLength(32);
+            entity.Property(x => x.Model).HasMaxLength(100);
+            entity.HasIndex(x => x.CreatedAt);
+            entity.HasIndex(x => new { x.UserId, x.CreatedAt });
+        });
+
+        modelBuilder.Entity<AdvisorSession>(entity =>
+        {
+            entity.HasIndex(x => new { x.UserId, x.CreatedAt });
+            entity.HasOne(x => x.User)
+                .WithMany()
+                .HasForeignKey(x => x.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<WalletTransaction>(entity =>
         {
             entity.HasIndex(x => new { x.UserId, x.CreatedAt });
             entity.HasOne(x => x.User)

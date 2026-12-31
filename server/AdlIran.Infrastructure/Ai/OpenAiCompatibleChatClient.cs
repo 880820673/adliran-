@@ -25,9 +25,23 @@ public class OpenAiCompatibleChatClient(
 
     public bool IsEnabled => !string.IsNullOrWhiteSpace(_apiKey);
 
-    public async Task<string?> CompleteAsync(
+    public Task<AiCompletionResult?> CompleteAsync(
         IReadOnlyList<AiChatMessage> messages,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) =>
+        SendAsync(messages, [], _maxTokens, cancellationToken);
+
+    public Task<AiCompletionResult?> CompleteWithAttachmentsAsync(
+        IReadOnlyList<AiChatMessage> messages,
+        IReadOnlyList<AiAttachment> attachments,
+        int maxTokens,
+        CancellationToken cancellationToken = default) =>
+        SendAsync(messages, attachments, maxTokens > 0 ? maxTokens : _maxTokens, cancellationToken);
+
+    private async Task<AiCompletionResult?> SendAsync(
+        IReadOnlyList<AiChatMessage> messages,
+        IReadOnlyList<AiAttachment> attachments,
+        int maxTokens,
+        CancellationToken cancellationToken)
     {
         if (!IsEnabled || messages.Count == 0)
         {
@@ -39,11 +53,28 @@ public class OpenAiCompatibleChatClient(
             var client = httpClientFactory.CreateClient("ai");
             using var request = new HttpRequestMessage(HttpMethod.Post, $"{_baseUrl}/chat/completions");
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _apiKey);
+
+            var lastUserIndex = -1;
+            for (var i = messages.Count - 1; i >= 0; i--)
+            {
+                if (string.Equals(messages[i].Role, "user", StringComparison.OrdinalIgnoreCase))
+                {
+                    lastUserIndex = i;
+                    break;
+                }
+            }
+
+            var payloadMessages = messages.Select((message, index) => new
+            {
+                role = message.Role,
+                content = BuildContent(message, index == lastUserIndex && attachments.Count > 0, attachments)
+            }).ToArray();
+
             request.Content = JsonContent.Create(new
             {
                 model = _model,
-                max_tokens = _maxTokens,
-                messages = messages.Select(m => new { role = m.Role, content = m.Content }).ToArray()
+                max_tokens = maxTokens,
+                messages = payloadMessages
             });
 
             using var response = await client.SendAsync(request, cancellationToken);
@@ -68,8 +99,31 @@ public class OpenAiCompatibleChatClient(
                 return null;
             }
 
-            var text = content.GetString()?.Trim();
-            return string.IsNullOrWhiteSpace(text) ? null : text;
+            var text = content.ValueKind == JsonValueKind.String ? content.GetString()?.Trim() : null;
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                return null;
+            }
+
+            AiTokenUsage? usage = null;
+            if (document.RootElement.TryGetProperty("usage", out var usageElement)
+                && usageElement.ValueKind == JsonValueKind.Object)
+            {
+                var prompt = ReadTokenCount(usageElement, "prompt_tokens", "input_tokens");
+                var completion = ReadTokenCount(usageElement, "completion_tokens", "output_tokens");
+                var total = ReadTokenCount(usageElement, "total_tokens");
+                if (total <= 0)
+                {
+                    total = prompt + completion;
+                }
+
+                if (prompt > 0 || completion > 0 || total > 0)
+                {
+                    usage = new AiTokenUsage(prompt, completion, total);
+                }
+            }
+
+            return new AiCompletionResult(text, usage, _model);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -80,5 +134,89 @@ public class OpenAiCompatibleChatClient(
             logger.LogWarning(exception, "AI chat request threw an exception.");
             return null;
         }
+    }
+
+    private static int ReadTokenCount(JsonElement element, params string[] names)
+    {
+        foreach (var name in names)
+        {
+            if (element.TryGetProperty(name, out var value) && value.TryGetInt32(out var number) && number > 0)
+            {
+                return number;
+            }
+        }
+
+        return 0;
+    }
+
+    private static object BuildContent(
+        AiChatMessage message,
+        bool withAttachments,
+        IReadOnlyList<AiAttachment> attachments)
+    {
+        if (!withAttachments)
+        {
+            return message.Content;
+        }
+
+        var parts = new List<object>
+        {
+            new Dictionary<string, object?> { ["type"] = "text", ["text"] = message.Content }
+        };
+
+        foreach (var attachment in attachments)
+        {
+            var extension = Path.GetExtension(attachment.FileName).ToLowerInvariant();
+            var contentType = ResolveContentType(attachment.ContentType, extension);
+            var base64 = Convert.ToBase64String(attachment.Content);
+
+            if (contentType.StartsWith("image/", StringComparison.OrdinalIgnoreCase))
+            {
+                parts.Add(new Dictionary<string, object?>
+                {
+                    ["type"] = "image_url",
+                    ["image_url"] = new Dictionary<string, object?> { ["url"] = $"data:{contentType};base64,{base64}" }
+                });
+            }
+            else if (contentType == "application/pdf" || extension == ".pdf")
+            {
+                parts.Add(new Dictionary<string, object?>
+                {
+                    ["type"] = "file",
+                    ["file"] = new Dictionary<string, object?>
+                    {
+                        ["filename"] = attachment.FileName,
+                        ["file_data"] = $"data:application/pdf;base64,{base64}"
+                    }
+                });
+            }
+            else
+            {
+                parts.Add(new Dictionary<string, object?>
+                {
+                    ["type"] = "text",
+                    ["text"] = $"[فایل پیوست: {attachment.FileName}]"
+                });
+            }
+        }
+
+        return parts;
+    }
+
+    private static string ResolveContentType(string? contentType, string extension)
+    {
+        if (!string.IsNullOrWhiteSpace(contentType) &&
+            !string.Equals(contentType, "application/octet-stream", StringComparison.OrdinalIgnoreCase))
+        {
+            return contentType;
+        }
+
+        return extension switch
+        {
+            ".png" => "image/png",
+            ".jpg" or ".jpeg" => "image/jpeg",
+            ".pdf" => "application/pdf",
+            _ => "application/octet-stream"
+        };
     }
 }

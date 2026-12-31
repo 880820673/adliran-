@@ -95,6 +95,17 @@
     </a>
 
     <div class="admin-nav__section">نظارت</div>
+    <a
+      routerLink="/admin/ai-usage"
+      routerLinkActive="admin-nav__item--active"
+      class="admin-nav__item"
+      (click)="closeMenus()"
+    >
+      <span class="admin-nav__label">
+        <app-icon name="sparkles" [size]="18" />
+        <span>مصرف توکن هوش مصنوعی</span>
+      </span>
+    </a>
     <a routerLink="/admin/audit" routerLinkActive="admin-nav__item--active" class="admin-nav__item" (click)="closeMenus()">
       <span class="admin-nav__label">
         <app-icon name="clipboard" [size]="18" />

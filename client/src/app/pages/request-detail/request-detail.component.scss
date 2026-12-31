@@ -3878,3 +3878,117 @@
     display: none;
   }
 }
+
+/* ---------- payment method ---------- */
+.pay-method-block {
+  margin-top: 12px;
+  padding: 13px 14px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--surface-2);
+}
+
+.pay-method-block__head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 9px;
+}
+
+.pay-method-block__head p {
+  margin: 0;
+  font-size: 10.5px;
+  line-height: 1.9;
+  color: var(--muted);
+}
+
+.pay-method-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.pay-method-card {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 11px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--surface);
+  cursor: pointer;
+  transition:
+    border-color 0.16s var(--ease),
+    background 0.16s var(--ease);
+}
+
+.pay-method-card input {
+  accent-color: var(--primary);
+  flex-shrink: 0;
+}
+
+.pay-method-card__icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--primary-50);
+  color: var(--primary);
+  flex-shrink: 0;
+}
+
+.pay-method-card__text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  line-height: 1.75;
+  min-width: 0;
+}
+
+.pay-method-card__text strong {
+  font-size: 11.5px;
+  color: var(--ink);
+}
+
+.pay-method-card__text small {
+  font-size: 9.5px;
+  color: var(--muted-2);
+}
+
+.pay-method-card--active {
+  border-color: var(--primary);
+  background: var(--primary-50);
+}
+
+.pay-method-card--active .pay-method-card__text strong {
+  color: var(--primary-700);
+}
+
+.pay-method-card--disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+  background: var(--surface-2);
+}
+
+.pay-method-block__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 8px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--primary);
+  text-decoration: none;
+}
+
+.pay-method-block__link:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 700px) {
+  .pay-method-grid {
+    grid-template-columns: 1fr;
+  }
+}

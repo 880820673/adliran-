@@ -174,6 +174,7 @@ app.MapBaleEndpoints();
 app.MapVerificationEndpoints();
 app.MapUserEndpoints();
 app.MapAdvisorEndpoints();
+app.MapWalletEndpoints();
 
 app.MapFallbackToFile("index.html", staticFileOptions);
 

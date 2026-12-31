@@ -316,6 +316,65 @@
           </label>
         </div>
 
+        <div class="pay-method-block">
+          <div class="pay-method-block__head">
+            <span class="dispatch__eyebrow">روش پرداخت {{ req.amount | toman }}</span>
+            <p>مبلغ هزینهٔ خدمات ارسال به دفتر قضایی را می‌توانید از کیف پول یا به‌صورت مستقیم پرداخت کنید.</p>
+          </div>
+
+          <div class="pay-method-grid" role="radiogroup" aria-label="روش پرداخت هزینه خدمات">
+            <label
+              class="pay-method-card"
+              [class.pay-method-card--active]="paymentMethod() === 'Wallet'"
+              [class.pay-method-card--disabled]="!walletEnough()"
+            >
+              <input
+                type="radio"
+                name="paymentMethod"
+                [checked]="paymentMethod() === 'Wallet'"
+                [disabled]="!walletEnough()"
+                (change)="pickPaymentMethod('Wallet')"
+              />
+              <span class="pay-method-card__icon"><app-icon name="wallet" [size]="20" /></span>
+              <span class="pay-method-card__text">
+                <strong>پرداخت از کیف پول</strong>
+                <small>
+                  موجودی فعلی: {{ walletBalance() | toman }}
+                  @if (walletEnough()) {
+                    · کافی برای پرداخت این درخواست
+                  } @else {
+                    · موجودی کافی نیست
+                  }
+                </small>
+              </span>
+            </label>
+
+            <label
+              class="pay-method-card"
+              [class.pay-method-card--active]="paymentMethod() === 'Direct'"
+            >
+              <input
+                type="radio"
+                name="paymentMethod"
+                [checked]="paymentMethod() === 'Direct'"
+                (change)="pickPaymentMethod('Direct')"
+              />
+              <span class="pay-method-card__icon"><app-icon name="credit-card" [size]="20" /></span>
+              <span class="pay-method-card__text">
+                <strong>پرداخت مستقیم</strong>
+                <small>پرداخت آنی از درگاه بانکی (شبیه‌سازی‌شده)</small>
+              </span>
+            </label>
+          </div>
+
+          @if (!walletEnough()) {
+            <a class="pay-method-block__link" routerLink="/wallet">
+              <app-icon name="plus" [size]="14" />
+              افزایش موجودی کیف پول
+            </a>
+          }
+        </div>
+
         @if (dispatchMode() === 'List' && selectedOffice(); as office) {
           <div class="dispatch__pick">
             <div class="dispatch__picked">
@@ -448,15 +507,33 @@
           } @else {
             @switch (req.status) {
               @case ('Draft') {
-                <button type="button" class="btn btn--gold btn--sm" [disabled]="submitting()" (click)="pay()">
+                <button
+                  type="button"
+                  class="btn btn--gold btn--sm"
+                  [disabled]="submitting() || (paymentMethod() === 'Wallet' && !walletEnough())"
+                  (click)="pay()"
+                >
                   <app-icon name="wallet" [size]="15" />
-                  {{ submitting() ? 'در حال پرداخت...' : 'پرداخت ' + (req.amount | toman) }}
+                  {{
+                    submitting()
+                      ? 'در حال پرداخت...'
+                      : 'پرداخت ' + (req.amount | toman) + (paymentMethod() === 'Wallet' ? ' از کیف پول' : ' مستقیم')
+                  }}
                 </button>
               }
               @case ('AwaitingPayment') {
-                <button type="button" class="btn btn--gold btn--sm" [disabled]="submitting()" (click)="pay()">
+                <button
+                  type="button"
+                  class="btn btn--gold btn--sm"
+                  [disabled]="submitting() || (paymentMethod() === 'Wallet' && !walletEnough())"
+                  (click)="pay()"
+                >
                   <app-icon name="wallet" [size]="15" />
-                  {{ submitting() ? 'در حال پرداخت...' : 'پرداخت ' + (req.amount | toman) }}
+                  {{
+                    submitting()
+                      ? 'در حال پرداخت...'
+                      : 'پرداخت ' + (req.amount | toman) + (paymentMethod() === 'Wallet' ? ' از کیف پول' : ' مستقیم')
+                  }}
                 </button>
               }
               @case ('AwaitingOffice') {

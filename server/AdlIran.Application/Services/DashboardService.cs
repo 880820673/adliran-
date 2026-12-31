@@ -53,6 +53,6 @@ public class DashboardService(IApplicationDbContext db)
             summaries.Count,
             summaries.Count(s => s.Status == nameof(RequestStatus.Completed)),
             summaries.Count(s => s.Status != nameof(RequestStatus.Completed) && s.Status != nameof(RequestStatus.Rejected)),
-            0);
+            user.WalletBalance);
     }
 }

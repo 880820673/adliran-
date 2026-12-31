@@ -22,6 +22,9 @@ export class AdminDashboardComponent implements OnInit {
 
   readonly maxStatus = computed(() => Math.max(1, ...(this.data()?.statusBreakdown.map((item) => item.value) ?? [0])));
   readonly maxMonthly = computed(() => Math.max(1, ...(this.data()?.monthly.map((item) => item.value) ?? [0])));
+  readonly maxTokens = computed(() =>
+    Math.max(1, ...(this.data()?.aiUsage?.byOperation.map((item) => item.totalTokens) ?? [0])),
+  );
 
   readonly completionRate = computed(() => {
     const data = this.data();

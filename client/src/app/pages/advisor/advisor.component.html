@@ -1,0 +1,600 @@
+<div class="advisor-page content">
+  <header class="page-head">
+    <div>
+      <h1>مشاور حقوقی هوشمند</h1>
+      <p>در چت با مشاور، ماجرای خود را ساده تعریف کنید تا با چند سؤال کوتاه، پیش‌نویس سند حقوقی‌تان خودکار آماده شود.</p>
+    </div>
+    <span class="chip chip--info"><app-icon name="sparkles" [size]="14" /> دستیار هوشمند عدل برتر</span>
+  </header>
+
+  @if (loading()) {
+    <div class="advisor-loading card">
+      <span class="advisor-loading__spinner"></span>
+      <span>در حال دریافت وضعیت مشاور هوشمند...</span>
+    </div>
+  } @else {
+    <div class="advisor-flow">
+      @if (!lastResult()) {
+        <ol class="flow-steps" aria-label="مراحل مشاوره هوشمند">
+        @for (step of flowSteps; track step.n) {
+          <li
+            class="flow-step"
+            [class.flow-step--active]="stepNo() === step.n"
+            [class.flow-step--done]="stepNo() > step.n"
+          >
+            <span class="flow-step__num">
+              @if (stepNo() > step.n) {
+                <app-icon name="check" [size]="14" />
+              } @else {
+                {{ step.n | faNum }}
+              }
+            </span>
+            <span class="flow-step__text">
+              <app-icon [name]="step.icon" [size]="16" />
+              {{ step.title }}
+            </span>
+          </li>
+        }
+      </ol>
+
+      <section class="fee-card card" [class.fee-card--paid]="activeSession()">
+        <span class="fee-card__icon"><app-icon name="wallet" [size]="26" /></span>
+        <div class="fee-card__body">
+          <span class="fee-card__eyebrow">هزینهٔ خدمات مشاور هوشمند</span>
+          <strong class="fee-card__price">{{ feeAmount() | toman }}</strong>
+          <p>
+            این مبلغ بابت گفتگوی مشاوره‌ای با هوش مصنوعی، تحلیل مدارک شما و تنظیم خودکار پیش‌نویس سند حقوقی
+            دریافت می‌شود. لازم نیست سواد حقوقی داشته باشید؛ مشاور سؤال‌های ساده می‌پرسد و پیش‌نویس را تا
+            مرحلهٔ بارگذاری ضمائم آماده می‌کند.
+          </p>
+          @if (activeSession()) {
+            <span class="chip chip--success">
+              <app-icon name="check-circle" [size]="14" />
+              هزینه پرداخت شده است؛ گفتگو با مشاور فعال است.
+            </span>
+          }
+        </div>
+
+        <div class="fee-card__action">
+          @if (activeSession()) {
+            <span class="fee-card__paid">
+              <app-icon name="shield-check" [size]="20" />
+              پرداخت‌شده
+            </span>
+            <a class="btn btn--ghost btn--sm" routerLink="/wallet">
+              <app-icon name="wallet" [size]="15" />
+              کیف پول من
+            </a>
+          } @else {
+            <div class="pay-methods" role="radiogroup" aria-label="روش پرداخت هزینهٔ مشاوره">
+              <label
+                class="pay-method"
+                [class.pay-method--active]="paymentMethod() === 'Wallet'"
+                [class.pay-method--disabled]="!walletEnough()"
+              >
+                <input
+                  type="radio"
+                  name="advisorPayMethod"
+                  [checked]="paymentMethod() === 'Wallet'"
+                  [disabled]="!walletEnough()"
+                  (change)="pickPaymentMethod('Wallet')"
+                />
+                <span class="pay-method__text">
+                  <strong><app-icon name="wallet" [size]="15" /> پرداخت از کیف پول</strong>
+                  <small>
+                    موجودی: {{ walletBalance() | toman }}
+                    @if (!walletEnough()) {
+                      · موجودی کافی نیست
+                    }
+                  </small>
+                </span>
+              </label>
+              <label
+                class="pay-method"
+                [class.pay-method--active]="paymentMethod() === 'Direct'"
+              >
+                <input
+                  type="radio"
+                  name="advisorPayMethod"
+                  [checked]="paymentMethod() === 'Direct'"
+                  (change)="pickPaymentMethod('Direct')"
+                />
+                <span class="pay-method__text">
+                  <strong><app-icon name="credit-card" [size]="15" /> پرداخت مستقیم</strong>
+                  <small>پرداخت آنی از درگاه بانکی</small>
+                </span>
+              </label>
+            </div>
+
+            @if (!walletEnough()) {
+              <a class="topup-link" routerLink="/wallet" [queryParams]="{ returnUrl: '/advisor' }">
+                <app-icon name="plus" [size]="14" />
+                افزایش موجودی کیف پول
+              </a>
+            }
+
+            <button
+              type="button"
+              class="btn btn--gold"
+              [disabled]="paying() || (paymentMethod() === 'Wallet' && !walletEnough())"
+              (click)="pay()"
+            >
+              <app-icon name="credit-card" [size]="17" />
+              @if (paying()) {
+                در حال ثبت پرداخت...
+              } @else if (lastResult() || pastSessions().length) {
+                ایجاد مشاوره جدید · پرداخت {{ feeAmount() | toman }}
+              } @else {
+                پرداخت {{ feeAmount() | toman }} و شروع مشاوره
+              }
+            </button>
+            <small>مبلغ ثابت برای هر مشاورهٔ هوشمند · {{ paymentMethod() === 'Wallet' ? 'از کیف پول' : 'پرداخت مستقیم' }}</small>
+          }
+        </div>
+      </section>
+      }
+
+      @if (activeSession()) {
+        <section class="chat card">
+          <header class="chat__head">
+            <span class="chat__avatar"><app-icon name="sparkles" [size]="20" /></span>
+            <div class="chat__head-text">
+              <strong>مشاور حقوقی عدل برتر</strong>
+              <small>
+                سؤال‌های کوتاه می‌پرسم تا اطلاعات لازم برای سند را جمع کنم؛ هر وقت خواستید روی «ساخت پیش‌نویس»
+                بزنید.
+              </small>
+            </div>
+            <span class="chip chip--success chat__paid">
+              <app-icon name="check-circle" [size]="13" />
+              پرداخت‌شده
+            </span>
+          </header>
+
+          <div class="chat__body" #chatBody>
+            <div class="bubble bubble--bot bubble--greeting">{{ greeting }}</div>
+
+            @for (message of messages(); track $index) {
+              <div class="bubble" [class.bubble--user]="message.role === 'user'">
+                {{ message.content }}
+              </div>
+            }
+
+            @if (sending()) {
+              <div class="bubble bubble--bot bubble--typing">
+                <span class="bubble__dots"><i></i><i></i><i></i></span>
+                <span>در حال فکر کردن و آماده‌سازی پاسخ...</span>
+              </div>
+              <div class="chat__note" role="status">
+                <app-icon name="hourglass" [size]="14" />
+                اگر اطلاعات کافی باشد، ممکن است ساخت پیش‌نویس تا یک دقیقه طول بکشد؛ لطفاً صفحه را نبندید.
+              </div>
+            }
+          </div>
+
+          @if (lastChatUsage(); as usage) {
+            <div class="chat__usage" role="status">
+              <span class="chat__usage-main">
+                <app-icon name="sparkles" [size]="14" />
+                مصرف توکن این پاسخ: <strong>{{ usage.totalTokens | faNum }} توکن</strong>
+              </span>
+              <small>
+                ورودی {{ usage.promptTokens | faNum }} · خروجی {{ usage.completionTokens | faNum }}
+              </small>
+            </div>
+          }
+
+          @if (!messages().length && !sending()) {
+            <div class="chat__examples">
+              <span>برای شروع می‌توانید یکی از این نمونه‌ها را بزنید و ویرایش کنید:</span>
+              <div class="chat__examples-list">
+                @for (example of quickExamples; track example) {
+                  <button type="button" class="example-chip" (click)="useExample(example)">
+                    {{ example }}
+                  </button>
+                }
+              </div>
+            </div>
+          }
+
+          <div class="chat__attach">
+            <input
+              #fileInput
+              type="file"
+              hidden
+              multiple
+              accept=".jpg,.jpeg,.png,.pdf"
+              (change)="onFilesSelected($event)"
+            />
+            <button
+              type="button"
+              class="btn btn--ghost btn--sm attach-btn"
+              (click)="fileInput.click()"
+              [disabled]="uploading() || sending()"
+            >
+              <app-icon name="paperclip" [size]="16" />
+              {{ uploading() ? 'در حال بارگذاری...' : 'بارگذاری مدرک (عکس یا PDF)' }}
+            </button>
+            <small class="attach-hint">JPG، PNG یا PDF · حداکثر ۵ مگابایت برای هر فایل</small>
+
+            @if (attachments().length) {
+              <ul class="chat-files">
+                @for (file of attachments(); track file.id) {
+                  <li class="chat-file">
+                    <app-icon [name]="isImage(file) ? 'camera' : 'file-text'" [size]="15" />
+                    <span class="chat-file__name" [title]="file.fileName">{{ file.fileName }}</span>
+                    <small>{{ fileSize(file.size) }}</small>
+                    @if (isImage(file)) {
+                      <a
+                        class="chat-file__action"
+                        [href]="fileUrl(file.url)"
+                        target="_blank"
+                        rel="noopener"
+                        aria-label="مشاهده فایل"
+                        title="مشاهده"
+                      >
+                        <app-icon name="eye" [size]="14" />
+                      </a>
+                    }
+                    <button
+                      type="button"
+                      class="chat-file__action"
+                      (click)="removeAttachment(file.id)"
+                      [disabled]="sending()"
+                      aria-label="حذف فایل"
+                      title="حذف"
+                    >
+                      <app-icon name="trash" [size]="14" />
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
+          </div>
+
+          <form class="chat__input" (ngSubmit)="send()">
+            <textarea
+              #chatInput
+              name="chatDraft"
+              [(ngModel)]="draft"
+              rows="2"
+              [disabled]="sending()"
+              (keydown)="onKeydown($event)"
+              aria-label="پیام به مشاور"
+              placeholder="ماجرای خود را ساده بنویسید؛ مثلاً: یک نفر چک ۲۰ میلیون تومانی به من داده و پول را پس نمی‌دهد..."
+            ></textarea>
+            <button
+              type="submit"
+              class="btn btn--primary btn--sm chat__send"
+              [disabled]="sending() || uploading() || !draft.trim()"
+            >
+              <app-icon name="send" [size]="16" />
+              ارسال
+            </button>
+          </form>
+
+          <footer class="chat__foot">
+            <small class="chat__lock">
+              <app-icon name="lock" [size]="13" />
+              مدارک شما فقط برای تحلیل همین درخواست استفاده می‌شود.
+            </small>
+            <button
+              type="button"
+              class="btn btn--gold btn--sm"
+              (click)="finishNow()"
+              [disabled]="sending() || uploading() || !hasAnything()"
+            >
+              <app-icon name="sparkles" [size]="16" />
+              همین‌ها کافی است؛ پیش‌نویس را بساز
+            </button>
+          </footer>
+        </section>
+      }
+
+      @if (!activeSession() && lastResult(); as result) {
+        <section class="result card">
+          <header class="result__hero">
+            <div class="result__hero-main">
+              <span class="result__success-icon"><app-icon name="check-circle" [size]="24" /></span>
+              <div class="result__hero-text">
+                <span class="result__badge">تحلیل هوش مصنوعی انجام شد</span>
+                <h2>پیش‌نویس {{ result.kindLabel }} آماده است</h2>
+                <p class="result__lead">
+                  متن سند آماده شده است؛ می‌توانید آن را ببینید، چاپ کنید یا مدارک لازم را بارگذاری کنید.
+                </p>
+              </div>
+            </div>
+
+            <div class="result__facts">
+              <div class="result__fact result__fact--teal">
+                <span class="result__fact-icon"><app-icon name="qr" [size]="17" /></span>
+                <div class="result__fact-body">
+                  <small>کد رهگیری پیش‌نویس</small>
+                  <strong class="result__code">{{ result.trackingCode }}</strong>
+                </div>
+              </div>
+              <div class="result__fact result__fact--gold">
+                <span class="result__fact-icon"><app-icon name="file-text" [size]="17" /></span>
+                <div class="result__fact-body">
+                  <small>موضوع سند</small>
+                  <strong>{{ result.subject }}</strong>
+                </div>
+              </div>
+              @if (result.tokenUsage; as usage) {
+                <div class="result__fact result__fact--violet">
+                  <span class="result__fact-icon"><app-icon name="sparkles" [size]="17" /></span>
+                  <div class="result__fact-body">
+                    <small>مصرف هوش مصنوعی</small>
+                    <strong>{{ usage.totalTokens | faNum }} توکن</strong>
+                    <span>ورودی {{ usage.promptTokens | faNum }} · خروجی {{ usage.completionTokens | faNum }}</span>
+                  </div>
+                </div>
+              }
+            </div>
+
+            <div class="result__hero-actions">
+              <a
+                class="btn btn--gold result__action result__action--primary"
+                [routerLink]="['/requests', result.requestId, 'wizard', 3]"
+                [queryParams]="{ view: 'form', focus: 'attachments', s2: 'files' }"
+              >
+                <app-icon name="upload" [size]="17" />
+                ادامه و بارگذاری مدارک
+              </a>
+              <button
+                type="button"
+                class="btn btn--ghost result__action result__action--soft"
+                (click)="scrollToPreview()"
+              >
+                <app-icon name="printer" [size]="16" />
+                مشاهده و چاپ پیش‌نویس
+              </button>
+              <button
+                type="button"
+                class="btn btn--ghost result__action result__action--outline"
+                [disabled]="reopening() || sending()"
+                (click)="startNew()"
+              >
+                <app-icon name="plus" [size]="16" />
+                ایجاد مشاوره جدید
+              </button>
+            </div>
+          </header>
+
+          <nav class="result__tabs" role="tablist" aria-label="بخش‌های پیش‌نویس">
+            <button
+              type="button"
+              role="tab"
+              class="result__tab"
+              [class.result__tab--active]="resultTab() === 'summary'"
+              [attr.aria-selected]="resultTab() === 'summary'"
+              (click)="selectResultTab('summary')"
+            >
+              <app-icon name="info" [size]="15" />
+              خلاصه
+            </button>
+            <button
+              type="button"
+              role="tab"
+              class="result__tab"
+              [class.result__tab--active]="resultTab() === 'text'"
+              [attr.aria-selected]="resultTab() === 'text'"
+              (click)="selectResultTab('text')"
+            >
+              <app-icon name="file-text" [size]="15" />
+              متن پیش‌نویس
+            </button>
+            <button
+              type="button"
+              role="tab"
+              class="result__tab"
+              [class.result__tab--active]="resultTab() === 'preview'"
+              [attr.aria-selected]="resultTab() === 'preview'"
+              (click)="selectResultTab('preview')"
+            >
+              <app-icon name="printer" [size]="15" />
+              پیش‌نمایش و چاپ
+            </button>
+            <button
+              type="button"
+              role="tab"
+              class="result__tab"
+              [class.result__tab--active]="resultTab() === 'docs'"
+              [attr.aria-selected]="resultTab() === 'docs'"
+              (click)="selectResultTab('docs')"
+            >
+              <app-icon name="paperclip" [size]="15" />
+              مدارک لازم
+              @if (result.requiredDocuments.length) {
+                <span class="result__tab-count">{{ result.requiredDocuments.length | faNum }}</span>
+              }
+            </button>
+          </nav>
+
+          <div class="result__body">
+            @switch (resultTab()) {
+              @case ('summary') {
+                <section class="result__section result__section--summary">
+                  <h3><app-icon name="info" [size]="18" /> شرح درخواست</h3>
+                  <p>{{ result.summary }}</p>
+                  @if (result.reason) {
+                    <div class="result__reason">
+                      <strong>چرا این سند انتخاب شد؟</strong>
+                      <p>{{ result.reason }}</p>
+                    </div>
+                  }
+                </section>
+              }
+              @case ('text') {
+                <section class="result__section">
+                  <h3><app-icon name="file-text" [size]="18" /> متن پیش‌نویس درخواست</h3>
+                  @if (draftLoading()) {
+                    <p>در حال دریافت متن پیش‌نویس...</p>
+                  } @else if (draftContent()) {
+                    <div class="result__content" [innerHTML]="draftContent()"></div>
+                  } @else {
+                    <p>متن پیش‌نویس در صفحهٔ درخواست قابل مشاهده است.</p>
+                  }
+                </section>
+              }
+              @case ('preview') {
+                <section id="advisor-preview" class="result__section">
+                  <h3><app-icon name="printer" [size]="18" /> پیش‌نمایش و چاپ پیش‌نویس</h3>
+                  <app-request-pdf [requestId]="result.requestId" />
+                </section>
+              }
+              @case ('docs') {
+                <section class="result__section">
+                  <h3><app-icon name="paperclip" [size]="18" /> مدارکی که باید خودتان بارگذاری کنید</h3>
+                  <p>
+                    درخواست شما تا مرحلهٔ «ضمائم» تنظیم شده است. روی دکمهٔ زیر بزنید و هر مدرک را در جای خودش
+                    بارگذاری کنید. تا وقتی مدارک اجباری بارگذاری نشود، ادامهٔ ثبت ممکن نیست.
+                  </p>
+                  @if (result.requiredDocuments.length) {
+                    <ul class="required-list">
+                      @for (doc of result.requiredDocuments; track doc.title) {
+                        <li>
+                          <span class="required-list__icon"><app-icon name="file-text" [size]="16" /></span>
+                          <div>
+                            <strong>{{ doc.title }}</strong>
+                            @if (doc.reason) {
+                              <small>{{ doc.reason }}</small>
+                            }
+                          </div>
+                        </li>
+                      }
+                    </ul>
+                  }
+                  <a
+                    class="btn btn--gold btn--block"
+                    [routerLink]="['/requests', result.requestId, 'wizard', 3]"
+                    [queryParams]="{ view: 'form', focus: 'attachments', s2: 'files' }"
+                  >
+                    <app-icon name="upload" [size]="17" />
+                    رفتن به مرحلهٔ بارگذاری ضمائم
+                  </a>
+                </section>
+
+                @if (result.missingInfo.length) {
+                  <section class="result__section result__section--soft">
+                    <h3><app-icon name="info" [size]="18" /> مواردی که بهتر است بعداً تکمیل کنید</h3>
+                    <ul class="missing-list">
+                      @for (item of result.missingInfo; track item) {
+                        <li>{{ item }}</li>
+                      }
+                    </ul>
+                    <p>نگران نباشید؛ بعد از بارگذاری ضمائم می‌توانید این اطلاعات را در همان صفحهٔ درخواست تکمیل کنید.</p>
+                  </section>
+                }
+              }
+            }
+          </div>
+
+          <div class="result__foot">
+            <div class="result__foot-text">
+              <app-icon name="message" [size]="16" />
+              اگر موردی یادتان آمده یا می‌خواهید چیزی را اصلاح کنید، به گفتگو برگردید.
+            </div>
+            <div class="result__foot-actions">
+              <button
+                type="button"
+                class="btn btn--ghost btn--sm"
+                [disabled]="reopening() || sending()"
+                (click)="backToChat(result.sessionId)"
+              >
+                <app-icon name="message" [size]="15" />
+                {{ reopening() ? 'در حال بازکردن گفتگو...' : 'برگشت به گفتگو' }}
+              </button>
+            </div>
+          </div>
+        </section>
+      }
+
+      @if (!activeSession() && !lastResult() && pastSessions().length) {
+        <section class="history">
+          <header class="history__head">
+            <div>
+              <h2>مشاوره‌های قبلی</h2>
+              <p>سوابق مشاوره‌های هوشمند شما؛ می‌توانید هر مورد را باز کنید و ادامه دهید.</p>
+            </div>
+            <span class="chip chip--neutral">{{ pastSessions().length | faNum }} مشاوره</span>
+          </header>
+
+          <div class="history-grid">
+            @for (item of pastSessions(); track item.id) {
+              <article class="history-card" [class.history-card--active]="item.isAnalyzed">
+                <div class="history-card__head">
+                  <span class="history-card__kind" [class.history-card__kind--waiting]="!item.isAnalyzed">
+                    <app-icon [name]="item.isAnalyzed ? 'file-text' : 'hourglass'" [size]="16" />
+                    {{ item.kindLabel || (item.isAnalyzed ? 'مشاورهٔ هوشمند' : 'مشاورهٔ در جریان') }}
+                  </span>
+                  <span class="chip" [class.chip--success]="item.isAnalyzed" [class.chip--info]="!item.isAnalyzed">
+                    {{ item.isAnalyzed ? 'پیش‌نویس آماده' : 'در حال گفتگو' }}
+                  </span>
+                </div>
+
+                @if (item.summary) {
+                  <p class="history-card__summary">{{ item.summary }}</p>
+                }
+
+                <div class="history-card__meta">
+                  @if (item.requestTrackingCode) {
+                    <span>
+                      <small>کد رهگیری</small>
+                      <strong dir="ltr">{{ item.requestTrackingCode }}</strong>
+                    </span>
+                  }
+                  <span>
+                    <small>تاریخ</small>
+                    <strong>{{ item.createdAt | jalaliDateTime }}</strong>
+                  </span>
+                </div>
+
+                <div class="history-card__actions">
+                  @if (item.requestId) {
+                    <a
+                      class="btn btn--gold btn--sm"
+                      [routerLink]="['/requests', item.requestId, 'wizard', 3]"
+                      [queryParams]="{ view: 'form', focus: 'attachments', s2: 'files' }"
+                    >
+                      <app-icon name="upload" [size]="15" />
+                      ادامه و بارگذاری ضمائم
+                    </a>
+                    <a class="btn btn--ghost btn--sm" [routerLink]="['/requests', item.requestId]">
+                      مشاهدهٔ درخواست
+                    </a>
+                  } @else {
+                    <span class="history-card__note">برای ادامه با مشاور صحبت کنید.</span>
+                  }
+                </div>
+              </article>
+            }
+          </div>
+        </section>
+      }
+
+      @if (!activeSession() && !lastResult()) {
+        <section class="how-it-works">
+          <article class="how-card" data-step="۱">
+            <span class="how-card__icon"><app-icon name="wallet" [size]="22" /></span>
+            <h3>هزینه را پرداخت می‌کنید</h3>
+            <p>مبلغ {{ feeAmount() | toman }} برای هر مشاورهٔ هوشمند؛ بدون نیاز به دانش حقوقی.</p>
+          </article>
+          <article class="how-card" data-step="۲">
+            <span class="how-card__icon"><app-icon name="message" [size]="22" /></span>
+            <h3>در چت با مشاور صحبت می‌کنید</h3>
+            <p>
+              ماجرا را ساده تعریف می‌کنید، به سؤال‌های کوتاه مشاور جواب می‌دهید و عکس یا PDF مدارک را
+              بارگذاری می‌کنید.
+            </p>
+          </article>
+          <article class="how-card" data-step="۳">
+            <span class="how-card__icon"><app-icon name="sparkles" [size]="22" /></span>
+            <h3>سند آماده می‌شود</h3>
+            <p>نوع سند تشخیص داده می‌شود، پیش‌نویس خودکار ساخته می‌شود و مدارک اجباری ضمائم مشخص می‌شوند.</p>
+          </article>
+        </section>
+      }
+    </div>
+  }
+</div>

@@ -1,0 +1,211 @@
+<div class="admin-usage content">
+  <header class="page-head">
+    <div>
+      <h1>گزارش مصرف توکن هوش مصنوعی</h1>
+      <p>مصرف ماهانهٔ سرویس هوش مصنوعی به تفکیک نوع عملیات، مدل، کاربر و روز</p>
+    </div>
+    <button type="button" class="btn btn--ghost btn--sm" (click)="load(data()?.year, data()?.month)">
+      <app-icon name="refresh" [size]="16" />
+      بروزرسانی
+    </button>
+  </header>
+
+  <div class="usage-toolbar">
+    <button type="button" class="btn btn--ghost btn--sm" (click)="prevMonth()" [disabled]="loading()">
+      <app-icon name="chevron-right" [size]="15" />
+      ماه قبل
+    </button>
+    <span class="usage-toolbar__month">
+      <app-icon name="calendar" [size]="16" />
+      {{ data()?.monthLabel || 'در حال دریافت...' }}
+    </span>
+    <button type="button" class="btn btn--ghost btn--sm" (click)="nextMonth()" [disabled]="loading()">
+      ماه بعد
+      <app-icon name="chevron-left" [size]="15" />
+    </button>
+    <button type="button" class="btn btn--gold btn--sm" (click)="goCurrent()" [disabled]="loading()">
+      ماه جاری
+    </button>
+  </div>
+
+  @if (data(); as d) {
+    <section class="usage-stats">
+      <article class="usage-stat card">
+        <span class="usage-stat__icon usage-stat__icon--blue"><app-icon name="sparkles" [size]="20" /></span>
+        <div>
+          <small>کل مصرف ماه</small>
+          <strong>{{ d.totalTokens | faNum }}</strong>
+          <span>توکن</span>
+        </div>
+      </article>
+      <article class="usage-stat card">
+        <span class="usage-stat__icon usage-stat__icon--gold"><app-icon name="message" [size]="20" /></span>
+        <div>
+          <small>توکن ورودی</small>
+          <strong>{{ d.promptTokens | faNum }}</strong>
+          <span>متن ارسالی به هوش مصنوعی</span>
+        </div>
+      </article>
+      <article class="usage-stat card">
+        <span class="usage-stat__icon usage-stat__icon--green"><app-icon name="file-text" [size]="20" /></span>
+        <div>
+          <small>توکن خروجی</small>
+          <strong>{{ d.completionTokens | faNum }}</strong>
+          <span>متن تولیدشده توسط هوش مصنوعی</span>
+        </div>
+      </article>
+      <article class="usage-stat card">
+        <span class="usage-stat__icon usage-stat__icon--violet"><app-icon name="chart" [size]="20" /></span>
+        <div>
+          <small>تعداد فراخوانی</small>
+          <strong>{{ d.calls | faNum }}</strong>
+          <span>درخواست به سرویس هوش مصنوعی</span>
+        </div>
+      </article>
+    </section>
+
+    <section class="usage-grid">
+      <article class="usage-card card">
+        <header class="usage-card__head">
+          <h2>مصرف به تفکیک نوع عملیات</h2>
+          <span class="chip chip--neutral">{{ d.calls | faNum }} فراخوانی</span>
+        </header>
+        @if (d.byOperation.length) {
+          <div class="bar-list">
+            @for (item of d.byOperation; track item.key) {
+              <div class="bar-row">
+                <span class="bar-row__label">{{ item.label }}</span>
+                <span class="bar-row__track">
+                  <span class="bar-row__fill" [style.width.%]="percent(item.totalTokens, maxOperation())"></span>
+                </span>
+                <strong class="bar-row__value">{{ item.totalTokens | faNum }}</strong>
+              </div>
+              <div class="usage-breakdown">
+                <span>{{ item.calls | faNum }} فراخوانی</span>
+                <span>ورودی {{ item.promptTokens | faNum }}</span>
+                <span>خروجی {{ item.completionTokens | faNum }}</span>
+              </div>
+            }
+          </div>
+        } @else {
+          <div class="usage-empty">در این ماه هنوز مصرفی ثبت نشده است.</div>
+        }
+      </article>
+
+      <article class="usage-card card">
+        <header class="usage-card__head">
+          <h2>مصرف به تفکیک مدل</h2>
+          <span class="chip chip--neutral">{{ d.byModel.length | faNum }} مدل</span>
+        </header>
+        @if (d.byModel.length) {
+          <div class="bar-list">
+            @for (item of d.byModel; track item.key) {
+              <div class="bar-row">
+                <span class="bar-row__label" dir="ltr">{{ item.label }}</span>
+                <span class="bar-row__track">
+                  <span class="bar-row__fill bar-row__fill--model" [style.width.%]="percent(item.totalTokens, maxModel())"></span>
+                </span>
+                <strong class="bar-row__value">{{ item.totalTokens | faNum }}</strong>
+              </div>
+              <div class="usage-breakdown">
+                <span>{{ item.calls | faNum }} فراخوانی</span>
+                <span>ورودی {{ item.promptTokens | faNum }}</span>
+                <span>خروجی {{ item.completionTokens | faNum }}</span>
+              </div>
+            }
+          </div>
+        } @else {
+          <div class="usage-empty">مدلی برای نمایش ثبت نشده است.</div>
+        }
+      </article>
+    </section>
+
+    <section class="usage-card card usage-days-card">
+      <header class="usage-card__head">
+        <h2>روند مصرف روزانه · {{ d.monthLabel }}</h2>
+        <span class="chip chip--gold">توکن روزانه</span>
+      </header>
+      <div class="usage-days__scroll">
+        <div class="usage-days">
+          @for (day of d.daily; track day.key) {
+            <div class="usage-day" [title]="day.label + ': ' + day.totalTokens + ' توکن'">
+              <span class="usage-day__value">{{ day.totalTokens ? (day.totalTokens | faNum) : '' }}</span>
+              <span class="usage-day__track">
+                <span
+                  class="usage-day__bar"
+                  [style.height.%]="percent(day.totalTokens, maxDaily())"
+                  [class.usage-day__bar--active]="day.totalTokens > 0"
+                ></span>
+              </span>
+              <span class="usage-day__label">{{ day.label }}</span>
+            </div>
+          }
+        </div>
+      </div>
+    </section>
+
+    <section class="usage-grid">
+      <article class="usage-card card">
+        <header class="usage-card__head">
+          <h2>کاربران پرمصرف</h2>
+          <span class="chip chip--neutral">{{ d.topUsers.length | faNum }} کاربر</span>
+        </header>
+        @if (d.topUsers.length) {
+          <div class="usage-table">
+            <div class="usage-table__head usage-table__head--users">
+              <span>کاربر</span>
+              <span>موبایل</span>
+              <span>فراخوانی</span>
+              <span>توکن</span>
+            </div>
+            @for (user of d.topUsers; track user.userId || user.name) {
+              <div class="usage-table__row usage-table__row--users">
+                <strong>{{ user.name }}</strong>
+                <span dir="ltr">{{ user.mobile || '—' }}</span>
+                <span>{{ user.calls | faNum }}</span>
+                <strong class="usage-table__tokens">{{ user.totalTokens | faNum }}</strong>
+              </div>
+            }
+          </div>
+        } @else {
+          <div class="usage-empty">کاربری با مصرف ثبت نشده است.</div>
+        }
+      </article>
+
+      <article class="usage-card card">
+        <header class="usage-card__head">
+          <h2>آخرین فراخوانی‌ها</h2>
+          <span class="chip chip--neutral">{{ d.recent.length | faNum }} مورد</span>
+        </header>
+        @if (d.recent.length) {
+          <div class="usage-table">
+            <div class="usage-table__head usage-table__head--records">
+              <span>نوع</span>
+              <span>کاربر</span>
+              <span>مدل</span>
+              <span>ورودی</span>
+              <span>خروجی</span>
+              <span>کل</span>
+              <span>زمان</span>
+            </div>
+            @for (item of d.recent; track item.id) {
+              <div class="usage-table__row usage-table__row--records">
+                <span class="chip chip--info">{{ item.operationLabel }}</span>
+                <span>{{ item.userName || 'کاربر نامشخص' }}</span>
+                <span dir="ltr">{{ item.model || '—' }}</span>
+                <span>{{ item.promptTokens | faNum }}</span>
+                <span>{{ item.completionTokens | faNum }}</span>
+                <strong class="usage-table__tokens">{{ item.totalTokens | faNum }}</strong>
+                <span class="usage-table__date">{{ item.createdAt | jalaliLong }}</span>
+              </div>
+            }
+          </div>
+        } @else {
+          <div class="usage-empty">فراخوانی‌ای ثبت نشده است.</div>
+        }
+      </article>
+    </section>
+  } @else {
+    <div class="usage-loading card">در حال دریافت گزارش مصرف توکن...</div>
+  }
+</div>

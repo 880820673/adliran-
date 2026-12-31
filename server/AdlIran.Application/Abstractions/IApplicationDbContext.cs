@@ -34,6 +34,11 @@ public interface IApplicationDbContext
     DbSet<BaleLinkCode> BaleLinkCodes { get; }
     DbSet<BaleLoginCode> BaleLoginCodes { get; }
     DbSet<IdentityVerification> IdentityVerifications { get; }
+    DbSet<AdvisorSession> AdvisorSessions { get; }
+
+    DbSet<AiUsageLog> AiUsageLogs { get; }
+
+    DbSet<WalletTransaction> WalletTransactions { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

@@ -24,6 +24,8 @@ public class User
     public DateTime? BaleLinkedAt { get; set; }
     /// <summary>کد چهاررقمی دفتر قضایی؛ فقط برای مدیران دفتر مقدار دارد.</summary>
     public string? OfficeCode { get; set; }
+    /// <summary>موجودی حساب کیف پول (تومان).</summary>
+    public long WalletBalance { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     public Province? Province { get; set; }
@@ -114,6 +116,8 @@ public class Request
     public int CurrentStep { get; set; } = 1;
     public long Amount { get; set; }
     public bool IsPaid { get; set; }
+    /// <summary>روش پرداخت هزینه خدمات: Wallet (کیف پول) یا Direct (پرداخت مستقیم).</summary>
+    public string? PaymentMethod { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? PaidAt { get; set; }
@@ -150,6 +154,8 @@ public class Request
     public bool IsUrgent { get; set; }
     /// <summary>نام دفتری که درخواست به دلیل پایان مهلت از آن به استخر عمومی بازگشت.</summary>
     public string? ReturnedFromOfficeName { get; set; }
+    /// <summary>فهرست JSON عنوان مدارک اجباری که مشاور هوشمند برای این درخواست تعیین کرده است.</summary>
+    public string? RequiredDocumentsJson { get; set; }
     public DateTime? AcceptedAt { get; set; }
     public DateTime? DueAt { get; set; }
     public string? RevisionNote { get; set; }
@@ -320,6 +326,43 @@ public class TicketMessageAttachment
     public Attachment? Attachment { get; set; }
 }
 
+/// <summary>
+/// نشست مشاورهٔ هوشمند؛ کارمزد ۱۴۰٬۰۰۰ تومانی، شرح کاربر و نتیجهٔ تحلیل/درخواست ساخته‌شده.
+/// </summary>
+public class AdvisorSession
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid UserId { get; set; }
+    public long FeeAmount { get; set; } = 140_000;
+    public bool IsPaid { get; set; }
+    public DateTime? PaidAt { get; set; }
+    public string? PaymentMethod { get; set; }
+    public string? Description { get; set; }
+    public string? AttachmentIdsJson { get; set; }
+    public string? ConversationJson { get; set; }
+    public Guid? RequestId { get; set; }
+    public string? Kind { get; set; }
+    public string? Summary { get; set; }
+    public string? ResultJson { get; set; }
+    public DateTime? AnalyzedAt { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public User? User { get; set; }
+}
+
+public class AiUsageLog
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid? UserId { get; set; }
+    public Guid? SessionId { get; set; }
+    public Guid? RequestId { get; set; }
+    public string Operation { get; set; } = string.Empty;
+    public string? Model { get; set; }
+    public int PromptTokens { get; set; }
+    public int CompletionTokens { get; set; }
+    public int TotalTokens { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+
 public class BaleLinkCode
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -340,6 +383,21 @@ public class BaleLoginCode
     public int Attempts { get; set; }
     public DateTime ExpiresAt { get; set; }
     public DateTime? UsedAt { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+    public User? User { get; set; }
+}
+
+/// <summary>یکی از تراکنش‌های کیف پول؛ مبلغ مثبت برای افزایش موجودی و منفی برای برداشت.</summary>
+public class WalletTransaction
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid UserId { get; set; }
+    public long Amount { get; set; }
+    public long BalanceAfter { get; set; }
+    public string Type { get; set; } = "TopUp";
+    public string Title { get; set; } = string.Empty;
+    public Guid? ReferenceId { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     public User? User { get; set; }

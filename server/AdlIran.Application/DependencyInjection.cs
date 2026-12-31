@@ -23,6 +23,7 @@ public static class DependencyInjection
         services.AddScoped<RequestExpiryService>();
         services.AddScoped<UserDirectoryService>();
         services.AddScoped<AdvisorService>();
+        services.AddScoped<WalletService>();
 
         return services;
     }

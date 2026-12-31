@@ -1,5 +1,5 @@
 import { inject } from '@angular/core';
-import { CanActivateFn, Router } from '@angular/router';
+import { ActivatedRouteSnapshot, CanActivateFn, Router, RouterStateSnapshot } from '@angular/router';
 import { AuthService } from './auth.service';
 
 function homePath(role?: string): string {
@@ -8,12 +8,18 @@ function homePath(role?: string): string {
   return '/dashboard';
 }
 
-export const authGuard: CanActivateFn = () => {
+function safeReturnUrl(url: string | null): string | null {
+  if (!url) return null;
+  if (!url.startsWith('/') || url.startsWith('//') || url.startsWith('/login')) return null;
+  return url;
+}
+
+export const authGuard: CanActivateFn = (_route, state: RouterStateSnapshot) => {
   const auth = inject(AuthService);
   const router = inject(Router);
 
   if (!auth.token()) {
-    return router.createUrlTree(['/login']);
+    return router.createUrlTree(['/login'], { queryParams: { returnUrl: state.url } });
   }
 
   if (auth.user()?.role === 'Admin') {
@@ -23,12 +29,12 @@ export const authGuard: CanActivateFn = () => {
   return true;
 };
 
-export const adminGuard: CanActivateFn = () => {
+export const adminGuard: CanActivateFn = (_route, state: RouterStateSnapshot) => {
   const auth = inject(AuthService);
   const router = inject(Router);
 
   if (!auth.token()) {
-    return router.createUrlTree(['/login']);
+    return router.createUrlTree(['/login'], { queryParams: { returnUrl: state.url } });
   }
 
   if (auth.user()?.role !== 'Admin') {
@@ -38,12 +44,12 @@ export const adminGuard: CanActivateFn = () => {
   return true;
 };
 
-export const managerGuard: CanActivateFn = () => {
+export const managerGuard: CanActivateFn = (_route, state: RouterStateSnapshot) => {
   const auth = inject(AuthService);
   const router = inject(Router);
 
   if (!auth.token()) {
-    return router.createUrlTree(['/login']);
+    return router.createUrlTree(['/login'], { queryParams: { returnUrl: state.url } });
   }
 
   if (auth.user()?.role !== 'OfficeManager') {
@@ -53,12 +59,17 @@ export const managerGuard: CanActivateFn = () => {
   return true;
 };
 
-export const guestGuard: CanActivateFn = () => {
+export const guestGuard: CanActivateFn = (route: ActivatedRouteSnapshot) => {
   const auth = inject(AuthService);
   const router = inject(Router);
 
   if (auth.token()) {
-    return router.createUrlTree([homePath(auth.user()?.role)]);
+    const role = auth.user()?.role;
+    const returnUrl = safeReturnUrl(route.queryParamMap.get('returnUrl'));
+    if (returnUrl && (role !== 'Admin' || returnUrl.startsWith('/admin'))) {
+      return router.parseUrl(returnUrl);
+    }
+    return router.createUrlTree([homePath(role)]);
   }
 
   return true;

@@ -186,6 +186,11 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./pages/admin/admin-verifications.component').then((m) => m.AdminVerificationsComponent),
       },
+      {
+        path: 'ai-usage',
+        loadComponent: () =>
+          import('./pages/admin/admin-ai-usage.component').then((m) => m.AdminAiUsageComponent),
+      },
     ],
   },
   { path: '**', redirectTo: 'dashboard' },

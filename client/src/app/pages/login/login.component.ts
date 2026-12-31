@@ -1,6 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { environment } from '../../../environments/environment';
 import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
@@ -23,6 +23,7 @@ export class LoginComponent {
   private readonly auth = inject(AuthService);
   private readonly api = inject(ApiService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly toast = inject(ToastService);
 
   private static readonly MobileKey = 'adliran.mobile';
@@ -164,9 +165,11 @@ export class LoginComponent {
         this.loading.set(false);
         if (result.requiresProfile) {
           this.toast.success('برای استفاده از خدمات، اطلاعات خود را تکمیل کنید.');
-          void this.router.navigate(['/profile']);
+          void this.router.navigate(['/profile'], {
+            queryParams: this.returnUrl() ? { returnUrl: this.returnUrl() } : {},
+          });
         } else {
-          void this.router.navigate([this.homePath(result.user.role)]);
+          void this.router.navigateByUrl(this.targetPath(result.user.role));
         }
       },
       error: (error) => {
@@ -184,7 +187,7 @@ export class LoginComponent {
     this.auth.passwordLogin(this.form.controls.mobile.value, this.form.controls.password.value).subscribe({
       next: (result) => {
         this.loading.set(false);
-        void this.router.navigate([this.homePath(result.user.role)]);
+        void this.router.navigateByUrl(this.targetPath(result.user.role));
       },
       error: (error) => {
         this.loading.set(false);
@@ -217,6 +220,20 @@ export class LoginComponent {
     if (role === 'Admin') return '/admin';
     if (role === 'OfficeManager') return '/office/pool';
     return '/dashboard';
+  }
+
+  private returnUrl(): string | null {
+    const url = this.route.snapshot.queryParamMap.get('returnUrl');
+    if (!url || !url.startsWith('/') || url.startsWith('//') || url.startsWith('/login')) return null;
+    return url;
+  }
+
+  private targetPath(role: string): string {
+    const returnUrl = this.returnUrl();
+    if (returnUrl && (role !== 'Admin' || returnUrl.startsWith('/admin'))) {
+      return returnUrl;
+    }
+    return this.homePath(role);
   }
 
   changeNumber() {

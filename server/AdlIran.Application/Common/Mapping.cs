@@ -1,3 +1,4 @@
+using System.Text.Json;
 using AdlIran.Application.Contracts;
 using AdlIran.Domain;
 
@@ -227,7 +228,31 @@ public static class Mapping
             request.SignatureCode,
             request.SignatureCodeSubmittedAt,
             request.IsUrgent,
-            request.ReturnedFromOfficeName);
+            request.ReturnedFromOfficeName,
+            ParseTitles(request.RequiredDocumentsJson),
+            request.PaymentMethod);
+    }
+
+    public static List<string> ParseTitles(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json))
+        {
+            return [];
+        }
+
+        try
+        {
+            return JsonSerializer.Deserialize<List<string>>(json)?
+                .Select(title => title?.Trim())
+                .Where(title => !string.IsNullOrWhiteSpace(title))
+                .Select(title => title!)
+                .Distinct()
+                .ToList() ?? [];
+        }
+        catch
+        {
+            return json.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+        }
     }
 
     public static RequestSignatureDto ToDto(this RequestSignature signature) => new(

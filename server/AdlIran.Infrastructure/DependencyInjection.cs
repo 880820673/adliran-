@@ -50,7 +50,7 @@ public static class DependencyInjection
         services.AddHttpClient("bale", client => client.Timeout = TimeSpan.FromSeconds(5));
         services.AddSingleton<IBaleMessenger, BaleMessenger>();
 
-        services.AddHttpClient("ai", client => client.Timeout = TimeSpan.FromSeconds(100));
+        services.AddHttpClient("ai", client => client.Timeout = TimeSpan.FromSeconds(180));
         services.AddSingleton<IAiChatClient, OpenAiCompatibleChatClient>();
 
         return services;

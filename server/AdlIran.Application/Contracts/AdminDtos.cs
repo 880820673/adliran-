@@ -18,7 +18,67 @@ public record AdminDashboardDto(
     List<CountPointDto> StatusBreakdown,
     List<CountPointDto> Monthly,
     List<RequestSummaryDto> RecentRequests,
-    List<AuditLogDto> RecentAudit);
+    List<AuditLogDto> RecentAudit,
+    AdminAiUsageSummaryDto? AiUsage = null);
+
+public record AiUsageBreakdownDto(
+    string Key,
+    string Label,
+    int Calls,
+    int PromptTokens,
+    int CompletionTokens,
+    int TotalTokens);
+
+public record AiUsageDailyDto(
+    string Key,
+    string Label,
+    int Calls,
+    int PromptTokens,
+    int CompletionTokens,
+    int TotalTokens);
+
+public record AiUsageUserDto(
+    Guid? UserId,
+    string Name,
+    string? Mobile,
+    int Calls,
+    int TotalTokens);
+
+public record AiUsageRecordDto(
+    Guid Id,
+    string Operation,
+    string OperationLabel,
+    string? Model,
+    int PromptTokens,
+    int CompletionTokens,
+    int TotalTokens,
+    DateTime CreatedAt,
+    string? UserName,
+    Guid? SessionId);
+
+public record AdminAiUsageSummaryDto(
+    int Year,
+    int Month,
+    string MonthLabel,
+    int Calls,
+    int PromptTokens,
+    int CompletionTokens,
+    int TotalTokens,
+    List<AiUsageBreakdownDto> ByOperation);
+
+public record AdminAiUsageDto(
+    int Year,
+    int Month,
+    string MonthLabel,
+    int Calls,
+    int PromptTokens,
+    int CompletionTokens,
+    int TotalTokens,
+    List<AiUsageBreakdownDto> ByOperation,
+    List<AiUsageBreakdownDto> ByModel,
+    List<AiUsageDailyDto> Daily,
+    List<AiUsageUserDto> TopUsers,
+    List<AiUsageRecordDto> Recent);
 
 public record AdminUserDto(
     Guid Id,

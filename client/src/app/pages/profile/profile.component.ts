@@ -1,6 +1,6 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
 import { Lookups, BaleLinkCode, BaleStatus } from '../../core/models';
@@ -25,6 +25,7 @@ export class ProfileComponent implements OnInit {
   private readonly api = inject(ApiService);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly toast = inject(ToastService);
 
   readonly lookups = signal<Lookups | null>(null);
@@ -147,7 +148,14 @@ export class ProfileComponent implements OnInit {
           this.loading.set(false);
           this.auth.updateUser(user);
           this.toast.success('اطلاعات کاربری با موفقیت تکمیل شد.');
-          void this.router.navigate([user.role === 'OfficeManager' ? '/cartable' : '/dashboard']);
+          const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
+          const safeReturn =
+            returnUrl && returnUrl.startsWith('/') && !returnUrl.startsWith('//') && !returnUrl.startsWith('/login')
+              ? returnUrl
+              : null;
+          void this.router.navigateByUrl(
+            safeReturn ?? (user.role === 'OfficeManager' ? '/cartable' : '/dashboard'),
+          );
         },
         error: (error) => {
           this.loading.set(false);

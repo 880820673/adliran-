@@ -186,7 +186,9 @@ public record RequestDetailDto(
     string? SignatureCode = null,
     DateTime? SignatureCodeSubmittedAt = null,
     bool IsUrgent = false,
-    string? ReturnedFromOfficeName = null);
+    string? ReturnedFromOfficeName = null,
+    List<string>? RequiredDocuments = null,
+    string? PaymentMethod = null);
 
 /// <summary>دفتر قضایی فعال برای انتخاب هنگام ارسال درخواست.</summary>
 public record OfficeOptionDto(
@@ -198,7 +200,25 @@ public record OfficeOptionDto(
     string? OfficeCode = null);
 
 /// <summary>روش ارسال درخواست به دفاتر قضایی هنگام پرداخت.</summary>
-public record PayRequestDto(string? DispatchMode = null, Guid? OfficeId = null, bool IsUrgent = false);
+public record PayRequestDto(
+    string? DispatchMode = null,
+    Guid? OfficeId = null,
+    bool IsUrgent = false,
+    string? PaymentMethod = null);
+
+public record WalletTransactionDto(
+    Guid Id,
+    long Amount,
+    long BalanceAfter,
+    string Type,
+    string TypeLabel,
+    string Title,
+    Guid? ReferenceId,
+    DateTime CreatedAt);
+
+public record WalletDto(long Balance, List<WalletTransactionDto> Transactions);
+
+public record WalletTopUpRequest(long Amount);
 
 public record RequestSignatureDto(
     Guid Id,
@@ -617,4 +637,72 @@ public record AdvisorMessageDto(string Role, string Content);
 
 public record AdvisorChatRequest(List<AdvisorMessageDto>? Messages);
 
-public record AdvisorChatResponse(string Reply);
+public record AdvisorChatResponse(string Reply, AdvisorTokenUsageDto? TokenUsage = null);
+
+public record AdvisorSessionDto(
+    Guid Id,
+    long FeeAmount,
+    bool IsPaid,
+    DateTime? PaidAt,
+    bool IsAnalyzed,
+    Guid? RequestId,
+    string? RequestTrackingCode,
+    string? Kind,
+    string? KindLabel,
+    string? Summary,
+    string? Description,
+    List<AttachmentDto> Attachments,
+    DateTime CreatedAt,
+    DateTime? AnalyzedAt,
+    List<AdvisorMessageDto>? Messages = null,
+    string? PaymentMethod = null);
+
+public record AdvisorDraftRequest(string? Description, List<Guid>? AttachmentIds);
+
+public record AdvisorPayRequest(string? PaymentMethod = null);
+
+public record AdvisorSessionSummaryDto(
+    Guid Id,
+    string? Kind,
+    string? KindLabel,
+    string? Summary,
+    Guid? RequestId,
+    string? RequestTrackingCode,
+    bool IsAnalyzed,
+    DateTime CreatedAt,
+    DateTime? AnalyzedAt);
+
+public record AdvisorAnalyzeRequest(Guid SessionId, string? Description, List<Guid>? AttachmentIds);
+
+public record AdvisorIntakeChatRequest(string? Message, List<Guid>? AttachmentIds, bool ForceAnalyze = false);
+
+public record AdvisorTokenUsageDto(int PromptTokens, int CompletionTokens, int TotalTokens);
+
+public record AdvisorIntakeChatResponse(
+    string Reply,
+    bool Ready,
+    AdvisorAnalysisResultDto? Result,
+    List<AttachmentDto>? Attachments = null,
+    AdvisorTokenUsageDto? TokenUsage = null);
+
+public record AdvisorRequiredDocumentDto(string Title, string? Reason);
+
+public record AdvisorAnalysisResultDto(
+    Guid SessionId,
+    Guid RequestId,
+    string TrackingCode,
+    string Kind,
+    string KindLabel,
+    string Subject,
+    string Summary,
+    string? Reason,
+    List<AdvisorRequiredDocumentDto> RequiredDocuments,
+    List<string> MissingInfo,
+    AdvisorTokenUsageDto? TokenUsage = null);
+
+public record AdvisorStateDto(
+    long FeeAmount,
+    AdvisorSessionDto? ActiveSession,
+    AdvisorAnalysisResultDto? LastResult,
+    List<AdvisorSessionSummaryDto>? History = null,
+    long WalletBalance = 0);

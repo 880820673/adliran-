@@ -219,6 +219,7 @@ export interface RequestDetail {
   content?: string;
   amount: number;
   isPaid: boolean;
+  paymentMethod?: string | null;
   courtFee: number | null;
   courtFeePaymentCode?: string | null;
   applicantType: ApplicantType;
@@ -264,6 +265,107 @@ export interface RequestDetail {
   signatureCodeSubmittedAt?: string;
   isUrgent?: boolean;
   returnedFromOfficeName?: string | null;
+  requiredDocuments?: string[] | null;
+}
+
+export interface AdvisorMessage {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
+export type PaymentMethod = 'Wallet' | 'Direct';
+
+export interface WalletTransaction {
+  id: string;
+  amount: number;
+  balanceAfter: number;
+  type: string;
+  typeLabel: string;
+  title: string;
+  referenceId?: string | null;
+  createdAt: string;
+}
+
+export interface Wallet {
+  balance: number;
+  transactions: WalletTransaction[];
+}
+
+export interface AdvisorSessionSummary {
+  id: string;
+  kind?: RequestKind | null;
+  kindLabel?: string | null;
+  summary?: string | null;
+  requestId?: string | null;
+  requestTrackingCode?: string | null;
+  isAnalyzed: boolean;
+  createdAt: string;
+  analyzedAt?: string | null;
+}
+
+export interface AdvisorSession {
+  id: string;
+  feeAmount: number;
+  isPaid: boolean;
+  paidAt?: string | null;
+  isAnalyzed: boolean;
+  requestId?: string | null;
+  requestTrackingCode?: string | null;
+  kind?: RequestKind | null;
+  kindLabel?: string | null;
+  summary?: string | null;
+  description?: string | null;
+  attachments: Attachment[];
+  createdAt: string;
+  analyzedAt?: string | null;
+  messages?: AdvisorMessage[] | null;
+  paymentMethod?: PaymentMethod | null;
+}
+
+export interface AdvisorRequiredDocument {
+  title: string;
+  reason?: string | null;
+}
+
+export interface AdvisorTokenUsage {
+  promptTokens: number;
+  completionTokens: number;
+  totalTokens: number;
+}
+
+export interface AdvisorAnalysisResult {
+  sessionId: string;
+  requestId: string;
+  trackingCode: string;
+  kind: RequestKind;
+  kindLabel: string;
+  subject: string;
+  summary: string;
+  reason?: string | null;
+  requiredDocuments: AdvisorRequiredDocument[];
+  missingInfo: string[];
+  tokenUsage?: AdvisorTokenUsage | null;
+}
+
+export interface AdvisorState {
+  feeAmount: number;
+  activeSession?: AdvisorSession | null;
+  lastResult?: AdvisorAnalysisResult | null;
+  history?: AdvisorSessionSummary[] | null;
+  walletBalance?: number;
+}
+
+export interface AdvisorIntakeChatResponse {
+  reply: string;
+  ready: boolean;
+  result?: AdvisorAnalysisResult | null;
+  attachments?: Attachment[] | null;
+  tokenUsage?: AdvisorTokenUsage | null;
+}
+
+export interface AdvisorChatResponse {
+  reply: string;
+  tokenUsage?: AdvisorTokenUsage | null;
 }
 
 export interface RequestSignature {
@@ -583,6 +685,64 @@ export interface AdminDashboard {
   monthly: CountPoint[];
   recentRequests: RequestSummary[];
   recentAudit: AuditLog[];
+  aiUsage?: AdminAiUsageSummary | null;
+}
+
+export interface AiUsageBreakdown {
+  key: string;
+  label: string;
+  calls: number;
+  promptTokens: number;
+  completionTokens: number;
+  totalTokens: number;
+}
+
+export interface AiUsageDaily {
+  key: string;
+  label: string;
+  calls: number;
+  promptTokens: number;
+  completionTokens: number;
+  totalTokens: number;
+}
+
+export interface AiUsageUser {
+  userId?: string | null;
+  name: string;
+  mobile?: string | null;
+  calls: number;
+  totalTokens: number;
+}
+
+export interface AiUsageRecord {
+  id: string;
+  operation: string;
+  operationLabel: string;
+  model?: string | null;
+  promptTokens: number;
+  completionTokens: number;
+  totalTokens: number;
+  createdAt: string;
+  userName?: string | null;
+  sessionId?: string | null;
+}
+
+export interface AdminAiUsageSummary {
+  year: number;
+  month: number;
+  monthLabel: string;
+  calls: number;
+  promptTokens: number;
+  completionTokens: number;
+  totalTokens: number;
+  byOperation: AiUsageBreakdown[];
+}
+
+export interface AdminAiUsage extends AdminAiUsageSummary {
+  byModel: AiUsageBreakdown[];
+  daily: AiUsageDaily[];
+  topUsers: AiUsageUser[];
+  recent: AiUsageRecord[];
 }
 
 export interface AdminUser {

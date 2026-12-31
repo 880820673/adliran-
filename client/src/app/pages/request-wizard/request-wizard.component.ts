@@ -126,11 +126,19 @@ export interface AgentDraft {
 /** مدرک اجباری هر سند، وکیل/نماینده/قیم یا هر خواسته در مرحلهٔ ضمائم. */
 export interface RequiredDocSlot {
   key: string;
-  group: 'kind' | 'agent' | 'claim';
+  group: 'kind' | 'advisor' | 'agent' | 'claim';
   role?: AgentDraft['role'];
   roleLabel: string;
   title: string;
   attachment: Attachment | null;
+}
+
+/** موردی که برای تکمیل اطلاعات اجباری پیش از پرداخت باید اصلاح شود. */
+export interface ReadinessIssue {
+  message: string;
+  step: number;
+  view?: 'parties' | 'lawyer' | 'representative' | 'guardian' | 'content';
+  focusAttachments?: boolean;
 }
 
 function emptyAgent(role: AgentDraft['role']): AgentDraft {
@@ -719,7 +727,26 @@ export class RequestWizardComponent implements OnInit {
       }),
     );
 
-    return [...kindSlots, ...agentSlots, ...claimSlots];
+    const existingTitles = new Set(
+      [...kindSlots, ...agentSlots, ...claimSlots].map((slot) => slot.title.trim()),
+    );
+
+    const advisorSlots: RequiredDocSlot[] = (this.request()?.requiredDocuments ?? [])
+      .map((title) => (title ?? '').trim())
+      .filter(
+        (title, index, list) =>
+          title.length > 0 && list.indexOf(title) === index && !existingTitles.has(title),
+      )
+      .map((title, index) => ({
+        key: `advisor-${index}`,
+        group: 'advisor' as const,
+        roleLabel: this.kindLabel(),
+        title,
+        attachment:
+          attachments.find((item) => (item.title ?? '').trim() === title) ?? null,
+      }));
+
+    return [...kindSlots, ...advisorSlots, ...agentSlots, ...claimSlots];
   });
 
   /** ضمائم عمومی (به‌جز مدارک اجباری وکیل/نماینده/قیم). */
@@ -729,6 +756,122 @@ export class RequestWizardComponent implements OnInit {
   });
 
   readonly maxContentLength = computed(() => (this.kind() === 'Layeh' ? 30000 : 10000));
+
+  /** موضوع گام اول؛ اگر قبلاً در سند ذخیره شده باشد (مثل پیش‌نویس مشاور) کافی است. */
+  private hasStageOneSubject(): boolean {
+    if (this.subjects().length > 0) return true;
+    const detail = this.request();
+    const saved = (detail?.subject ?? this.contentForm.getRawValue().subject ?? '').trim();
+    return saved.length > 0 && saved !== this.documentTitle();
+  }
+
+  /** همهٔ موارد اجباری از گام اول تا ضمائم؛ پیش از ورود به پیش‌نمایش و پرداخت باید خالی نباشند. */
+  readonly readinessIssues = computed<ReadinessIssue[]>(() => {
+    const issues: ReadinessIssue[] = [];
+    const kind = this.kind();
+
+    if (kind === 'Dadkhast' && !this.claims().length) {
+      issues.push({ step: 1, message: 'حداقل یک خواسته برای دادخواست اضافه کنید.' });
+    }
+    if (kind === 'Shekvaieh' && !this.complaintSubjects().length) {
+      issues.push({ step: 1, message: 'حداقل یک موضوع شکایت اضافه کنید.' });
+    }
+    if ((kind === 'Ekharnameh' || kind === 'Layeh') && !this.hasStageOneSubject()) {
+      issues.push({ step: 1, message: 'حداقل یک موضوع برای سند انتخاب کنید.' });
+    }
+
+    if (kind !== 'Layeh' && !this.plaintiffs().length) {
+      issues.push({ step: 2, message: `حداقل یک ${this.plaintiffSingular()} ثبت کنید.` });
+    }
+
+    if (this.applicantLawyer() && !this.lawyerAgents().length) {
+      issues.push({
+        step: 3,
+        view: 'lawyer',
+        message: 'چون گزینهٔ «وکیل» تیک خورده، حداقل یک وکیل ثبت کنید.',
+      });
+    }
+    if (this.applicantRepresentative() && !this.representativeAgents().length) {
+      issues.push({
+        step: 3,
+        view: 'representative',
+        message: 'چون گزینهٔ «نماینده» تیک خورده، حداقل یک نماینده ثبت کنید.',
+      });
+    }
+    if (this.applicantGuardian() && !this.guardianAgents().length) {
+      issues.push({
+        step: 3,
+        view: 'guardian',
+        message: 'چون گزینهٔ «قیم یا سرپرست» تیک خورده، حداقل یک قیم یا سرپرست ثبت کنید.',
+      });
+    }
+
+    if (kind === 'Layeh' && !this.step3PartiesComplete()) {
+      issues.push({
+        step: 3,
+        view: 'parties',
+        message: 'شماره پرونده/بایگانی و مرجع قضایی پرونده را تکمیل کنید.',
+      });
+    }
+    if (this.kindHasParties() && !this.defendantParties().length) {
+      issues.push({
+        step: 3,
+        view: 'parties',
+        message: `حداقل یک ${this.defendantSingular()} ثبت کنید.`,
+      });
+    }
+
+    if (kind !== 'Layeh' && !this.contentText().trim()) {
+      issues.push({ step: 3, view: 'content', message: 'متن درخواست را وارد کنید.' });
+    }
+    if (this.contentLength() > this.maxContentLength()) {
+      issues.push({
+        step: 3,
+        view: 'content',
+        message: `متن درخواست نباید بیشتر از ${this.fa(this.maxContentLength())} کاراکتر باشد.`,
+      });
+    }
+
+    const missingDocs = this.requiredDocSlots().filter((slot) => !slot.attachment);
+    if (missingDocs.length) {
+      issues.push({
+        step: 3,
+        focusAttachments: true,
+        message: `این مدرک اجباری در ضمائم بارگذاری نشده است: ${missingDocs[0].title}`,
+      });
+    }
+
+    return issues;
+  });
+
+  private navigateToIssue(issue: ReadinessIssue) {
+    const id = this.requestId();
+    if (!id) return;
+    const queryParams: Record<string, string> = { view: 'form' };
+    if (issue.step === 3) {
+      if (issue.focusAttachments) {
+        queryParams['focus'] = 'attachments';
+        queryParams['s2'] = 'files';
+      } else if (issue.view && issue.view !== 'content') {
+        queryParams['s3'] = issue.view;
+      }
+    }
+    this.focusAttachments.set(!!issue.focusAttachments);
+    if (issue.focusAttachments) this.stage2View.set('files');
+    this.mapOpen.set(false);
+    void this.router.navigate(['/requests', id, 'wizard', issue.step], { queryParams });
+  }
+
+  /** پیش از پرداخت، همهٔ موارد اجباری باید پر شده باشند؛ در غیر این صورت به اولین مورد ناقص می‌رویم. */
+  proceedToPayment() {
+    const issue = this.readinessIssues()[0];
+    if (issue) {
+      this.toast.error(issue.message);
+      this.navigateToIssue(issue);
+      return;
+    }
+    this.goToStep(5);
+  }
 
   readonly defendantParties = computed(() => this.parties().filter((p) => p.role === 'Defendant'));
 
@@ -1056,8 +1199,27 @@ export class RequestWizardComponent implements OnInit {
             requested === 4 && (detail.status !== 'Draft' || detail.currentStep >= 4);
           if (!previewOverride) {
             const target = this.resolveStep(detail, requested);
-            // مقایسه با گامِ درخواست‌شده (نه گام فعلی) تا ناوبری تکراری و حلقه ایجاد نشود.
-            if (target !== requested) {
+            const issue = target >= 4 ? this.readinessIssues()[0] : undefined;
+            if (issue) {
+              const queryParams: Record<string, string> = { view: 'form' };
+              if (issue.step === 3) {
+                if (issue.focusAttachments) {
+                  queryParams['focus'] = 'attachments';
+                  queryParams['s2'] = 'files';
+                } else if (issue.view && issue.view !== 'content') {
+                  queryParams['s3'] = issue.view;
+                }
+              }
+              this.focusAttachments.set(!!issue.focusAttachments);
+              if (issue.focusAttachments) this.stage2View.set('files');
+              this.toast.error(issue.message);
+              void this.router.navigate(['/requests', detail.id, 'wizard', issue.step], {
+                replaceUrl: true,
+                queryParams,
+              });
+              return;
+            }
+            if (issue || target !== requested) {
               void this.router.navigate(['/requests', detail.id, 'wizard', target], {
                 replaceUrl: true,
                 queryParamsHandling: 'preserve',
@@ -1244,6 +1406,14 @@ export class RequestWizardComponent implements OnInit {
     if (!this.canOpenStage(box)) return;
 
     const target = box.focus === 'attachments' ? 3 : box.steps[0];
+    if (target >= 4) {
+      const issue = this.readinessIssues()[0];
+      if (issue) {
+        this.toast.error(issue.message);
+        this.navigateToIssue(issue);
+        return;
+      }
+    }
 
     this.mapOpen.set(false);
     const stage2 = this.focusAttachments() ? this.stage2View() : 'witnesses';
@@ -1266,6 +1436,14 @@ export class RequestWizardComponent implements OnInit {
     this.focusAttachments.set(false);
     this.mapOpen.set(false);
     const target = this.normalizeStep(step);
+    if (target >= 4) {
+      const issue = this.readinessIssues()[0];
+      if (issue) {
+        this.toast.error(issue.message);
+        this.navigateToIssue(issue);
+        return;
+      }
+    }
     // کلیک روی گام فعلی نیازی به ناوبری دوباره ندارد.
     if (target === this.step()) return;
     const queryParams: Record<string, string> = { view: 'form' };
@@ -1884,11 +2062,11 @@ export class RequestWizardComponent implements OnInit {
       this.toast.error('حداقل یک موضوع شکایت اضافه کنید.');
       return false;
     }
-    if (this.kind() === 'Ekharnameh' && !this.subjects().length) {
+    if (this.kind() === 'Ekharnameh' && !this.hasStageOneSubject()) {
       this.toast.error('حداقل یک موضوع برای اظهارنامه انتخاب کنید.');
       return false;
     }
-    if (this.kind() === 'Layeh' && !this.subjects().length) {
+    if (this.kind() === 'Layeh' && !this.hasStageOneSubject()) {
       this.toast.error('حداقل یک موضوع برای لایحه انتخاب کنید.');
       return false;
     }
@@ -2113,6 +2291,9 @@ export class RequestWizardComponent implements OnInit {
     const missing = this.requiredDocSlots().filter((slot) => !slot.attachment);
     if (missing.length) {
       this.toast.error(`این مدرک ضمیمه نشده است: ${missing[0].title}`);
+      return;
+    }
+    if (!this.validateStepThree()) {
       return;
     }
 

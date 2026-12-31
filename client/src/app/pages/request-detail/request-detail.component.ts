@@ -4,7 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
-import { RequestDetail, RequestSignature, CitizenTicket, Attachment, OfficeOption, OfficeTicketSummary } from '../../core/models';
+import { RequestDetail, RequestSignature, CitizenTicket, Attachment, OfficeOption, OfficeTicketSummary, PaymentMethod } from '../../core/models';
 import { statusClass } from '../../core/request-kinds';
 import { ToastService } from '../../core/toast.service';
 import { IconComponent } from '../../shared/icon.component';
@@ -48,6 +48,9 @@ export class RequestDetailComponent implements OnInit {
   readonly submitting = signal(false);
   readonly dispatchMode = signal<'Auto' | 'List' | 'Qr'>('Auto');
   readonly isUrgent = signal(false);
+  readonly paymentMethod = signal<PaymentMethod>('Direct');
+  readonly walletBalance = signal(0);
+  readonly walletEnough = computed(() => this.walletBalance() >= (this.request()?.amount ?? 0));
   /** نام دفتری که هم‌اکنون درخواست در دست آن است. */
   readonly reviewOfficeName = computed(() => {
     const request = this.request();
@@ -391,6 +394,33 @@ export class RequestDetailComponent implements OnInit {
       const id = params.get('id');
       if (id) this.load(id);
     });
+    this.loadWallet();
+  }
+
+  private loadWallet() {
+    if (this.isManager()) return;
+    this.api.wallet().subscribe({
+      next: (wallet) => {
+        this.walletBalance.set(wallet.balance ?? 0);
+        if (this.walletEnough() && this.paymentMethod() !== 'Wallet' && !this.userPickedMethod) {
+          this.paymentMethod.set('Wallet');
+        } else if (!this.walletEnough() && this.paymentMethod() === 'Wallet' && !this.userPickedMethod) {
+          this.paymentMethod.set('Direct');
+        }
+      },
+      error: () => undefined,
+    });
+  }
+
+  private userPickedMethod = false;
+
+  pickPaymentMethod(method: PaymentMethod) {
+    if (method === 'Wallet' && !this.walletEnough()) {
+      this.toast.info('موجودی کیف پول کافی نیست؛ ابتدا از بخش کیف پول آن را افزایش دهید یا پرداخت مستقیم را انتخاب کنید.');
+      return;
+    }
+    this.userPickedMethod = true;
+    this.paymentMethod.set(method);
   }
 
   ticketStatusClass(status: string) {
@@ -617,6 +647,8 @@ export class RequestDetailComponent implements OnInit {
         );
         this.selectedOfficeId.set(request.targetOfficeId ?? null);
         this.isUrgent.set(request.isUrgent ?? false);
+        this.userPickedMethod = false;
+        this.paymentMethod.set(this.walletEnough() ? 'Wallet' : 'Direct');
         if (request.targetOfficeId) this.loadOffices();
         this.loading.set(false);
         if (this.isManager()) this.loadOfficeTickets();
@@ -1152,26 +1184,35 @@ export class RequestDetailComponent implements OnInit {
       return;
     }
 
+    const method = this.paymentMethod();
+    if (method === 'Wallet' && !this.walletEnough()) {
+      this.toast.error('موجودی کیف پول کافی نیست؛ ابتدا موجودی را افزایش دهید یا پرداخت مستقیم را انتخاب کنید.');
+      return;
+    }
+
     this.submitting.set(true);
     this.api
       .pay(request.id, {
         dispatchMode: mode,
         officeId: mode === 'Auto' ? null : this.selectedOfficeId(),
         isUrgent: this.isUrgent(),
+        paymentMethod: method,
       })
       .subscribe({
         next: (updated) => {
           this.request.set(updated);
           this.submitting.set(false);
           this.changed.emit(updated);
+          this.loadWallet();
           this.toast.success(
             updated.targetOfficeName
-              ? `پرداخت انجام شد و درخواست برای دفتر «${updated.targetOfficeName}» ارسال شد.`
-              : 'پرداخت با موفقیت انجام شد و درخواست به دفاتر قضایی ارسال شد.',
+              ? `پرداخت${method === 'Wallet' ? ' از کیف پول' : ''} انجام شد و درخواست برای دفتر «${updated.targetOfficeName}» ارسال شد.`
+              : `پرداخت${method === 'Wallet' ? ' از کیف پول' : ''} با موفقیت انجام شد و درخواست به دفاتر قضایی ارسال شد.`,
           );
         },
         error: (error) => {
           this.submitting.set(false);
+          if (method === 'Wallet') this.loadWallet();
           this.toast.error(error?.error?.message ?? 'پرداخت انجام نشد.');
         },
       });

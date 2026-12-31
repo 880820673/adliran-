@@ -75,8 +75,9 @@ public class AdminService(
                     calendar.GetMonth(date) == calendar.GetMonth(month))))
             .ToList();
 
-        var recentRequests = (await db.WithDetails()
+        var recentRequests = (await db.WithSummaryDetails()
                 .AsNoTracking()
+                .AsSplitQuery()
                 .OrderByDescending(r => r.UpdatedAt)
                 .Take(6)
                 .ToListAsync(cancellationToken))
@@ -515,7 +516,7 @@ public class AdminService(
         CancellationToken cancellationToken = default)
     {
         var paging = NormalizePaging(page, pageSize);
-        var query = db.WithDetails().AsNoTracking();
+        var query = db.WithSummaryDetails().AsNoTracking().AsSplitQuery();
 
         if (!string.IsNullOrWhiteSpace(status) && Enum.TryParse<RequestStatus>(status, true, out var parsedStatus))
         {

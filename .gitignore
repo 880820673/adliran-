@@ -36,6 +36,7 @@ Thumbs.db
 
 # ---------- Deployment artifacts ----------
 adliran-publish.zip
+publish-next/
 **/Properties/PublishProfiles/
 
 # ---------- Local/server backups ----------

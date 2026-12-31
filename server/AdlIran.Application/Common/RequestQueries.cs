@@ -6,6 +6,14 @@ namespace AdlIran.Application.Common;
 
 public static class RequestQueries
 {
+    public static IQueryable<Request> WithSummaryDetails(this IApplicationDbContext db) =>
+        db.Requests
+            .Include(r => r.User)
+            .Include(r => r.Office)
+            .Include(r => r.RequestContacts).ThenInclude(rc => rc.Contact)
+            .Include(r => r.Attachments).ThenInclude(a => a.Attachment)
+            .Include(r => r.Tickets);
+
     public static IQueryable<Request> WithDetails(this IApplicationDbContext db) =>
         db.Requests
             .Include(r => r.User).ThenInclude(u => u!.Province)

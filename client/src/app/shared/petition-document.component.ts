@@ -4,7 +4,7 @@ import { FileSaveService } from '../core/file-save.service';
 import { RequestAgent, RequestDetail, RequestParty } from '../core/models';
 import { ToastService } from '../core/toast.service';
 import { IconComponent } from './icon.component';
-import { JalaliPipe } from './pipes';
+import { JalaliDateTimePipe, JalaliPipe } from './pipes';
 
 interface DocumentRow {
   name: string;
@@ -34,7 +34,7 @@ interface PartyGroup {
 /** پیش‌نمایش رسمی سند (دادخواست، شکوائیه، لایحه، اظهارنامه) برای مرحلهٔ ۳. */
 @Component({
   selector: 'app-petition-document',
-  imports: [IconComponent, JalaliPipe],
+  imports: [IconComponent, JalaliPipe, JalaliDateTimePipe],
   templateUrl: './petition-document.component.html',
   styleUrl: './petition-document.component.scss',
   host: { '(document:keydown.escape)': 'closeImage()' },
@@ -113,18 +113,63 @@ export class PetitionDocumentComponent {
     return groups;
   });
 
-  readonly title = computed(() => this.request()?.kindLabel ?? 'سند');
+  readonly kind = computed(() => this.request()?.kind ?? 'Ekharnameh');
+
+  readonly title = computed(() => {
+    switch (this.request()?.kind) {
+      case 'Dadkhast':
+        return 'دادخواست بدوی';
+      case 'Shekvaieh':
+        return 'شکوائیه';
+      case 'Ekharnameh':
+        return 'اظهارنامه';
+      case 'Layeh':
+        return 'لایحه خدمات قضایی';
+      default:
+        return this.request()?.kindLabel ?? 'سند';
+    }
+  });
+
+  readonly orgLabel = computed(() =>
+    this.request()?.kind === 'Layeh' ? 'سامانه خدمات الکترونیک قضائی' : 'قوه قضائیه',
+  );
+
+  readonly caseNumber = computed(() =>
+    this.request()?.caseInfo?.caseNumber?.trim() || '—',
+  );
+
+  readonly archiveNumber = computed(() =>
+    this.request()?.caseInfo?.archiveNumber?.trim() || '—',
+  );
+
+  readonly filingDate = computed(
+    () => this.request()?.submittedAt || this.request()?.createdAt || this.today,
+  );
+
+  readonly attachmentsLabel = computed(() => {
+    const req = this.request();
+    if (!req) return 'ندارد';
+    const count =
+      req.attachments.length +
+      (req.powerOfAttorneyUrl ? 1 : 0) +
+      (req.representativeDocUrl ? 1 : 0);
+    return count > 0 ? `${this.persianDigits(count.toLocaleString('en-US'))} برگ` : 'ندارد';
+  });
 
   readonly plaintiffLabel = computed(() => {
     const kind = this.request()?.kind;
     if (kind === 'Shekvaieh') return 'شاکی';
-    if (kind === 'Layeh') return 'متقاضی';
+    if (kind === 'Layeh') return 'ارائه کننده لایحه';
+    if (kind === 'Ekharnameh') return 'اظهارکننده';
     return 'خواهان';
   });
 
-  readonly defendantLabel = computed(() =>
-    this.request()?.kind === 'Shekvaieh' ? 'مشتکی‌عنه' : 'خوانده',
-  );
+  readonly defendantLabel = computed(() => {
+    const kind = this.request()?.kind;
+    if (kind === 'Shekvaieh') return 'مشتکی‌عنه';
+    if (kind === 'Ekharnameh') return 'مخاطب';
+    return 'خوانده';
+  });
 
   readonly addressee = computed(() => {
     const req = this.request();
@@ -133,9 +178,49 @@ export class PetitionDocumentComponent {
     return req.kind === 'Shekvaieh' ? 'ریاست محترم دادسرا' : 'ریاست محترم دادگاه';
   });
 
+  readonly greeting = computed(() => {
+    switch (this.request()?.kind) {
+      case 'Dadkhast':
+        return 'با سلام احتراماً به استحضار می رساند :';
+      case 'Shekvaieh':
+        return 'سلام علیکم ،';
+      default:
+        return 'با سلام و احترام';
+    }
+  });
+
+  readonly signClosing = computed(() => {
+    switch (this.request()?.kind) {
+      case 'Dadkhast':
+        return 'با تشکر';
+      case 'Ekharnameh':
+        return 'با تجدید احترام';
+      default:
+        return '';
+    }
+  });
+
   readonly claims = computed(() => {
     const req = this.request();
     if (!req) return [];
+    if (req.kind === 'Shekvaieh' && req.complaintSubjects?.length) {
+      const subjects = req.complaintSubjects
+        .map((item) => {
+          const parts = [item.subject];
+          const date = this.formatDate(item.crimeDate);
+          if (date) parts.push(`تاریخ وقوع جرم: ${date}`);
+          const place = [item.provinceName, item.cityName, item.place]
+            .filter(Boolean)
+            .join(' - ');
+          if (place) parts.push(`محل وقوع جرم: ${place}`);
+          if (item.financialLoss && item.financialLoss > 0) {
+            parts.push(`مبلغ: ${this.formatRial(item.financialLoss)}`);
+          }
+          return parts.filter(Boolean).join(' — ');
+        })
+        .filter(Boolean);
+      if (subjects.length) return subjects;
+    }
     const items = req.claims
       .map((claim) => (claim.description ? `${claim.subject} — ${claim.description}` : claim.subject))
       .filter(Boolean);
@@ -144,15 +229,48 @@ export class PetitionDocumentComponent {
     return req.kind === 'Layeh' ? [] : ['خواسته‌ای ثبت نشده است.'];
   });
 
-  /** عنوان بخش خواسته‌ها؛ در لایحه «موضوع لایحه» است. */
-  readonly claimsLabel = computed(() =>
-    this.request()?.kind === 'Layeh' ? 'موضوع لایحه' : 'تعیین خواسته‌های آن',
-  );
+  /** عنوان بخش خواسته‌ها مطابق هر نوع سند. */
+  readonly claimsLabel = computed(() => {
+    switch (this.request()?.kind) {
+      case 'Shekvaieh':
+        return 'موضوع شکایت';
+      case 'Ekharnameh':
+        return 'موضوع اظهارنامه';
+      case 'Layeh':
+        return 'موضوع لایحه';
+      default:
+        return 'خواسته';
+    }
+  });
 
-  /** عنوان بخش دلایل؛ هم‌راستا با PDF (فقط دادخواست پسوند دارد). */
-  readonly reasonsLabel = computed(() =>
-    this.request()?.kind === 'Dadkhast' ? 'دلایل و مستندات دادخواست' : 'دلایل و مستندات',
+  /** عنوان بخش دلایل مطابق فرم‌های رسمی. */
+  readonly reasonsLabel = computed(() => 'دلایل و منضمات');
+
+  readonly courtFeeLabel = computed(() => this.formatRial(this.request()?.courtFee));
+  readonly serviceFeeLabel = computed(() => this.formatRial(this.request()?.amount));
+  readonly totalPaymentLabel = computed(() =>
+    this.formatRial((this.request()?.amount ?? 0) + (this.request()?.courtFee ?? 0)),
   );
+  readonly trackingNumberLabel = computed(() => {
+    const req = this.request();
+    return req?.sakhaTrackingCode || req?.courtFeePaymentCode || '—';
+  });
+  readonly paidAtLabel = computed(() => {
+    const value = this.request()?.paidAt;
+    if (!value) return '—';
+    const date = this.parseDate(value);
+    if (!date) return '—';
+    const day = new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(date);
+    const time = new Intl.DateTimeFormat('fa-IR', {
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(date);
+    return `${day} - ${time}`;
+  });
 
   /** مشخصات پروندهٔ مرتبط؛ فقط لایحه این بخش را دارد. */
   readonly caseRows = computed<{ label: string; value: string }[]>(() => {
@@ -285,9 +403,9 @@ export class PetitionDocumentComponent {
     const lines: string[] = [
       this.title(),
       `کد رهگیری: ${req.trackingCode}`,
-      `تاریخ: ${this.faDate}`,
+      `تاریخ تقدیم: ${this.dateLabel}`,
       '',
-      'مشخصات طرفین:',
+      'مشخصات:',
     ];
 
     for (const group of this.partyGroups()) {
@@ -403,6 +521,32 @@ export class PetitionDocumentComponent {
       .filter(Boolean);
 
     return names.length ? `${preposition} خواهان: ${names.join('، ')}` : `${preposition} خواهان`;
+  }
+
+  private persianDigits(value: string): string {
+    const digits = '۰۱۲۳۴۵۶۷۸۹';
+    return value.replace(/\d/g, (digit) => digits[Number(digit)]);
+  }
+
+  private formatRial(value: number | null | undefined): string {
+    if (value === null || value === undefined || value <= 0) return '—';
+    return `${this.persianDigits(value.toLocaleString('en-US'))} ریال`;
+  }
+
+  private parseDate(value?: string | null): Date | null {
+    if (!value) return null;
+    const date = new Date(/(?:Z|[+-]\d{2}:?\d{2})$/i.test(value) ? value : `${value}Z`);
+    return Number.isNaN(date.getTime()) ? null : date;
+  }
+
+  private formatDate(value?: string | null): string {
+    const date = this.parseDate(value);
+    if (!date) return '';
+    return new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(date);
   }
 
   private isImageUrl(value?: string | null): boolean {

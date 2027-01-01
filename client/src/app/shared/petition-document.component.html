@@ -10,259 +10,436 @@
         </button>
         <button type="button" class="petition__action" (click)="print()">چاپ / ذخیرهٔ PDF</button>
       </div>
-      <h1>{{ title() }}</h1>
-      <div class="petition__meta">
-        <span>
-          کد رهگیری: <b dir="ltr">{{ req.trackingCode }}</b>
-          <button
-            type="button"
-            class="petition__copy"
-            (click)="copy(req.trackingCode, 'کد رهگیری')"
-            aria-label="کپی کد رهگیری"
-            title="کپی"
-          >
-            <app-icon name="copy" [size]="14" />
-          </button>
-        </span>
-        <span>
-          تاریخ: <b>{{ today | jalali }}</b>
-          <button
-            type="button"
-            class="petition__copy"
-            (click)="copy(dateLabel, 'تاریخ')"
-            aria-label="کپی تاریخ"
-            title="کپی"
-          >
-            <app-icon name="copy" [size]="14" />
-          </button>
-        </span>
+      <div class="petition__head-grid">
+        <div class="petition__head-col petition__head-col--start">
+          <span class="petition__bismillah">بسمه تعالی</span>
+          @if (req.kind === 'Layeh') {
+            <span class="petition__field">شماره پرونده : <b>{{ caseNumber() }}</b></span>
+            <span class="petition__field">شماره بایگانی : <b>{{ archiveNumber() }}</b></span>
+          } @else if (req.kind === 'Ekharnameh') {
+            <span class="petition__field">شماره اظهارنامه : <b>{{ caseNumber() }}</b></span>
+          } @else {
+            <span class="petition__field">شماره پرونده : <b>{{ caseNumber() }}</b></span>
+          }
+        </div>
+        <div class="petition__head-center">
+          <span class="petition__org">{{ orgLabel() }}</span>
+          <h1>{{ title() }}</h1>
+        </div>
+        <div class="petition__head-col petition__head-col--end">
+          <span class="petition__field">تاریخ تقدیم : <b>{{ filingDate() | jalali }}</b></span>
+          <span class="petition__field">
+            کد رهگیری : <b dir="ltr">{{ req.trackingCode }}</b>
+            <button
+              type="button"
+              class="petition__copy"
+              (click)="copy(req.trackingCode, 'کد رهگیری')"
+              aria-label="کپی کد رهگیری"
+              title="کپی"
+            >
+              <app-icon name="copy" [size]="14" />
+            </button>
+          </span>
+          <span class="petition__field">پیوست : <b>{{ attachmentsLabel() }}</b></span>
+        </div>
       </div>
     </header>
 
-    <table class="petition__table">
-      <thead>
-        <tr>
-          <th class="petition__role">مشخصات طرفین</th>
-          <th>نام</th>
-          <th>نام خانوادگی / کد ملی / تماس</th>
-          <th>نام پدر</th>
-          <th class="petition__narrow">شغل</th>
-          <th>آدرس</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (group of partyGroups(); track group.key) {
-          @if (group.rows.length) {
-            @for (row of group.rows; track $index) {
+    @if (req.kind === 'Layeh') {
+      <table class="petition__table petition__table--layeh">
+        <tbody>
+          @for (group of partyGroups(); track group.key) {
+            @if (group.rows.length) {
+              @for (row of group.rows; track $index) {
+                <tr>
+                  @if ($first) {
+                    <td class="petition__role" [attr.rowspan]="group.rows.length">{{ group.label }}</td>
+                  }
+                  <td>
+                    <span class="petition__value">
+                      <b>نام :</b> {{ row.name }}
+                      @if (row.name !== '—') {
+                        <button
+                          type="button"
+                          class="petition__copy"
+                          (click)="copy(row.name, 'نام')"
+                          aria-label="کپی نام"
+                          title="کپی"
+                        >
+                          <app-icon name="copy" [size]="14" />
+                        </button>
+                      }
+                    </span>
+                  </td>
+                  <td class="petition__family">
+                    <span class="petition__value">
+                      <b>نام خانوادگی :</b> {{ row.family }}
+                      @if (row.family !== '—') {
+                        <button
+                          type="button"
+                          class="petition__copy"
+                          (click)="copy(row.family, 'نام خانوادگی')"
+                          aria-label="کپی نام خانوادگی"
+                          title="کپی"
+                        >
+                          <app-icon name="copy" [size]="14" />
+                        </button>
+                      }
+                    </span>
+                    @if (row.relation) {
+                      <span class="petition__value petition__sub petition__relation">
+                        {{ row.relation }}
+                        <button
+                          type="button"
+                          class="petition__copy"
+                          (click)="copy(row.relation, 'سمت')"
+                          aria-label="کپی سمت"
+                          title="کپی"
+                        >
+                          <app-icon name="copy" [size]="14" />
+                        </button>
+                      </span>
+                    }
+                    @if (row.nationalCode) {
+                      <span class="petition__value petition__sub">
+                        {{ row.codeLabel }}: <b dir="ltr">{{ row.nationalCode }}</b>
+                        <button
+                          type="button"
+                          class="petition__copy"
+                          (click)="copy(row.nationalCode, row.codeLabel)"
+                          [attr.aria-label]="'کپی ' + row.codeLabel"
+                          title="کپی"
+                        >
+                          <app-icon name="copy" [size]="14" />
+                        </button>
+                      </span>
+                    }
+                    @if (row.mobile) {
+                      <span class="petition__value petition__sub">
+                        تماس: <b dir="ltr">{{ row.mobile }}</b>
+                        <button
+                          type="button"
+                          class="petition__copy"
+                          (click)="copy(row.mobile, 'شماره تماس')"
+                          aria-label="کپی شماره تماس"
+                          title="کپی"
+                        >
+                          <app-icon name="copy" [size]="14" />
+                        </button>
+                      </span>
+                    }
+                  </td>
+                  <td>
+                    <span class="petition__value">
+                      <b>نام پدر :</b> {{ row.father }}
+                      @if (row.father !== '—') {
+                        <button
+                          type="button"
+                          class="petition__copy"
+                          (click)="copy(row.father, 'نام پدر')"
+                          aria-label="کپی نام پدر"
+                          title="کپی"
+                        >
+                          <app-icon name="copy" [size]="14" />
+                        </button>
+                      }
+                    </span>
+                  </td>
+                  <td>
+                    <span class="petition__value">
+                      <b>شغل :</b> {{ row.job }}
+                      @if (row.job !== '—') {
+                        <button
+                          type="button"
+                          class="petition__copy"
+                          (click)="copy(row.job, 'شغل')"
+                          aria-label="کپی شغل"
+                          title="کپی"
+                        >
+                          <app-icon name="copy" [size]="14" />
+                        </button>
+                      }
+                    </span>
+                  </td>
+                  <td>
+                    <span class="petition__value petition__value--start">
+                      <b>محل اقامت :</b> {{ row.address }}
+                      @if (row.address !== '—') {
+                        <button
+                          type="button"
+                          class="petition__copy"
+                          (click)="copy(row.address, 'محل اقامت')"
+                          aria-label="کپی محل اقامت"
+                          title="کپی"
+                        >
+                          <app-icon name="copy" [size]="14" />
+                        </button>
+                      }
+                    </span>
+                  </td>
+                </tr>
+              }
+            } @else {
               <tr>
-                @if ($first) {
-                  <td class="petition__role" [attr.rowspan]="group.rows.length">{{ group.label }}</td>
-                }
-                <td>
-                  <span class="petition__value">
-                    {{ row.name }}
-                    @if (row.name !== '—') {
-                      <button
-                        type="button"
-                        class="petition__copy"
-                        (click)="copy(row.name, 'نام')"
-                        aria-label="کپی نام"
-                        title="کپی"
-                      >
-                        <app-icon name="copy" [size]="14" />
-                      </button>
-                    }
-                  </span>
-                </td>
-                <td class="petition__family">
-                  <span class="petition__value">
-                    {{ row.family }}
-                    @if (row.family !== '—') {
-                      <button
-                        type="button"
-                        class="petition__copy"
-                        (click)="copy(row.family, 'نام خانوادگی')"
-                        aria-label="کپی نام خانوادگی"
-                        title="کپی"
-                      >
-                        <app-icon name="copy" [size]="14" />
-                      </button>
-                    }
-                  </span>
-                  @if (row.relation) {
-                    <span class="petition__value petition__sub petition__relation">
-                      {{ row.relation }}
-                      <button
-                        type="button"
-                        class="petition__copy"
-                        (click)="copy(row.relation, 'سمت')"
-                        aria-label="کپی سمت"
-                        title="کپی"
-                      >
-                        <app-icon name="copy" [size]="14" />
-                      </button>
-                    </span>
-                  }
-                  @if (row.nationalCode) {
-                    <span class="petition__value petition__sub">
-                      {{ row.codeLabel }}: <b dir="ltr">{{ row.nationalCode }}</b>
-                      <button
-                        type="button"
-                        class="petition__copy"
-                        (click)="copy(row.nationalCode, row.codeLabel)"
-                        [attr.aria-label]="'کپی ' + row.codeLabel"
-                        title="کپی"
-                      >
-                        <app-icon name="copy" [size]="14" />
-                      </button>
-                    </span>
-                  }
-                  @if (row.mobile) {
-                    <span class="petition__value petition__sub">
-                      تماس: <b dir="ltr">{{ row.mobile }}</b>
-                      <button
-                        type="button"
-                        class="petition__copy"
-                        (click)="copy(row.mobile, 'شماره تماس')"
-                        aria-label="کپی شماره تماس"
-                        title="کپی"
-                      >
-                        <app-icon name="copy" [size]="14" />
-                      </button>
-                    </span>
-                  }
-                </td>
-                <td>
-                  <span class="petition__value">
-                    {{ row.father }}
-                    @if (row.father !== '—') {
-                      <button
-                        type="button"
-                        class="petition__copy"
-                        (click)="copy(row.father, 'نام پدر')"
-                        aria-label="کپی نام پدر"
-                        title="کپی"
-                      >
-                        <app-icon name="copy" [size]="14" />
-                      </button>
-                    }
-                  </span>
-                </td>
-                <td class="petition__narrow">
-                  <span class="petition__value">
-                    {{ row.job }}
-                    @if (row.job !== '—') {
-                      <button
-                        type="button"
-                        class="petition__copy"
-                        (click)="copy(row.job, 'شغل')"
-                        aria-label="کپی شغل"
-                        title="کپی"
-                      >
-                        <app-icon name="copy" [size]="14" />
-                      </button>
-                    }
-                  </span>
-                </td>
-                <td>
-                  <span class="petition__value petition__value--start">
-                    {{ row.address }}
-                    @if (row.address !== '—') {
-                      <button
-                        type="button"
-                        class="petition__copy"
-                        (click)="copy(row.address, 'آدرس')"
-                        aria-label="کپی آدرس"
-                        title="کپی"
-                      >
-                        <app-icon name="copy" [size]="14" />
-                      </button>
-                    }
-                  </span>
-                </td>
+                <td class="petition__role">{{ group.label }}</td>
+                <td colspan="5">—</td>
               </tr>
             }
-          } @else {
-            <tr>
-              <td class="petition__role">{{ group.label }}</td>
-              <td colspan="5">—</td>
-            </tr>
           }
-        }
-      </tbody>
-    </table>
+          <tr>
+            <td class="petition__role">موضوع لایحه</td>
+            <td colspan="5" class="petition__claims-cell">
+              @if (claims().length) {
+                <ol class="petition__list">
+                  @for (item of claims(); track $index) {
+                    <li>
+                      <span>{{ item }}</span>
+                      <button
+                        type="button"
+                        class="petition__copy"
+                        (click)="copy(item, 'موضوع لایحه')"
+                        aria-label="کپی موضوع لایحه"
+                        title="کپی"
+                      >
+                        <app-icon name="copy" [size]="14" />
+                      </button>
+                    </li>
+                  }
+                </ol>
+              } @else {
+                <span>—</span>
+              }
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    } @else {
+      <table class="petition__table">
+        <thead>
+          <tr>
+            <th class="petition__role">مشخصات</th>
+            <th>نام خانوادگی</th>
+            <th>نام</th>
+            <th>نام پدر</th>
+            @if (req.kind !== 'Ekharnameh') {
+              <th class="petition__narrow">شغل</th>
+              <th>محل اقامت/نشانی</th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (group of partyGroups(); track group.key) {
+            @if (group.rows.length) {
+              @for (row of group.rows; track $index) {
+                <tr>
+                  @if ($first) {
+                    <td class="petition__role" [attr.rowspan]="group.rows.length">{{ group.label }}</td>
+                  }
+                  <td class="petition__family">
+                    <span class="petition__value">
+                      {{ row.family }}
+                      @if (row.family !== '—') {
+                        <button
+                          type="button"
+                          class="petition__copy"
+                          (click)="copy(row.family, 'نام خانوادگی')"
+                          aria-label="کپی نام خانوادگی"
+                          title="کپی"
+                        >
+                          <app-icon name="copy" [size]="14" />
+                        </button>
+                      }
+                    </span>
+                    @if (row.relation) {
+                      <span class="petition__value petition__sub petition__relation">
+                        {{ row.relation }}
+                        <button
+                          type="button"
+                          class="petition__copy"
+                          (click)="copy(row.relation, 'سمت')"
+                          aria-label="کپی سمت"
+                          title="کپی"
+                        >
+                          <app-icon name="copy" [size]="14" />
+                        </button>
+                      </span>
+                    }
+                    @if (row.nationalCode) {
+                      <span class="petition__value petition__sub">
+                        {{ row.codeLabel }}: <b dir="ltr">{{ row.nationalCode }}</b>
+                        <button
+                          type="button"
+                          class="petition__copy"
+                          (click)="copy(row.nationalCode, row.codeLabel)"
+                          [attr.aria-label]="'کپی ' + row.codeLabel"
+                          title="کپی"
+                        >
+                          <app-icon name="copy" [size]="14" />
+                        </button>
+                      </span>
+                    }
+                    @if (row.mobile) {
+                      <span class="petition__value petition__sub">
+                        تماس: <b dir="ltr">{{ row.mobile }}</b>
+                        <button
+                          type="button"
+                          class="petition__copy"
+                          (click)="copy(row.mobile, 'شماره تماس')"
+                          aria-label="کپی شماره تماس"
+                          title="کپی"
+                        >
+                          <app-icon name="copy" [size]="14" />
+                        </button>
+                      </span>
+                    }
+                    @if (req.kind === 'Ekharnameh') {
+                      @if (row.job !== '—') {
+                        <span class="petition__value petition__sub">
+                          شغل: {{ row.job }}
+                          <button
+                            type="button"
+                            class="petition__copy"
+                            (click)="copy(row.job, 'شغل')"
+                            aria-label="کپی شغل"
+                            title="کپی"
+                          >
+                            <app-icon name="copy" [size]="14" />
+                          </button>
+                        </span>
+                      }
+                      @if (row.address !== '—') {
+                        <span class="petition__value petition__sub">
+                          نشانی: {{ row.address }}
+                          <button
+                            type="button"
+                            class="petition__copy"
+                            (click)="copy(row.address, 'نشانی')"
+                            aria-label="کپی نشانی"
+                            title="کپی"
+                          >
+                            <app-icon name="copy" [size]="14" />
+                          </button>
+                        </span>
+                      }
+                    }
+                  </td>
+                  <td>
+                    <span class="petition__value">
+                      {{ row.name }}
+                      @if (row.name !== '—') {
+                        <button
+                          type="button"
+                          class="petition__copy"
+                          (click)="copy(row.name, 'نام')"
+                          aria-label="کپی نام"
+                          title="کپی"
+                        >
+                          <app-icon name="copy" [size]="14" />
+                        </button>
+                      }
+                    </span>
+                  </td>
+                  <td>
+                    <span class="petition__value">
+                      {{ row.father }}
+                      @if (row.father !== '—') {
+                        <button
+                          type="button"
+                          class="petition__copy"
+                          (click)="copy(row.father, 'نام پدر')"
+                          aria-label="کپی نام پدر"
+                          title="کپی"
+                        >
+                          <app-icon name="copy" [size]="14" />
+                        </button>
+                      }
+                    </span>
+                  </td>
+                  @if (req.kind !== 'Ekharnameh') {
+                    <td class="petition__narrow">
+                      <span class="petition__value">
+                        {{ row.job }}
+                        @if (row.job !== '—') {
+                          <button
+                            type="button"
+                            class="petition__copy"
+                            (click)="copy(row.job, 'شغل')"
+                            aria-label="کپی شغل"
+                            title="کپی"
+                          >
+                            <app-icon name="copy" [size]="14" />
+                          </button>
+                        }
+                      </span>
+                    </td>
+                    <td>
+                      <span class="petition__value petition__value--start">
+                        {{ row.address }}
+                        @if (row.address !== '—') {
+                          <button
+                            type="button"
+                            class="petition__copy"
+                            (click)="copy(row.address, 'نشانی')"
+                            aria-label="کپی نشانی"
+                            title="کپی"
+                          >
+                            <app-icon name="copy" [size]="14" />
+                          </button>
+                        }
+                      </span>
+                    </td>
+                  }
+                </tr>
+              }
+            } @else {
+              <tr>
+                <td class="petition__role">{{ group.label }}</td>
+                <td [attr.colspan]="req.kind === 'Ekharnameh' ? 3 : 5">—</td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    }
 
-    @if (caseRows().length) {
+    @if (req.kind !== 'Layeh') {
       <div class="petition__row">
         <div class="petition__row-label">
-          <span>مشخصات پرونده</span>
+          <span>{{ claimsLabel() }}</span>
           <button
             type="button"
             class="petition__copy"
-            (click)="copy(caseRowsText(), 'مشخصات پرونده')"
-            aria-label="کپی مشخصات پرونده"
-            title="کپی همهٔ مشخصات پرونده"
+            (click)="copy(claims().join('؛ '), claimsLabel())"
+            aria-label="کپی خواسته‌ها"
+            title="کپی همهٔ خواسته‌ها"
           >
             <app-icon name="copy" [size]="14" />
           </button>
         </div>
         <div class="petition__row-body">
-          <ul class="petition__list petition__list--bullet petition__list--plain">
-            @for (row of caseRows(); track row.label) {
-              <li>
-                <span><b>{{ row.label }}:</b> {{ row.value }}</span>
-                <button
-                  type="button"
-                  class="petition__copy"
-                  (click)="copy(row.value, row.label)"
-                  [attr.aria-label]="'کپی ' + row.label"
-                  title="کپی"
-                >
-                  <app-icon name="copy" [size]="14" />
-                </button>
-              </li>
-            }
-          </ul>
+          @if (claims().length) {
+            <ol class="petition__list">
+              @for (item of claims(); track $index) {
+                <li>
+                  <span>{{ item }}</span>
+                  <button
+                    type="button"
+                    class="petition__copy"
+                    (click)="copy(item, claimsLabel())"
+                    aria-label="کپی خواسته"
+                    title="کپی"
+                  >
+                    <app-icon name="copy" [size]="14" />
+                  </button>
+                </li>
+              }
+            </ol>
+          } @else {
+            <span>—</span>
+          }
         </div>
       </div>
     }
-
-    <div class="petition__row">
-      <div class="petition__row-label">
-        <span>{{ claimsLabel() }}</span>
-        <button
-          type="button"
-          class="petition__copy"
-          (click)="copy(claims().join('؛ '), 'خواسته‌ها')"
-          aria-label="کپی خواسته‌ها"
-          title="کپی همهٔ خواسته‌ها"
-        >
-          <app-icon name="copy" [size]="14" />
-        </button>
-      </div>
-      <div class="petition__row-body">
-        @if (claims().length) {
-          <ol class="petition__list">
-            @for (item of claims(); track $index) {
-              <li>
-                <span>{{ item }}</span>
-                <button
-                  type="button"
-                  class="petition__copy"
-                  (click)="copy(item, 'خواسته')"
-                  aria-label="کپی خواسته"
-                  title="کپی"
-                >
-                  <app-icon name="copy" [size]="14" />
-                </button>
-              </li>
-            }
-          </ol>
-        } @else {
-          <span>—</span>
-        }
-      </div>
-    </div>
 
     <div class="petition__row">
       <div class="petition__row-label">
@@ -270,15 +447,15 @@
         <button
           type="button"
           class="petition__copy"
-          (click)="copy(reasonsText(), 'دلایل و مستندات')"
-          aria-label="کپی دلایل و مستندات"
+          (click)="copy(reasonsText(), reasonsLabel())"
+          aria-label="کپی دلایل و منضمات"
           title="کپی همهٔ دلایل"
         >
           <app-icon name="copy" [size]="14" />
         </button>
       </div>
       <div class="petition__row-body">
-        <ul class="petition__list petition__list--bullet">
+        <ul class="petition__list petition__list--numbered">
           @for (item of reasons(); track $index) {
             <li>
               @if (item.url) {
@@ -321,19 +498,24 @@
     </div>
 
     <div class="petition__body">
-      <p class="petition__addressee">
-        {{ addressee() }}
-        <button
-          type="button"
-          class="petition__copy"
-          (click)="copy(addressee(), 'عنوان مرجع')"
-          aria-label="کپی عنوان مرجع"
-          title="کپی"
-        >
-          <app-icon name="copy" [size]="14" />
-        </button>
-      </p>
-      <p>با سلام و احترام،</p>
+      @if (req.kind === 'Ekharnameh') {
+        <p class="petition__addressee">به نام خدا</p>
+        <p>با سلام واحترام،</p>
+      } @else {
+        <p class="petition__addressee">
+          {{ addressee() }}
+          <button
+            type="button"
+            class="petition__copy"
+            (click)="copy(addressee(), 'عنوان مرجع')"
+            aria-label="کپی عنوان مرجع"
+            title="کپی"
+          >
+            <app-icon name="copy" [size]="14" />
+          </button>
+        </p>
+        <p>{{ greeting() }}</p>
+      }
       <div class="petition__content">
         @if (contentText()) {
           <div class="petition__content-tools">
@@ -352,7 +534,9 @@
 
       <div class="petition__sign">
         <div class="petition__sign-names">
-          <span>با تجدید احترام</span>
+          @if (signClosing()) {
+            <span>{{ signClosing() }}</span>
+          }
           @for (name of signers(); track $index) {
             <strong>
               {{ name }}
@@ -382,6 +566,76 @@
         </span>
       </div>
     </div>
+
+    <footer class="petition__summary">
+      @if (req.kind === 'Layeh') {
+        <div class="petition__summary-box">
+          <strong class="petition__summary-title">بسمه تعالی</strong>
+          <div class="petition__fee-row">
+            <span>تعرفه خدمات : مبلغ :</span><b>{{ serviceFeeLabel() }}</b>
+          </div>
+          <div class="petition__fee-row"><span>هزینه اوراق :</span><b>—</b></div>
+          <div class="petition__fee-row">
+            <span>هزینه دادرسی :</span><b>{{ courtFeeLabel() }}</b>
+          </div>
+          <div class="petition__fee-row">
+            <span>جمع :</span><b>{{ totalPaymentLabel() }}</b>
+          </div>
+        </div>
+        <div class="petition__summary-box">
+          <p>
+            لایحه دریافتی تحت شماره .......... توسط .......... ثبت دفتر اندیکاتور و ضمیمه پرونده
+            گردید.
+          </p>
+          <p class="petition__summary-center">سامانه خدمات الکترونیک قضایی</p>
+        </div>
+      } @else if (req.kind === 'Ekharnameh') {
+        <div class="petition__summary-box">
+          <div class="petition__fee-row">
+            <span>مبلغ هزینه دادرسی :</span><b>{{ courtFeeLabel() }}</b>
+          </div>
+          <div class="petition__fee-row"><span>شماره مرجع بانک :</span><b>—</b></div>
+          <div class="petition__fee-row">
+            <span>شماره پیگیری :</span><b dir="ltr">{{ trackingNumberLabel() }}</b>
+          </div>
+          <div class="petition__fee-row">
+            <span>تاریخ و ساعت دریافت وجه :</span><b>{{ paidAtLabel() }}</b>
+          </div>
+        </div>
+        <div class="petition__summary-box">
+          <strong class="petition__summary-title petition__summary-title--start">تذکر :</strong>
+          <p>
+            ۱- چنانچه در پاسخ به این اظهارنامه مطلبی داشته باشید می توانید با ارائه شماره اظهارنامه
+            به هر یک از دفاتر خدمات قضایی مراجعه نمایید.
+          </p>
+        </div>
+      } @else {
+        <div class="petition__summary-box">
+          <strong class="petition__summary-title">بسمه تعالی</strong>
+          <p>جهت رسیدگی به شعبه .......... ارجاع می شود</p>
+          <p>نام و نام خانوادگی مقام ارجاع کننده : ..........</p>
+          <p>تاریخ : ..........</p>
+        </div>
+        <div class="petition__summary-box">
+          <div class="petition__fee-row">
+            <span>مبلغ هزینه دادرسی :</span><b>{{ courtFeeLabel() }}</b>
+          </div>
+          <div class="petition__fee-row"><span>شماره مرجع بانک :</span><b>—</b></div>
+          <div class="petition__fee-row">
+            <span>شماره پیگیری :</span><b dir="ltr">{{ trackingNumberLabel() }}</b>
+          </div>
+          <div class="petition__fee-row">
+            <span>تاریخ و ساعت دریافت وجه :</span><b>{{ paidAtLabel() }}</b>
+          </div>
+          <div class="petition__fee-row">
+            <span>تعرفه خدمات :</span><b>{{ serviceFeeLabel() }}</b>
+          </div>
+          <div class="petition__fee-row">
+            <span>جمع کل پرداختی :</span><b>{{ totalPaymentLabel() }}</b>
+          </div>
+        </div>
+      }
+    </footer>
   </article>
 
   @if (imageModal(); as image) {

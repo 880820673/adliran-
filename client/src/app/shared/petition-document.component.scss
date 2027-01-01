@@ -27,39 +27,71 @@
 .petition__head {
   position: relative;
   padding-bottom: 10px;
-  margin-bottom: 14px;
+  margin-bottom: 0;
+  border-bottom: 1.5px solid #1b1b1b;
+}
+
+.petition__head-grid {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: start;
+  gap: 8px;
+}
+
+.petition__head-col {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+.petition__head-col--start {
+  text-align: right;
+}
+
+.petition__head-col--end {
+  align-items: flex-start;
+  text-align: left;
+}
+
+.petition__head-center {
   text-align: center;
-  border-bottom: 2px solid #1b1b1b;
+}
+
+.petition__bismillah {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.petition__org {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
 }
 
 .petition__head h1 {
-  margin: 0 0 4px;
-  font-size: 20px;
+  margin: 2px 0 0;
+  font-size: 18px;
   font-weight: 800;
   letter-spacing: -0.2px;
 }
 
-.petition__meta {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px 22px;
-  font-size: 11px;
+.petition__field {
   color: var(--muted);
 }
 
-.petition__meta b {
-  color: var(--ink-soft);
+.petition__field b {
   font-weight: 600;
+  color: var(--ink-soft);
 }
 
 .petition__actions {
-  position: absolute;
-  top: 0;
-  left: 0;
   display: flex;
   flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 6px;
+  margin-bottom: 8px;
 }
 
 .petition__action {
@@ -256,6 +288,66 @@
   display: none;
 }
 
+/* ---------- summary footer ---------- */
+.petition__summary {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border: 1px solid #b9b9b9;
+  border-top: 0;
+}
+
+.petition__summary-box {
+  padding: 8px 12px;
+  font-size: 11px;
+  line-height: 1.8;
+}
+
+.petition__summary-box + .petition__summary-box {
+  border-inline-start: 1px solid #b9b9b9;
+}
+
+.petition__summary-box p {
+  margin: 0 0 4px;
+}
+
+.petition__summary-box p:last-child {
+  margin-bottom: 0;
+}
+
+.petition__summary-title {
+  display: block;
+  margin-bottom: 4px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.petition__summary-title--start {
+  text-align: start;
+}
+
+.petition__summary-center {
+  text-align: center;
+}
+
+.petition__fee-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.petition__fee-row b {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.petition__claims-cell {
+  text-align: start;
+}
+
+.petition__table--layeh td:not(.petition__role) {
+  text-align: start;
+}
+
 /* ---------- body ---------- */
 .petition__body {
   display: flex;
@@ -327,9 +419,26 @@
   }
 
   .petition__actions {
-    position: static;
     justify-content: center;
     margin-bottom: 10px;
+  }
+
+  .petition__head-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .petition__head-col--end {
+    align-items: flex-end;
+    text-align: right;
+  }
+
+  .petition__summary {
+    grid-template-columns: 1fr;
+  }
+
+  .petition__summary-box + .petition__summary-box {
+    border-inline-start: 0;
+    border-top: 1px solid #b9b9b9;
   }
 
   .petition__row {
@@ -379,10 +488,14 @@
   }
 
   .petition__head,
-  .petition__meta,
+  .petition__summary,
   .petition__addressee,
   .petition__sign {
     break-inside: avoid;
+  }
+
+  .petition__summary-box {
+    background: #fff !important;
   }
 
   .petition__table,

@@ -667,11 +667,12 @@ export class RequestDetailComponent implements OnInit {
     if (id) this.load(id);
   }
 
-  /** در مراحل امضا و بررسی دفتر، صفحه هر چند ثانیه به‌روزرسانی می‌شود تا تغییر وضعیت فوراً دیده شود. */
+  /** در مراحل امضا، بررسی دفتر و پرداخت هزینه دادرسی، صفحه هر چند ثانیه به‌روزرسانی می‌شود تا تغییر وضعیت فوراً دیده شود. */
   private ensureSignaturePolling(request: RequestDetail) {
     const active =
       request.status === 'AwaitingSignature' ||
       request.status === 'PaymentConfirmed' ||
+      request.status === 'AwaitingCourtFee' ||
       request.status === 'AcceptedByOffice' ||
       (request.status === 'AwaitingOffice' && !!request.returnedFromOfficeName);
     if (!active) {
@@ -684,12 +685,19 @@ export class RequestDetailComponent implements OnInit {
       if (!id) return;
       this.api.request(id).subscribe({
         next: (detail) => {
+          const previousStatus = this.request()?.status;
           this.request.set(detail);
+          if (previousStatus !== detail.status) {
+            // با تغییر وضعیت (مثلاً اعلام پرداخت هزینه دادرسی توسط شهروند) صفحه به‌صورت زنده به مرحلهٔ جدید می‌رود.
+            this.managerStage.set(null);
+            this.changed.emit(detail);
+            if (this.isManager()) this.loadOfficeTickets();
+          }
           this.ensureSignaturePolling(detail);
         },
         error: () => undefined,
       });
-    }, 4000);
+    }, 3000);
   }
 
   private stopSignaturePolling() {

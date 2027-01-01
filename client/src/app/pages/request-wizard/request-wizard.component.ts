@@ -1195,11 +1195,25 @@ export class RequestWizardComponent implements OnInit {
 
         if (!forStepOne || detail.status !== 'Draft') {
           const requested = requestedStep ?? this.step();
+          // درخواست در مرحلهٔ «بررسی دفتر» است؛ به‌جای پیش‌نمایش، همان مرحلهٔ بررسی دفتر را نشان بده.
+          if (requested === 4 && this.isOfficeReviewStatus(detail.status)) {
+            const target = this.resolveStep(detail, requested);
+            if (target !== requested) {
+              void this.router.navigate(['/requests', detail.id, 'wizard', target], {
+                replaceUrl: true,
+                queryParamsHandling: 'preserve',
+              });
+              return;
+            }
+          }
+
           const previewOverride =
             requested === 4 && (detail.status !== 'Draft' || detail.currentStep >= 4);
           if (!previewOverride) {
             const target = this.resolveStep(detail, requested);
-            const issue = target >= 4 ? this.readinessIssues()[0] : undefined;
+            // بررسی آمادگی فقط برای پیش‌نویس‌ها پیش از ارسال؛ درخواست ارسال‌شده (مثل مرحلهٔ بررسی دفتر) به مراحل ویرایش برنمی‌گردد.
+            const editableBeforeSubmit = detail.status === 'Draft' || detail.status === 'NeedsRevision';
+            const issue = editableBeforeSubmit && target >= 4 ? this.readinessIssues()[0] : undefined;
             if (issue) {
               const queryParams: Record<string, string> = { view: 'form' };
               if (issue.step === 3) {
@@ -1249,6 +1263,16 @@ export class RequestWizardComponent implements OnInit {
   private normalizeStep(value: number) {
     if (!Number.isFinite(value)) return 2;
     return Math.min(Math.max(Math.trunc(value), 1), 9);
+  }
+
+  /** وضعیت‌هایی که درخواست در مرحلهٔ «بررسی دفتر» قرار دارد. */
+  private isOfficeReviewStatus(status: RequestDetail['status']): boolean {
+    return (
+      status === 'AwaitingOffice' ||
+      status === 'AcceptedByOffice' ||
+      status === 'Revised' ||
+      status === 'Rejected'
+    );
   }
 
   private resolveStep(detail: RequestDetail, requested: number): number {

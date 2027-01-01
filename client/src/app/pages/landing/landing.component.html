@@ -14,6 +14,10 @@
       </nav>
 
       <div class="lp-top__actions">
+        <a class="lp-btn lp-btn--ghost" routerLink="/download">
+          <app-icon name="download" [size]="17" />
+          نصب برنامه
+        </a>
         @if (loggedIn()) {
           <a class="lp-btn lp-btn--ghost" [routerLink]="homeLink()">داشبورد</a>
         } @else {
@@ -40,6 +44,7 @@
         <a href="#steps" (click)="menuOpen.set(false)">مراحل ثبت</a>
         <a href="#why" (click)="menuOpen.set(false)">چرا عدل برتر</a>
         <a href="#faq" (click)="menuOpen.set(false)">سوالات</a>
+        <a routerLink="/download" (click)="menuOpen.set(false)">نصب برنامه</a>
       </nav>
     }
   </header>
@@ -354,6 +359,7 @@
         <a href="#advisor">مشاور هوشمند</a>
         <a href="#steps">مراحل ثبت</a>
         <a href="#faq">سوالات متداول</a>
+        <a routerLink="/download">دانلود اپلیکیشن</a>
         <a routerLink="/login">ورود به حساب</a>
         <a routerLink="/login">ثبت‌نام</a>
       </div>

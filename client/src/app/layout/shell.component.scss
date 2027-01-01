@@ -327,6 +327,45 @@
   color: var(--muted);
 }
 
+.topbar__install {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 42px;
+  padding: 0 13px;
+  margin-inline-start: 4px;
+  border-radius: 13px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--ink-soft);
+  box-shadow: var(--shadow-sm);
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-decoration: none;
+  transition:
+    border-color 0.16s var(--ease),
+    color 0.16s var(--ease),
+    background 0.16s var(--ease);
+}
+
+.topbar__install:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+@media (max-width: 720px) {
+  .topbar__install {
+    width: 42px;
+    padding: 0;
+  }
+
+  .topbar__install span {
+    display: none;
+  }
+}
+
 .topbar__user {
   display: flex;
   align-items: center;
@@ -426,6 +465,7 @@
 .alerts-menu__list {
   display: flex;
   flex-direction: column;
+  min-width: 0;
 }
 
 .alert-row {
@@ -434,6 +474,8 @@
   align-items: flex-start;
   gap: 9px;
   width: 100%;
+  min-width: 0;
+  overflow: hidden;
   padding: 10px 14px;
   border: 0;
   border-bottom: 1px solid var(--line);
@@ -469,6 +511,7 @@
   flex-direction: column;
   gap: 2px;
   min-width: 0;
+  overflow: hidden;
   flex: 1;
 }
 
@@ -650,8 +693,19 @@
     display: none;
   }
 
+  .alerts-menu {
+    position: fixed;
+    top: 70px;
+    left: 12px;
+    right: 12px;
+    width: auto;
+    max-height: min(420px, calc(100dvh - 84px));
+  }
+
   .topbar {
     height: 66px;
+    background: var(--surface);
+    backdrop-filter: none;
   }
 
   .page {

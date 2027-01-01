@@ -9,6 +9,10 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/landing/landing.component').then((m) => m.LandingComponent),
   },
   {
+    path: 'download',
+    loadComponent: () => import('./pages/download/download.component').then((m) => m.DownloadComponent),
+  },
+  {
     path: 'login',
     canActivate: [guestGuard],
     loadComponent: () => import('./pages/login/login.component').then((m) => m.LoginComponent),

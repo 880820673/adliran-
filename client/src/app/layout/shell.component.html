@@ -262,6 +262,15 @@
     >
       <app-icon name="menu" [size]="22" />
     </button>
+    <a
+      class="topbar__install"
+      routerLink="/download"
+      aria-label="نصب برنامه"
+      title="نصب برنامه"
+    >
+      <app-icon name="download" [size]="17" />
+      <span>نصب برنامه</span>
+    </a>
     <button type="button" class="icon-btn topbar__refresh" (click)="refresh()" aria-label="بروزرسانی">
       <app-icon name="refresh" [size]="19" />
     </button>

@@ -1,0 +1,32 @@
+{
+  "name": "عدل برتر | سامانه خدمات قضایی",
+  "short_name": "عدل برتر",
+  "description": "سامانه هوشمند تنظیم و ارسال لایحه، اظهارنامه، دادخواست و شکوائیه به دفاتر قضایی",
+  "lang": "fa",
+  "dir": "rtl",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0E6B62",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

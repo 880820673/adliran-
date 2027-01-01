@@ -1,7 +1,7 @@
 import { Component, computed, input } from '@angular/core';
 
 // icons.svg هش ندارد؛ با تغییر محتوای اسپرایت این عدد را بالا ببرید تا کش مرورگرها دور زده شود.
-const spriteVersion = 2;
+const spriteVersion = 4;
 
 @Component({
   selector: 'app-icon',

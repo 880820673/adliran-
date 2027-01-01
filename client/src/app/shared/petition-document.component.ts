@@ -4,7 +4,7 @@ import { FileSaveService } from '../core/file-save.service';
 import { RequestAgent, RequestDetail, RequestParty } from '../core/models';
 import { ToastService } from '../core/toast.service';
 import { IconComponent } from './icon.component';
-import { JalaliDateTimePipe, JalaliPipe } from './pipes';
+import { JalaliPipe } from './pipes';
 
 interface DocumentRow {
   name: string;
@@ -34,7 +34,7 @@ interface PartyGroup {
 /** پیش‌نمایش رسمی سند (دادخواست، شکوائیه، لایحه، اظهارنامه) برای مرحلهٔ ۳. */
 @Component({
   selector: 'app-petition-document',
-  imports: [IconComponent, JalaliPipe, JalaliDateTimePipe],
+  imports: [IconComponent, JalaliPipe],
   templateUrl: './petition-document.component.html',
   styleUrl: './petition-document.component.scss',
   host: { '(document:keydown.escape)': 'closeImage()' },

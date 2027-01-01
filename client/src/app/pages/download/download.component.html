@@ -1,0 +1,115 @@
+<div class="dl">
+  <header class="dl-top">
+    <div class="dl-wrap dl-top__inner">
+      <a class="dl-brand" routerLink="/" aria-label="عدل برتر">
+        <app-logo />
+      </a>
+      <div class="dl-top__actions">
+        <a class="dl-btn dl-btn--ghost" routerLink="/">
+          <app-icon name="arrow-left" [size]="16" />
+          صفحهٔ اصلی
+        </a>
+        <a class="dl-btn dl-btn--gold" routerLink="/login">ورود / ثبت‌نام</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="dl-main">
+    <div class="dl-wrap">
+      <div class="dl-intro">
+        <span class="dl-badge"><i aria-hidden="true"></i> اپلیکیشن عدل برتر</span>
+        <h1>نسخهٔ مناسب دستگاه خود را انتخاب و نصب کنید</h1>
+        <p>
+          عدل برتر روی اندروید، آیفون و ویندوز بدون نیاز به فروشگاه یا فایل نصبی جداگانه نصب می‌شود؛ کافی است دستگاه
+          خود را انتخاب کنید. پس از نصب، آیکون «عدل برتر» روی صفحهٔ اصلی یا دسکتاپ ساخته می‌شود و برنامه تمام‌صفحه و با
+          به‌روزرسانی خودکار اجرا می‌شود.
+        </p>
+      </div>
+
+      <div class="dl-grid">
+        @for (p of platforms; track p.id) {
+          <article
+            class="dl-card"
+            [class.dl-card--current]="p.id === device"
+            [class.dl-card--open]="openGuide() === p.id"
+          >
+            <div class="dl-card__head">
+              <span class="dl-card__icon">
+                <app-icon [name]="p.icon" [size]="30" />
+              </span>
+              <div>
+                <h2>{{ p.title }}</h2>
+                <p class="dl-card__sub">{{ p.subtitle }}</p>
+              </div>
+            </div>
+
+            @if (p.id === device) {
+              <span class="dl-card__tag"><app-icon name="check" [size]="13" /> مناسب دستگاه شما</span>
+            }
+
+            <ul class="dl-card__features">
+              @for (f of p.features; track f) {
+                <li><app-icon name="check" [size]="14" /> {{ f }}</li>
+              }
+            </ul>
+
+            @if (prompt.installed()) {
+              <button type="button" class="btn btn--soft btn--block dl-cta dl-cta--done" disabled>
+                <app-icon name="check-circle" [size]="18" />
+                برنامه نصب شده است
+              </button>
+            } @else {
+              <button type="button" class="btn btn--primary btn--block dl-cta" (click)="install(p.id)">
+                <app-icon name="download" [size]="18" />
+                {{ p.action }}
+              </button>
+            }
+
+            @if (openGuide() === p.id) {
+              <div class="dl-guide">
+                <div class="dl-guide__head">
+                  <strong>راهنمای نصب روی {{ p.short }}</strong>
+                  <button
+                    type="button"
+                    class="dl-guide__close"
+                    (click)="openGuide.set(null)"
+                    aria-label="بستن راهنما"
+                  >
+                    <app-icon name="x" [size]="16" />
+                  </button>
+                </div>
+                <ol class="dl-guide__steps">
+                  @for (step of p.steps; track step) {
+                    <li>
+                      <span class="dl-guide__num">{{ $index + 1 }}</span>
+                      <span>{{ step }}</span>
+                    </li>
+                  }
+                </ol>
+              </div>
+            }
+          </article>
+        }
+      </div>
+
+      <section class="dl-note">
+        <span class="dl-note__icon"><app-icon name="info" [size]="19" /></span>
+        <div>
+          <strong>چرا فایل نصبی جداگانه (APK یا EXE) وجود ندارد؟</strong>
+          <p>
+            عدل برتر یک وب‌اپ پیشرونده (PWA) است؛ یعنی همیشه آخرین نسخه را مستقیم از سایت می‌گیرد، به‌روزرسانی‌ها
+            خودکار است و از طریق مرورگر روی صفحهٔ اصلی گوشی یا دسکتاپ نصب می‌شود. اگر در نصب مشکل داشتید، با پشتیبانی
+            به شمارهٔ <span dir="ltr">۰۲۱-۵۸۹۸۳۲۰۰</span> تماس بگیرید.
+          </p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="dl-foot">
+    <div class="dl-wrap dl-foot__inner">
+      <span>عدل برتر — سامانهٔ خدمات قضایی آنلاین</span>
+      <a routerLink="/">بازگشت به صفحهٔ اصلی</a>
+    </div>
+  </footer>
+</div>

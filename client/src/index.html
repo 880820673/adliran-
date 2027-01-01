@@ -7,7 +7,21 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="سامانه هوشمند تنظیم و ارسال لایحه، اظهارنامه، دادخواست و شکوائیه به دفاتر قضایی">
   <meta name="theme-color" content="#0E6B62">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="عدل برتر">
+  <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <script>
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      window.__adliranInstallPrompt = e;
+      window.dispatchEvent(new Event('adliran-install-available'));
+    });
+  </script>
   <script>
     (function () {
       try {
